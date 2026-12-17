@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>Focus Traveller</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <main>
+    <h1>Focus Traveller</h1>
+    <p id="error" role="alert" hidden></p>
+
+    <label for="select">Project</label>
+    <select id="select"></select>
+
+    <canvas id="journey" role="img" aria-label="A hiker on a mountain trail, placed by your focus time"></canvas>
+
+    <section id="timer" data-state="idle">
+      <p id="tracking"></p>
+      <div id="time" role="timer">00:00:00</div>
+      <div class="controls">
+        <button id="start" class="primary">Start</button>
+        <button id="pause" class="primary" hidden>Pause</button>
+        <button id="resume" class="primary" hidden>Resume</button>
+        <button id="finish" hidden>Finish</button>
+      </div>
+    </section>
+
+    <section id="progress" hidden>
+      <h2 id="project-name"></h2>
+      <p id="project-desc"></p>
+      <progress id="bar" max="100" value="0" aria-label="Project progress"></progress>
+      <p id="percent"></p>
+      <div class="stats">
+        <p>Completed<strong id="done"></strong></p>
+        <p>Remaining<strong id="left"></strong></p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Projects</h2>
+      <ul id="list"></ul>
+      <details id="form-box">
+        <summary id="form-title">Add project</summary>
+        <form id="form" novalidate>
+          <label for="name">Name</label>
+          <input id="name" maxlength="80" autocomplete="off">
+          <label for="desc">Description (optional)</label>
+          <textarea id="desc" rows="2" maxlength="300"></textarea>
+          <label for="hours">Target hours</label>
+          <input id="hours" inputmode="decimal" placeholder="1000">
+          <div class="controls">
+            <button id="save" class="primary" type="submit">Add project</button>
+            <button id="cancel" type="button">Cancel</button>
+          </div>
+        </form>
+      </details>
+    </section>
+
+    <section id="history-box" hidden>
+      <h2>Session history</h2>
+      <ul id="history"></ul>
+    </section>
+  </main>
+  <script src="./app.js"></script>
+  <script src="./journey.js"></script>
+</body>
+</html>
