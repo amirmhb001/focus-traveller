@@ -1,65 +1,53 @@
 # Focus Traveller
 
-A mobile-first focus timer with long-term hour goals. Plain HTML, CSS and JavaScript; data stays in your browser.
+A free, mobile-first focus timer. Every focused hour moves a traveller up a mountain. Plain HTML, CSS and JavaScript, no build step; all data stays in your browser.
+
+Screens: **Dashboard → Journey Map → Focus Scene → Camp** (hash routes `#dashboard`, `#journey`, `#focus`, `#camp`).
+
+## Files
+
+| File | Role |
+| --- | --- |
+| `index.html`, `style.css` | Four screens, one visual language |
+| `app.js` | Core only: storage, migrations, timer state machine, public API `window.FocusTraveller` (logic unchanged) |
+| `ui.js` | Router, Dashboard, journey details (history in Jalali dates, Tehran time; delete lives here), dialogs, backup/restore, service-worker registration |
+| `journey.js` | Journey Map (SVG mountain, winding trail, traveller placed by real progress) |
+| `scene.js` | Focus Scene: canvas parallax, 8-frame walk cycle, snow, timer HUD, hold-to-end |
+| `camp.js` | Camp: tent, campfire, session summary, typewriter text |
+| `sw.js`, `manifest.webmanifest` | Offline + install to Home Screen |
+| `assets/` | Web-ready artwork (flat folder, WebP + icons) built from the delivered ZIP |
 
 ## Publish from an iPhone
-1. On github.com in Safari, create a public repository.
-2. Choose **Add file > Upload files**, select the four files and commit. They must sit in the repository root.
-3. Open **Settings > Pages**, choose "Deploy from a branch", then `main` and `/ (root)`. Save.
-4. After a minute or two, open `https://USERNAME.github.io/REPOSITORY/`.
 
-## Good to know
-- The timer is calculated from timestamps. iOS may suspend the page; the correct time is computed when you return.
-- A running session keeps counting until you pause or finish it.
-- Changing the device clock during a session changes the measured time.
-- Safari and a Home Screen icon keep **separate** data. Pick one and stay with it.
-- Data can be lost if you clear website data, and Safari may remove it after long periods without a visit. There is no backup yet.
-- Private Browsing data is discarded when the tabs close.
+1. github.com in Safari → the repository → **Add file → Upload files**. Select all files from the repository root (the files in the table above, `README.md` included) and commit.
+2. Create the assets folder: **Add file → Create new file**, type `assets/README.txt` as the name (the slash makes the folder), put any text in it, commit. Open the `assets` folder → **Add file → Upload files** → select all 32 files from the `assets` folder of this package → commit.
+3. **Settings → Pages**: "Deploy from a branch", `main`, `/ (root)`.
+4. After a minute or two open `https://USERNAME.github.io/REPOSITORY/`.
 
-## Handoff
+After every later upload, change `VERSION` in `sw.js` (it is `v2` now; next `v3`) so installed copies refresh.
 
-### Architecture (`app.js`)
-1. Storage: load, validate, migrate, save.
-2. Core API: projects, timer state machine, progress. No DOM access.
-3. UI: rendering and events, using only the public API.
+## Architecture (`app.js`)
 
-State machine: `idle -> running <-> paused -> idle` (finish works from running or paused). Only one session exists at a time.
+1. Storage: load, validate, migrate, save. 2. Core API: projects, timer state machine, progress; no DOM. The old built-in basic UI was removed from this file; the screens live in `ui.js`, `journey.js`, `scene.js` and `camp.js`.
 
-`elapsed = accumulatedSeconds + (now - segmentStartedAt) / 1000` while running.
+State machine: `idle -> running <-> paused -> idle`. Only one session exists at a time. `elapsed = accumulatedSeconds + (now - segmentStartedAt) / 1000` while running, so the time is right after the tab was suspended.
 
-### LocalStorage key `focusTravellerData`
-    {
-      version: 1,
-      selectedProjectId: string | null,
-      projects: [{
-        id, name, description, targetHours, totalFocusSeconds,
-        createdAt, status: "active" | "completed",
-        sessions: [{ id, projectId, startedAt, endedAt, durationSeconds }]
-      }],
-      activeSession: null | {
-        id, projectId, startedAt, accumulatedSeconds,
-        segmentStartedAt: number | null, status: "running" | "paused"
-      }
-    }
+### LocalStorage key `focusTravellerData` (version 1)
 
-Times are epoch milliseconds, except `createdAt` (ISO string). To change the shape, raise `VERSION` and add `MIGRATIONS[oldVersion]`. The old data is backed up first. Unreadable data is never overwritten.
+```
+{ version: 1, selectedProjectId, projects: [{ id, name, description, targetHours, totalFocusSeconds,
+    createdAt, status, sessions: [{ id, projectId, startedAt, endedAt, durationSeconds }] }],
+  activeSession: null | { id, projectId, startedAt, accumulatedSeconds, segmentStartedAt, status } }
+```
+To change the shape raise `VERSION` and add `MIGRATIONS[oldVersion]`; the old data is backed up first. Unreadable data is never overwritten. Import keeps one safety copy in `focusTravellerData.backup.beforeImport`.
 
 ### Public API (`window.FocusTraveller`)
-- `getProjects()`, `getProject(id)`, `getSelectedProject()`
-- `createProject({ name, description, targetHours })`
-- `updateProject(id, changes)`, `deleteProject(id)` (confirm first), `selectProject(id)`
-- `startSession(projectId?)`, `pauseSession()`, `resumeSession()`
-- `finishSession({ sessionId?, at? })`
-- `getActiveSession()`, `getTimerState()`, `getElapsedSeconds()`
-- `getProjectProgress(id)`: `{ targetSeconds, completedSeconds, remainingSeconds, percent, isComplete }`
-- `getSessionHistory(id?)`: newest first
-- `subscribe(fn)`: called after changes made in this tab; returns an unsubscribe function
+`getProjects`, `getProject`, `getSelectedProject`, `createProject`, `updateProject`, `deleteProject`, `selectProject`, `startSession`, `pauseSession`, `resumeSession`, `finishSession({sessionId, at})`, `getActiveSession`, `getTimerState`, `getElapsedSeconds`, `getProjectProgress`, `getSessionHistory`, `subscribe`.
 
-### Preserve
-Keep the storage and core sections of `app.js`, the key name and the data shape. `index.html` and `style.css` may be extended; keep the element IDs the UI section uses.
+## Artwork notes
 
-### Task 2
-- Put the mountain SVG, traveller and checkpoints in a new `journey.js`, loaded after `app.js`.
-- Drive it from `getProjectProgress()` and `subscribe()`; also refresh on `pageshow`, `visibilitychange` and `storage`.
-- Add the summit animation, dashboard, statistics, manifest, icons and service worker (relative paths).
-- Consider export/import for backups.
+`assets/` is generated by `extras/tools/build_assets.py` from the original ZIP (originals are never modified): mirrored tiles so the layers repeat without seams, the ground mirrored so the slope rises to the right, bush/tuft sheets cut into single sprites, the 8 walk frames and the idle pose normalised to one baseline and body anchor. The tent and the campfire in the Camp are drawn in code because no art was delivered for them.
+
+## Dates
+
+Session dates are shown as Jalali (Persian) dates with Persian month names, always in Asia/Tehran time, whatever the device's own time zone is (see `FTDate` in `ui.js`). Stored timestamps stay plain epoch milliseconds.

@@ -1,70 +1,118 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="color-scheme" content="light dark">
   <title>Focus Traveller</title>
+  <meta name="description" content="A free focus timer that turns every focused hour into a step up the mountain.">
+  <meta name="theme-color" content="#0b1a33">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Focus Traveller">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/png" href="./assets/icon-192.png">
+  <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
+  <link rel="preload" as="image" href="./assets/sky.webp">
   <link rel="stylesheet" href="./style.css">
 </head>
-<body>
-  <main>
-    <h1>Focus Traveller</h1>
-    <p id="error" role="alert" hidden></p>
+<body data-view="dashboard">
+<main id="app">
 
-    <label for="select">Project</label>
-    <select id="select"></select>
+  <!-- 1. Dashboard -->
+  <section id="view-dashboard" class="view" hidden>
+    <div class="backdrop" aria-hidden="true"></div>
+    <div class="page">
+      <header class="brand">
+        <img class="avatar" src="./assets/avatar.webp" alt="" width="56" height="52">
+        <div class="brand-text"><h1>Focus Traveller</h1><p>Every focused hour is a step toward the summit.</p></div>
+        <button id="d-backup" class="pill" type="button">Backup</button>
+      </header>
 
-    <canvas id="journey" role="img" aria-label="A hiker on a mountain trail, placed by your focus time"></canvas>
-
-    <section id="timer" data-state="idle">
-      <p id="tracking"></p>
-      <div id="time" role="timer">00:00:00</div>
-      <div class="controls">
-        <button id="start" class="primary">Start</button>
-        <button id="pause" class="primary" hidden>Pause</button>
-        <button id="resume" class="primary" hidden>Resume</button>
-        <button id="finish" hidden>Finish</button>
+      <div id="d-alert" class="alert" role="alert" hidden>
+        <p id="d-alert-text"></p>
+        <button id="d-raw" class="btn ghost small" type="button">Save a copy of the raw data</button>
       </div>
-    </section>
 
-    <section id="progress" hidden>
-      <h2 id="project-name"></h2>
-      <p id="project-desc"></p>
-      <progress id="bar" max="100" value="0" aria-label="Project progress"></progress>
-      <p id="percent"></p>
-      <div class="stats">
-        <p>Completed<strong id="done"></strong></p>
-        <p>Remaining<strong id="left"></strong></p>
+      <div class="stats" aria-label="Summary">
+        <div><b id="d-total">0h 00m</b><span>focused</span></div>
+        <div><b id="d-count">0</b><span>journeys</span></div>
+        <div><b id="d-sessions">0</b><span>sessions</span></div>
       </div>
-    </section>
 
-    <section>
-      <h2>Projects</h2>
-      <ul id="list"></ul>
-      <details id="form-box">
-        <summary id="form-title">Add project</summary>
-        <form id="form" novalidate>
-          <label for="name">Name</label>
-          <input id="name" maxlength="80" autocomplete="off">
-          <label for="desc">Description (optional)</label>
-          <textarea id="desc" rows="2" maxlength="300"></textarea>
-          <label for="hours">Target hours</label>
-          <input id="hours" inputmode="decimal" placeholder="1000">
-          <div class="controls">
-            <button id="save" class="primary" type="submit">Add project</button>
-            <button id="cancel" type="button">Cancel</button>
-          </div>
-        </form>
-      </details>
-    </section>
+      <div id="d-empty" class="glass empty" hidden>
+        <h2>Your first journey starts here</h2>
+        <p>Pick something you want to spend focused hours on and set a goal. Each session moves the traveller up the mountain.</p>
+        <button id="d-empty-new" class="btn primary wide" type="button">Create a journey</button>
+      </div>
 
-    <section id="history-box" hidden>
-      <h2>Session history</h2>
-      <ul id="history"></ul>
-    </section>
-  </main>
-  <script src="./app.js"></script>
-  <script src="./journey.js"></script>
+      <div id="d-list" class="cards"></div>
+      <button id="d-new" class="btn ghost wide add" type="button">+ New journey</button>
+    </div>
+  </section>
+
+  <!-- 2. Journey Map -->
+  <section id="view-journey" class="view" hidden>
+    <header class="topbar">
+      <button id="j-back" class="icon-btn" type="button" aria-label="Back to journeys">&#8249;</button>
+      <h2>Journey Map</h2>
+    </header>
+    <div id="j-scroll" class="j-scroll"><div id="j-map"></div></div>
+    <aside class="j-panel glass">
+      <h3 id="j-name" dir="auto"></h3>
+      <p id="j-desc" class="desc" dir="auto" hidden></p>
+      <div class="j-row"><b id="j-pct">0.00%</b><span id="j-hours"></span></div>
+      <div class="meter"><i id="j-bar"></i></div>
+      <button id="j-go" class="btn primary wide go" type="button">Go</button>
+    </aside>
+  </section>
+
+  <!-- 3. Focus Scene -->
+  <section id="view-focus" class="view" hidden data-state="idle">
+    <canvas id="scene-canvas" aria-hidden="true"></canvas>
+    <div class="hud top">
+      <div id="f-project" class="f-project" dir="auto"></div>
+      <div id="f-time" class="f-time" role="timer" aria-live="off">00:00:00</div>
+      <div id="f-status" class="f-status" aria-live="polite">Walking…</div>
+      <div id="f-pct" class="f-pct"></div>
+    </div>
+    <div class="hud bottom">
+      <button id="f-toggle" class="btn glass-btn" type="button">Pause</button>
+      <div class="end-wrap">
+        <button id="f-end" class="end" type="button" aria-label="Hold to end the session">
+          <svg viewBox="0 0 44 44" aria-hidden="true"><circle class="track" cx="22" cy="22" r="19"/><circle id="f-ring" class="ring" cx="22" cy="22" r="19" transform="rotate(-90 22 22)"/></svg>
+          <span class="stop"></span>
+        </button>
+        <small>Hold to end</small>
+      </div>
+    </div>
+    <div id="f-loading" class="f-loading" hidden>Packing your gear…</div>
+    <div class="f-errbox"><p id="f-error" role="alert" hidden></p><button id="f-retry" class="btn ghost small" type="button" hidden>Try again</button></div>
+  </section>
+
+  <!-- 4. Camp -->
+  <section id="view-camp" class="view" hidden>
+    <canvas id="camp-canvas" aria-hidden="true"></canvas>
+    <div id="c-card" class="camp-card">
+      <p class="eyebrow">Camp</p>
+      <div id="c-time" class="c-time">00:00:00</div>
+      <p id="c-project" class="c-project" dir="auto"></p>
+      <div class="meter"><i id="c-bar"></i></div>
+      <p id="c-pct" class="meta-line"></p>
+      <p id="c-text" class="typed" aria-live="polite"></p>
+      <button id="c-continue" class="btn primary wide" type="button">Continue</button>
+    </div>
+  </section>
+
+</main>
+<div id="sheet-host" hidden></div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="./app.js"></script>
+<script src="./scene.js"></script>
+<script src="./camp.js"></script>
+<script src="./journey.js"></script>
+<script src="./ui.js"></script>
+<noscript><p style="padding:24px;color:#fff;background:#07111f">Focus Traveller needs JavaScript to run.</p></noscript>
 </body>
 </html>
