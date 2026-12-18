@@ -8,9 +8,8 @@
   const VB_W = 400, VB_H = 1500;
   const PTS = [[96, 1400], [304, 1290], [86, 1170], [314, 1040], [92, 910], [300, 790], [116, 670], [286, 560], [148, 460], [264, 362], [196, 274], [238, 196]];
   const NS = 'http://www.w3.org/2000/svg';
-  const pad = n => String(n).padStart(2, '0');
-  const human = s => `${Math.floor(s / 3600)}h ${pad(Math.floor(s / 60) % 60)}m`;
-  const pct2 = p => (Math.floor(p * 100) / 100).toFixed(2);
+  const I = global.FTI18n, t = I.t;
+  const human = s => I.human(s);
 
   let els = null, trail = null, total = 0, active = false, pid = null, shown = 0, anim = 0;
   const FTJourney = { onBack: null, onGo: null };
@@ -35,7 +34,7 @@
   function build() {
     const d = smooth(PTS);
     els.map.innerHTML = `
-<svg id="j-svg" viewBox="0 0 ${VB_W} ${VB_H}" role="img" aria-label="Mountain map with your trail">
+<svg id="j-svg" viewBox="0 0 ${VB_W} ${VB_H}" role="img" aria-label="${t('j.map')}">
   <defs>
     <linearGradient id="jg-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b2252"/><stop offset=".3" stop-color="#0b1a38"/><stop offset="1" stop-color="#07101f"/></linearGradient>
     <linearGradient id="jg-fade" x1="0" y1="0" x2="0" y2="1"><stop offset=".55" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>
@@ -61,8 +60,8 @@
   <path id="j-trail" d="${d}" fill="none" stroke="#e8f1ff" stroke-opacity=".5" stroke-width="5" stroke-dasharray="1 11" stroke-linecap="round"/>
   <path id="j-done" d="${d}" fill="none" stroke="#ffffff" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="0 99999"/>
   <g id="j-marks"></g>
-  <g id="j-base" transform="translate(-36,4)"><path d="M62,1412 L86,1370 L110,1412Z" fill="#e8913a" stroke="#08111f" stroke-width="2.5" stroke-linejoin="round"/><path d="M80,1412 L86,1394 L92,1412Z" fill="#2a1a12"/><text x="86" y="1436" text-anchor="middle" class="j-label">Base camp</text></g>
-  <g id="j-summit" transform="translate(238,176)"><line x1="0" y1="0" x2="0" y2="-46" stroke="#f4f8ff" stroke-width="3" stroke-linecap="round"/><path d="M1,-46 L30,-38 L1,-28Z" fill="#e8913a" stroke="#08111f" stroke-width="2" stroke-linejoin="round"/><text x="0" y="-56" text-anchor="middle" class="j-label">Summit</text></g>
+  <g id="j-base" transform="translate(-36,4)"><path d="M62,1412 L86,1370 L110,1412Z" fill="#e8913a" stroke="#08111f" stroke-width="2.5" stroke-linejoin="round"/><path d="M80,1412 L86,1394 L92,1412Z" fill="#2a1a12"/><text x="86" y="1436" text-anchor="middle" class="j-label">${t('j.base')}</text></g>
+  <g id="j-summit" transform="translate(238,176)"><line x1="0" y1="0" x2="0" y2="-46" stroke="#f4f8ff" stroke-width="3" stroke-linecap="round"/><path d="M1,-46 L30,-38 L1,-28Z" fill="#e8913a" stroke="#08111f" stroke-width="2" stroke-linejoin="round"/><text x="0" y="-56" text-anchor="middle" class="j-label">${t('j.summit')}</text></g>
   <g id="j-trav"><ellipse id="j-halo" cx="0" cy="-2" rx="30" ry="9" fill="url(#jg-glow)"/><g id="j-face"><image href="./assets/idle.webp" x="-26" y="-85" width="52" height="91"/></g></g>
 </svg>`;
     trail = doc.getElementById('j-trail'); total = trail.getTotalLength();
@@ -71,7 +70,7 @@
     [0.25, 0.5, 0.75].forEach(f => {
       const p = trail.getPointAtLength(total * f), right = p.x < 200;
       const g = doc.createElementNS(NS, 'g'); g.setAttribute('transform', `translate(${p.x},${p.y})`); g.dataset.at = f;
-      g.innerHTML = `<circle r="9" class="j-mark"/><text x="${right ? 16 : -16}" y="4" text-anchor="${right ? 'start' : 'end'}" class="j-label">${f * 100}%</text>`;
+      g.innerHTML = `<circle r="9" class="j-mark"/><text x="${right ? 16 : -16}" y="4" text-anchor="${right ? 'start' : 'end'}" class="j-label">${I.pctInt(f * 100)}</text>`;
       els.marks.appendChild(g);
     });
   }
@@ -94,10 +93,10 @@
     els.name.textContent = p.name;
     els.desc.textContent = p.description || '';
     els.desc.hidden = !p.description;
-    els.pct.textContent = pct2(g.percent) + '%';
+    els.pct.textContent = I.pct(g.percent);
     els.bar.style.width = g.percent + '%';
-    els.hours.textContent = `${human(g.completedSeconds)} of ${p.targetHours}h  ·  ${g.isComplete ? 'summit reached' : human(g.remainingSeconds) + ' to go'}`;
-    els.go.textContent = g.isComplete ? 'Keep climbing' : 'Go';
+    els.hours.textContent = t('j.hours', { done: human(g.completedSeconds), target: I.n(p.targetHours), state: g.isComplete ? t('j.reached') : t('j.toGo', { t: human(g.remainingSeconds) }) });
+    els.go.textContent = g.isComplete ? t('j.keep') : t('j.go');
   }
   function animate(from, to) {
     global.cancelAnimationFrame(anim);
@@ -139,6 +138,14 @@
     if (from !== to) global.setTimeout(() => active && animate(from, to), 450); // let the view finish fading in
   }
   function hide() { active = false; global.cancelAnimationFrame(anim); }
-  Object.assign(FTJourney, { show, hide });
+  // Language changed: redraw the map labels from the same progress (nothing is read or written in the data).
+  function relang() {
+    if (!els) return;
+    els.back.setAttribute('aria-label', t('j.back'));
+    const keep = shown; build(); place(keep);
+    if (active) { refresh(); scrollToTraveller(false); }
+  }
+  I.onChange(relang);
+  Object.assign(FTJourney, { show, hide, relang });
   global.FTJourney = FTJourney;
 })(window);

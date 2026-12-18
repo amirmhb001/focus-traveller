@@ -1,26 +1,81 @@
-/* Focus Traveller - service worker: offline support. Bump VERSION whenever you upload new files. */
-const VERSION = 'v2';
+/* Focus Traveller - service worker: offline support.
+   Bump VERSION whenever you upload changed files (extras/tools/lock_version.py records it and the tests check it).
+   - Install is all-or-nothing: every listed file must arrive fresh from the network (the browser HTTP cache is bypassed),
+     otherwise this version is NOT installed and the last complete version keeps working.
+   - One version = one cache. Cached files are never overwritten behind your back, so the app can never run on a mix of old and new files.
+   - Activation deletes the caches of older versions. */
+const VERSION = 'v4';
 const CACHE = 'focus-traveller-' + VERSION;
-const CORE = ['./', './index.html', './style.css', './app.js', './scene.js', './camp.js', './journey.js', './ui.js', './manifest.webmanifest'];
+const CORE = ['./', './index.html', './style.css', './app.js', './i18n.js', './music.js', './scene.js', './camp.js', './journey.js', './pages.js', './ui.js',
+  './manifest.webmanifest', './assets/tracks.json'];
 const ART = ['sky', 'far', 'mid', 'trunks', 'front', 'ground', 'idle', 'avatar', 'bush-1', 'bush-2', 'bush-3',
   'tuft-1', 'tuft-2', 'tuft-3', 'tuft-4', 'tuft-5', 'tuft-6', 'tuft-7', 'rock-1', 'rock-2',
   'walk-1', 'walk-2', 'walk-3', 'walk-4', 'walk-5', 'walk-6', 'walk-7', 'walk-8'].map(n => './assets/' + n + '.webp')
   .concat(['./assets/icon-192.png', './assets/icon-512.png', './assets/icon-maskable-512.png', './assets/apple-touch-icon.png']);
 
-self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => Promise.all(CORE.concat(ART).map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));
-});
+const fresh = u => fetch(new Request(u, { cache: 'reload' }));   // bypass the HTTP cache (GitHub Pages keeps files for ~10 minutes)
+
+async function precache() {
+  const existed = await caches.has(CACHE), cache = await caches.open(CACHE);
+  try {
+    await Promise.all(CORE.concat(ART).map(async u => {
+      const res = await fresh(u);
+      if (!res.ok) throw new Error(u + ' -> ' + res.status);
+      await cache.put(u, res);
+    }));
+  } catch (err) {
+    if (!existed) await caches.delete(CACHE);   // never leave a half-filled cache behind
+    throw err;                                   // install fails: the previous version stays in charge
+  }
+  // Music files listed in assets/tracks.json are cached too, so the music also works offline.
+  // Best effort: a missing music file must not block the app itself (the player reports it honestly).
+  try {
+    const list = await (await cache.match('./assets/tracks.json')).json();
+    await Promise.all(((list && list.tracks) || []).filter(t => t && /^[\w.-]+$/.test(t.file || '')).map(async t => {
+      try { const r = await fresh('./assets/' + t.file); if (r.ok && r.status === 200) await cache.put('./assets/' + t.file, r); } catch (e) { /* played from the network instead */ }
+    }));
+  } catch (e) { /* no music list */ }
+}
+self.addEventListener('install', e => { e.waitUntil(precache().then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('focus-traveller-') && k !== CACHE).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
-// Cached copy first (fast and offline), refreshed in the background for the next visit.
+
+// Safari asks for audio in byte ranges (Range header) and refuses a plain full answer, so cached files are sliced into 206 replies.
+async function rangeFromCache(req) {
+  const cache = await caches.open(CACHE), hit = await cache.match(req.url, { ignoreSearch: true });
+  if (!hit) return null;
+  const buf = await hit.arrayBuffer(), size = buf.byteLength, type = hit.headers.get('Content-Type') || 'application/octet-stream';
+  const m = /^bytes=(\d*)-(\d*)$/.exec((req.headers.get('range') || '').trim());
+  if (!m || (m[1] === '' && m[2] === '')) return new Response(buf, { status: 200, headers: { 'Content-Type': type, 'Content-Length': String(size), 'Accept-Ranges': 'bytes' } });
+  let start, end;
+  if (m[1] === '') { start = Math.max(0, size - Number(m[2])); end = size - 1; }
+  else { start = Number(m[1]); end = m[2] === '' ? size - 1 : Math.min(Number(m[2]), size - 1); }
+  if (start >= size || start > end) return new Response(null, { status: 416, headers: { 'Content-Range': 'bytes */' + size } });
+  return new Response(buf.slice(start, end + 1), { status: 206, headers: { 'Content-Type': type, 'Content-Range': `bytes ${start}-${end}/${size}`, 'Content-Length': String(end - start + 1), 'Accept-Ranges': 'bytes' } });
+}
+// A music file that was not cached at install time (e.g. the connection dropped then) is fetched once in the background while it plays online.
+const filling = new Set();
+function fillLater(url) {
+  if (filling.has(url)) return; filling.add(url);
+  return fresh(url).then(r => (r.ok && r.status === 200 ? caches.open(CACHE).then(c => c.put(url, r)) : null)).catch(() => {}).then(() => filling.delete(url));
+}
+
+// Files of this version come from this version's cache (fast, offline, consistent). Anything else goes to the network untouched.
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== self.location.origin) return;
-  e.respondWith(caches.open(CACHE).then(cache => cache.match(req, { ignoreSearch: true }).then(hit => {
-    const net = fetch(req).then(res => { if (res && res.ok) cache.put(req, res.clone()); return res; }).catch(() => null);
-    if (hit) { e.waitUntil(net); return hit; }
-    return net.then(res => res || (req.mode === 'navigate' ? cache.match('./index.html') : Response.error()));
-  })));
+  if (req.headers.has('range')) { // media: answer from the cache when we have the file, otherwise go to the network and fill the cache for next time
+    e.respondWith(rangeFromCache(req).then(r => {
+      if (r) return r;
+      if (/\.(mp3|m4a|ogg|aac|wav)$/i.test(url.pathname)) e.waitUntil(fillLater(url.origin + url.pathname));
+      return fetch(req);
+    }).catch(() => fetch(req)));
+    return;
+  }
+  e.respondWith(caches.open(CACHE).then(cache => cache.match(req, { ignoreSearch: true })).then(hit => {
+    if (hit) return hit;
+    return fetch(req).catch(() => (req.mode === 'navigate' ? caches.open(CACHE).then(c => c.match('./index.html')) : Response.error()));
+  }));
 });

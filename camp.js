@@ -4,17 +4,9 @@
   'use strict';
   const doc = global.document, S = global.FTScene, FTArt = global.FTArt;
   const still = global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const pad = n => String(n).padStart(2, '0');
-  const clock = s => `${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
-  const human = s => s < 60 ? s + ' sec' : (s >= 3600 ? Math.floor(s / 3600) + ' h ' : '') + Math.floor(s / 60) % 60 + ' min';
-  const pct2 = p => (Math.floor(p * 100) / 100).toFixed(2);
-  const LINES = [
-    [0, 'A short pause by the fire. Even small steps bring the mountain closer.'],
-    [10, 'The fire crackles and the wind passes by. You kept going when it counted.'],
-    [25, 'Warm light, quiet snow. That was real focus, and the trail will remember it.'],
-    [60, 'A long, steady climb. The stars are out and the summit feels nearer.'],
-    [120, 'Hours of quiet effort. Few travellers get this far in a single push.']
-  ];
+  const I = global.FTI18n, t = I.t;
+  const clock = s => I.clock(s), human = s => I.long(s), pct2 = p => I.pct(p);
+  const LINES = [0, 10, 25, 60, 120]; // minutes; texts are c.l<minutes> in the dictionary
 
   let els = null, ctx = null, L = null, dpr = 1, raf = 0, last = 0, active = false, info = null, typer = 0, seed = 1;
   const FTCamp = { onContinue: null };
@@ -126,11 +118,10 @@
     els.project.textContent = project.name;
     els.bar.style.width = progress.percent + '%';
     const gained = progress.percent - (before == null ? progress.percent : before);
-    els.pct.textContent = `${pct2(progress.percent)}%` + (gained > 0.004 ? `  (+${pct2(gained)}%)` : '') + `  ·  ${human(progress.completedSeconds)} of ${project.targetHours}h`;
-    const mins = record.durationSeconds / 60, line = LINES.filter(l => mins >= l[0]).pop()[1];
-    const end = progress.isComplete ? ' You have reached the summit of this journey. Take it in.'
-      : ` "${project.name}" is ${pct2(progress.percent)}% of the way up.`;
-    typeText(`You focused for ${human(record.durationSeconds)}. ${line}${end}`);
+    els.pct.textContent = t('c.pct', { pct: pct2(progress.percent), gain: gained > 0.004 ? '  (+' + pct2(gained) + ')' : '', done: human(progress.completedSeconds), target: I.n(project.targetHours) });
+    const mins = record.durationSeconds / 60, line = t('c.l' + LINES.filter(l => mins >= l).pop());
+    const end = progress.isComplete ? t('c.endSummit') : t('c.endWay', { name: project.name, pct: pct2(progress.percent) });
+    typeText(t('c.text', { d: human(record.durationSeconds), line, end }));
     FTArt.load().then(() => { if (active) { resize(); if (!still && !raf) raf = global.requestAnimationFrame(loop); } }).catch(() => {});
     resize();
     if (!still && !raf) raf = global.requestAnimationFrame(loop);

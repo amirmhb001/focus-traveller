@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="fa" dir="ltr">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -15,6 +15,10 @@
   <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
   <link rel="preload" as="image" href="./assets/sky.webp">
   <link rel="stylesheet" href="./style.css">
+  <script>/* set the language before the first paint (the default is Persian). The page direction is ALWAYS ltr; only Persian text is rtl. */
+  try { var s = JSON.parse(localStorage.getItem('focusTravellerSettings') || '{}'), l = s && s.lang === 'en' ? 'en' : 'fa';
+    document.documentElement.lang = l; } catch (e) {}
+  document.documentElement.dir = 'ltr';</script>
 </head>
 <body data-view="dashboard">
 <main id="app">
@@ -25,37 +29,43 @@
     <div class="page">
       <header class="brand">
         <img class="avatar" src="./assets/avatar.webp" alt="" width="56" height="52">
-        <div class="brand-text"><h1>Focus Traveller</h1><p>Every focused hour is a step toward the summit.</p></div>
-        <button id="d-backup" class="pill" type="button">Backup</button>
+        <div class="brand-text"><h1>Focus Traveller</h1><p data-i18n="app.tagline">هر ساعت تمرکز، یک قدم تا قله.</p></div>
+        <button id="d-settings" class="icon-btn gear" type="button" data-i18n-aria="d.settings" aria-label="تنظیمات">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.5-2-3.4-2.3.9a7.5 7.5 0 0 0-2.6-1.5L14 2.5h-4l-.5 2.5a7.5 7.5 0 0 0-2.6 1.5l-2.3-.9-2 3.4 2 1.5a7.6 7.6 0 0 0 0 3l-2 1.5 2 3.4 2.3-.9a7.5 7.5 0 0 0 2.6 1.5l.5 2.5h4l.5-2.5a7.5 7.5 0 0 0 2.6-1.5l2.3.9 2-3.4z"/></svg>
+        </button>
       </header>
 
       <div id="d-alert" class="alert" role="alert" hidden>
         <p id="d-alert-text"></p>
-        <button id="d-raw" class="btn ghost small" type="button">Save a copy of the raw data</button>
+        <button id="d-raw" class="btn ghost small" type="button" data-i18n="d.rawData">ذخیره یک نسخه از داده‌های خام</button>
       </div>
 
-      <div class="stats" aria-label="Summary">
-        <div><b id="d-total">0h 00m</b><span>focused</span></div>
-        <div><b id="d-count">0</b><span>journeys</span></div>
-        <div><b id="d-sessions">0</b><span>sessions</span></div>
+      <div class="stats" data-i18n-aria="d.summary" aria-label="خلاصه">
+        <div><b id="d-total">0</b><span data-i18n="stat.focused">تمرکز</span></div>
+        <div><b id="d-count">0</b><span data-i18n="stat.journeys">سفر</span></div>
+        <div><b id="d-sessions">0</b><span data-i18n="stat.sessions">جلسه</span></div>
       </div>
+      <button id="d-history" class="btn ghost wide history-link" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+        <span data-i18n="d.history">تاریخچه تمرکز</span>
+      </button>
 
       <div id="d-empty" class="glass empty" hidden>
-        <h2>Your first journey starts here</h2>
-        <p>Pick something you want to spend focused hours on and set a goal. Each session moves the traveller up the mountain.</p>
-        <button id="d-empty-new" class="btn primary wide" type="button">Create a journey</button>
+        <h2 data-i18n="d.emptyTitle"></h2>
+        <p data-i18n="d.emptyText"></p>
+        <button id="d-empty-new" class="btn primary wide" type="button" data-i18n="d.create"></button>
       </div>
 
       <div id="d-list" class="cards"></div>
-      <button id="d-new" class="btn ghost wide add" type="button">+ New journey</button>
+      <button id="d-new" class="btn ghost wide add" type="button" data-i18n="d.new"></button>
     </div>
   </section>
 
   <!-- 2. Journey Map -->
   <section id="view-journey" class="view" hidden>
     <header class="topbar">
-      <button id="j-back" class="icon-btn" type="button" aria-label="Back to journeys">&#8249;</button>
-      <h2>Journey Map</h2>
+      <button id="j-back" class="icon-btn back" type="button" data-i18n-aria="j.back" aria-label="بازگشت به سفرها">&#8249;</button>
+      <h2 data-i18n="j.title"></h2>
     </header>
     <div id="j-scroll" class="j-scroll"><div id="j-map"></div></div>
     <aside class="j-panel glass">
@@ -63,7 +73,7 @@
       <p id="j-desc" class="desc" dir="auto" hidden></p>
       <div class="j-row"><b id="j-pct">0.00%</b><span id="j-hours"></span></div>
       <div class="meter"><i id="j-bar"></i></div>
-      <button id="j-go" class="btn primary wide go" type="button">Go</button>
+      <button id="j-go" class="btn primary wide go" type="button" data-i18n="j.go"></button>
     </aside>
   </section>
 
@@ -73,34 +83,61 @@
     <div class="hud top">
       <div id="f-project" class="f-project" dir="auto"></div>
       <div id="f-time" class="f-time" role="timer" aria-live="off">00:00:00</div>
-      <div id="f-status" class="f-status" aria-live="polite">Walking…</div>
+      <div id="f-status" class="f-status" aria-live="polite"></div>
       <div id="f-pct" class="f-pct"></div>
+      <button id="f-music" class="f-music" type="button" data-state="na" aria-pressed="false" aria-label="">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5.5l11-2V16"/><circle cx="6.5" cy="18" r="2.6"/><circle cx="17.5" cy="16" r="2.6"/><line class="slash" x1="3.5" y1="3.5" x2="21" y2="21"/></svg>
+      </button>
     </div>
     <div class="hud bottom">
-      <button id="f-toggle" class="btn glass-btn" type="button">Pause</button>
+      <button id="f-toggle" class="btn glass-btn" type="button"></button>
       <div class="end-wrap">
-        <button id="f-end" class="end" type="button" aria-label="Hold to end the session">
+        <button id="f-end" class="end" type="button" data-i18n-aria="f.holdAria" aria-label="">
           <svg viewBox="0 0 44 44" aria-hidden="true"><circle class="track" cx="22" cy="22" r="19"/><circle id="f-ring" class="ring" cx="22" cy="22" r="19" transform="rotate(-90 22 22)"/></svg>
           <span class="stop"></span>
         </button>
-        <small>Hold to end</small>
+        <small data-i18n="f.hold"></small>
       </div>
     </div>
-    <div id="f-loading" class="f-loading" hidden>Packing your gear…</div>
-    <div class="f-errbox"><p id="f-error" role="alert" hidden></p><button id="f-retry" class="btn ghost small" type="button" hidden>Try again</button></div>
+    <div id="f-loading" class="f-loading" hidden data-i18n="f.loading"></div>
+    <div class="f-errbox"><p id="f-error" role="alert" hidden></p><button id="f-retry" class="btn ghost small" type="button" hidden data-i18n="f.retry"></button></div>
   </section>
 
   <!-- 4. Camp -->
   <section id="view-camp" class="view" hidden>
     <canvas id="camp-canvas" aria-hidden="true"></canvas>
     <div id="c-card" class="camp-card">
-      <p class="eyebrow">Camp</p>
+      <p class="eyebrow" data-i18n="c.eyebrow"></p>
       <div id="c-time" class="c-time">00:00:00</div>
       <p id="c-project" class="c-project" dir="auto"></p>
       <div class="meter"><i id="c-bar"></i></div>
       <p id="c-pct" class="meta-line"></p>
       <p id="c-text" class="typed" aria-live="polite"></p>
-      <button id="c-continue" class="btn primary wide" type="button">Continue</button>
+      <button id="c-continue" class="btn primary wide" type="button" data-i18n="c.continue"></button>
+    </div>
+  </section>
+
+  <!-- 5. Focus History -->
+  <section id="view-history" class="view" hidden>
+    <div class="backdrop" aria-hidden="true"></div>
+    <div class="page">
+      <header class="subhead">
+        <button id="h-back" class="icon-btn back" type="button" data-i18n-aria="h.back" aria-label="بازگشت">&#8249;</button>
+        <h2 data-i18n="h.title"></h2>
+      </header>
+      <div id="h-body"></div>
+    </div>
+  </section>
+
+  <!-- 6. Settings -->
+  <section id="view-settings" class="view" hidden>
+    <div class="backdrop" aria-hidden="true"></div>
+    <div class="page">
+      <header class="subhead">
+        <button id="s-back" class="icon-btn back" type="button" data-i18n-aria="s.back" aria-label="بازگشت">&#8249;</button>
+        <h2 data-i18n="s.title"></h2>
+      </header>
+      <div id="s-body"></div>
     </div>
   </section>
 
@@ -109,10 +146,13 @@
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
 <script src="./app.js"></script>
+<script src="./i18n.js"></script>
+<script src="./music.js"></script>
 <script src="./scene.js"></script>
 <script src="./camp.js"></script>
 <script src="./journey.js"></script>
+<script src="./pages.js"></script>
 <script src="./ui.js"></script>
-<noscript><p style="padding:24px;color:#fff;background:#07111f">Focus Traveller needs JavaScript to run.</p></noscript>
+<noscript><p style="padding:24px;color:#fff;background:#07111f">Focus Traveller needs JavaScript to run. · Focus Traveller برای اجرا به JavaScript نیاز دارد.</p></noscript>
 </body>
 </html>

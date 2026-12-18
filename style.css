@@ -30,7 +30,7 @@ html.focusing body { position: fixed; inset: 0; width: 100%; height: 100%; overs
 .pill { border: 1px solid var(--line); background: rgba(255, 255, 255, .08); border-radius: 999px; padding: 8px 14px; font-size: 14px; font-weight: 600; cursor: pointer; }
 .icon-btn { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--glass); font-size: 30px; line-height: 1; padding: 0 0 4px; cursor: pointer; }
 .glass { background: var(--glass); border: 1px solid var(--line); border-radius: 20px; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
-.meter { height: 9px; border-radius: 99px; background: rgba(255, 255, 255, .12); overflow: hidden; }
+.meter { direction: ltr; height: 9px; border-radius: 99px; background: rgba(255, 255, 255, .12); overflow: hidden; }
 .meter i { display: block; height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, var(--teal), #e4f6ff); transition: width .5s ease; }
 .desc { color: var(--muted); font-size: 14px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
@@ -56,7 +56,7 @@ html.focusing body { position: fixed; inset: 0; width: 100%; height: 100%; overs
 .card { background: var(--glass); border: 1px solid var(--line); border-radius: 20px; padding: 16px; display: grid; gap: 10px; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
 .card.selected { border-color: rgba(67, 208, 208, .55); }
 .card header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.card h3 { font-size: 18px; overflow-wrap: anywhere; }
+.card h3 { font-size: 18px; overflow-wrap: anywhere; flex: 1; min-width: 0; }
 .badge { flex: none; font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 99px; background: rgba(245, 160, 74, .18); color: var(--amber); }
 .meta { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; color: var(--muted); }
 .meta b { color: var(--snow); font-size: 17px; font-variant-numeric: tabular-nums; }
@@ -156,3 +156,88 @@ html.focusing body { position: fixed; inset: 0; width: 100%; height: 100%; overs
 .hist .hd { font-family: "Vazirmatn", "SF Arabic", "Geeza Pro", system-ui, sans-serif; }
 .hist strong { font-variant-numeric: tabular-nums; }
 .danger-zone { margin-top: 10px; padding-top: 14px; border-top: 1px dashed rgba(255, 125, 110, .4); display: grid; gap: 8px; }
+
+/* ---------- Language: Persian and English ----------
+   The page is ALWAYS left-to-right (<html dir="ltr">): layout, buttons, icons, arrows, progress bars, the map and every
+   animation look identical in both languages. Only text is bidirectional: i18n.js gives each text element dir="auto", so
+   Persian text is rtl and right-aligned and English text stays ltr. Persian placeholders follow the same rule. */
+html[lang="fa"] .form :is(input, textarea):placeholder-shown { direction: rtl; }
+html[lang="fa"] { --font: -apple-system, BlinkMacSystemFont, "SF Arabic", "Geeza Pro", "Vazirmatn", "Segoe UI", Tahoma, system-ui, sans-serif; }
+html[lang="fa"] .eyebrow, html[lang="fa"] .f-status, html[lang="fa"] .form h4, html[lang="fa"] .s-section > h3 { letter-spacing: 0; text-transform: none; } /* letter-spacing would break Persian letter joins */
+html[lang="fa"] .f-time, html[lang="fa"] .c-time { letter-spacing: 0; }
+html[lang] .f-time, html[lang] .c-time { direction: ltr; unicode-bidi: isolate; }
+#j-svg { direction: ltr; }                               /* SVG text-anchor follows direction; the map itself is never mirrored */
+.brand-text p { overflow-wrap: anywhere; }
+html[lang="fa"] .stats b { font-size: 16px; line-height: 1.35; }
+.stats div { min-width: 0; }
+.stats b { overflow-wrap: anywhere; }
+
+/* ---------- Header gear, history link, sub pages ---------- */
+.gear { flex: none; padding: 0; display: grid; place-items: center; }
+.gear svg, .history-link svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.history-link { margin: -4px 0 18px; justify-content: center; }
+.subhead { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+.subhead h2 { font-size: 22px; }
+
+/* ---------- Settings ---------- */
+.s-section { margin-bottom: 18px; }
+.s-section > h3 { font-size: 13px; letter-spacing: .6px; text-transform: uppercase; color: var(--muted); margin: 0 6px 8px; }
+.s-card { background: var(--glass); border: 1px solid var(--line); border-radius: 20px; padding: 8px 16px; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.s-item { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 0; min-height: 56px; }
+.s-item + .s-item { border-top: 1px solid rgba(150, 190, 240, .12); }
+.s-item .txt { min-width: 0; flex: 1; display: grid; gap: 2px; }
+.s-item .t { font-weight: 650; }
+.s-item .sub { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.s-item.stack-item { display: grid; justify-content: stretch; }
+.s-btn { width: 100%; background: none; border: 0; text-align: start; cursor: pointer; }
+.s-chev { width: 20px; height: 20px; flex: none; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; padding: 4px; background: rgba(255, 255, 255, .07); border: 1px solid var(--line); border-radius: 14px; margin: 8px 0; }
+.seg button { min-height: 44px; border: 0; border-radius: 11px; background: transparent; font-weight: 650; cursor: pointer; touch-action: manipulation; }
+.seg button[aria-checked="true"], .seg button[aria-selected="true"] { background: linear-gradient(180deg, var(--amber), var(--amber2)); color: #1c1005; }
+.seg button:focus-visible, .s-btn:focus-visible, .switch:focus-visible, .day-head:focus-visible, select:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+.switch { position: relative; flex: none; width: 54px; height: 32px; padding: 0; border-radius: 99px; border: 1px solid var(--line); background: rgba(255, 255, 255, .16); cursor: pointer; transition: background .2s; touch-action: manipulation; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: left .2s; }
+.switch[aria-checked="true"] { background: var(--teal); }
+.switch[aria-checked="true"]::after { left: 25px; }
+.switch:disabled { opacity: .4; cursor: not-allowed; }
+.s-select { width: 100%; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255, 255, 255, .07); font-size: 16px; }
+.s-select option { color: #0b1a33; }
+.s-note { color: var(--muted); font-size: 13px; padding: 0 0 12px; }
+
+/* ---------- Focus History ---------- */
+.h-sum { margin-bottom: 14px; }
+.h-sum span { overflow-wrap: anywhere; }
+.h-sum b { font-size: 15px; }
+.day { background: var(--glass); border: 1px solid var(--line); border-radius: 18px; margin-bottom: 10px; overflow: hidden; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.day-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 14px 16px; background: none; border: 0; text-align: start; cursor: pointer; color: inherit; }
+.day-head .l { display: grid; gap: 3px; min-width: 0; flex: 1; }
+.day-head .d1 { font-weight: 700; font-size: 17px; }
+.day-head .d1 small { color: var(--muted); font-weight: 500; font-size: 13px; margin-inline-start: 6px; }
+.day-head .d2, .day-head .d3 { color: var(--muted); font-size: 14px; }
+.day-head .d2 b { color: var(--snow); font-weight: 650; }
+.day-head .chev { width: 20px; height: 20px; flex: none; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; }
+.day-head[aria-expanded="true"] .chev { transform: rotate(180deg); }
+.day-list { list-style: none; margin: 0; padding: 0 8px 8px; }
+.day-list li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: 10px 10px; border-top: 1px solid rgba(150, 190, 240, .12); font-size: 15px; }
+.day-list .tm { font-variant-numeric: tabular-nums; color: var(--teal); font-weight: 650; }
+.day-list .pn { color: #cddcf2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.day-list .du { font-variant-numeric: tabular-nums; font-weight: 650; }
+.agg { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; background: var(--glass); border: 1px solid var(--line); border-radius: 18px; margin-bottom: 10px; }
+.agg .l { display: grid; gap: 3px; min-width: 0; flex: 1; }
+.agg .d1 { font-weight: 700; }
+.agg .d3 { color: var(--muted); font-size: 14px; }
+.agg .tot { font-weight: 700; font-size: 16px; text-align: right; }
+.h-note { color: var(--muted); font-size: 12.5px; margin: 14px 4px 0; }
+
+/* ---------- Focus Scene music icon ---------- */
+.hud.top .f-project { max-width: calc(100% - 120px); }
+.f-music { position: absolute; top: calc(var(--sat) + 12px); right: calc(var(--sar) + 14px); width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 1px solid rgba(200, 225, 255, .35); background: var(--glass); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); color: var(--teal); cursor: pointer; touch-action: manipulation; }
+.f-music svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.f-music .slash { display: none; }
+.f-music[data-state="off"], .f-music[data-state="na"], .f-music[data-state="err"] { color: var(--muted); }
+.f-music[data-state="off"] .slash, .f-music[data-state="na"] .slash, .f-music[data-state="err"] .slash { display: block; }
+.f-music[data-state="na"], .f-music[data-state="err"] { opacity: .6; }
+.f-music[data-state="blocked"], .f-music[data-state="wait"] { color: var(--amber); border-color: rgba(245, 160, 74, .6); }
+.f-music[data-state="blocked"] { animation: pulse 2s ease-in-out infinite; }
+.f-music:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+@media (max-height: 460px) { .f-music { width: 38px; height: 38px; top: calc(var(--sat) + 8px); } }

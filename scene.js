@@ -200,9 +200,8 @@
   let els = null, ctx = null, L = null, dpr = 1;
   let sess = null, project = null, raf = 0, last = 0, active = false, finishing = false, lastShown = -1, wake = null;
   let hold = null;
-  const pad = n => String(n).padStart(2, '0');
-  const clock = s => `${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
-  const human = s => `${Math.floor(s / 3600)}h ${Math.floor(s / 60) % 60}m`;
+  const I = global.FTI18n, t = I.t;
+  const clock = s => I.clock(s), human = s => I.human(s);
   const FTScene = { onFinish: null, onLeave: null };
 
   function runSeconds(now) {
@@ -242,23 +241,23 @@
     drawSnow(ctx, L, t, dist);
     hud(t);
   }
-  function hud(t) {
-    const s = Math.floor(t);
+  function hud(secs) { // note: not named t, that is the translation function
+    const s = Math.floor(secs);
     if (s === lastShown && !hud.force) return;
     lastShown = s; hud.force = false;
     els.time.textContent = clock(s);
     if (project) {
       const target = Math.round(project.targetHours * 3600);
       const pct = target ? Math.min(100, (project.totalFocusSeconds + s) / target * 100) : 100;
-      els.pct.textContent = `${(Math.floor(pct * 100) / 100).toFixed(2)}% · ${human(project.totalFocusSeconds + s)} of ${project.targetHours}h`;
+      els.pct.textContent = t('f.pct', { pct: I.pct(pct), done: human(project.totalFocusSeconds + s), target: I.n(project.targetHours) });
     }
   }
   function status() {
     const running = sess && sess.status === 'running';
     els.view.dataset.state = sess ? sess.status : 'idle';
-    els.status.textContent = running ? 'Walking…' : 'Resting — paused';
-    els.toggle.textContent = running ? 'Pause' : 'Resume';
-    els.toggle.setAttribute('aria-label', running ? 'Pause session' : 'Resume session');
+    els.status.textContent = running ? t('f.walking') : t('f.resting');
+    els.toggle.textContent = running ? t('f.pause') : t('f.resume');
+    els.toggle.setAttribute('aria-label', running ? t('f.pauseAria') : t('f.resumeAria'));
     els.project.textContent = project ? project.name : '';
     hud.force = true;
     wakeLock(!!running);
@@ -283,7 +282,18 @@
       status(); kick();
     } catch (e) { fail(e); }
   }
-  function fail(e) { els.error.textContent = e.message; els.error.hidden = false; }
+  function fail(e) { els.error.textContent = I.err(e); els.error.hidden = false; }
+
+  // ---------- Music icon ----------
+  const toastMsg = m => { if (global.FTToast) global.FTToast(m); };
+  function musicIcon() {
+    if (!els || !els.music) return;
+    const M = global.FTMusic, st = M ? M.uiState() : 'na';
+    els.music.dataset.state = st;
+    els.music.setAttribute('aria-pressed', st === 'on' ? 'true' : 'false');
+    els.music.setAttribute('aria-label', st === 'on' ? t('m.on') : st === 'off' ? t('m.off') : st === 'err' ? t('m.err') : st === 'na' ? t('m.na') : t('m.tap'));
+    if (st === 'blocked' && active && !musicIcon.hinted) { musicIcon.hinted = true; toastMsg(t('m.tap')); }
+  }
 
   // ---------- Controls ----------
   function toggle() {
@@ -319,7 +329,7 @@
     if (els) return;
     const $ = id => doc.getElementById(id);
     els = { view: $('view-focus'), canvas: $('scene-canvas'), time: $('f-time'), project: $('f-project'), pct: $('f-pct'),
-      status: $('f-status'), toggle: $('f-toggle'), end: $('f-end'), ring: $('f-ring'), error: $('f-error'), loading: $('f-loading'), retry: $('f-retry') };
+      status: $('f-status'), toggle: $('f-toggle'), end: $('f-end'), ring: $('f-ring'), error: $('f-error'), loading: $('f-loading'), retry: $('f-retry'), music: $('f-music') };
     els.toggle.addEventListener('click', toggle);
     els.end.addEventListener('pointerdown', e => { e.preventDefault(); try { els.end.setPointerCapture(e.pointerId); } catch (x) { /* ok */ } holdStart(); });
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => els.end.addEventListener(n, holdCancel));
@@ -337,6 +347,16 @@
     global.addEventListener('storage', () => { if (active) refresh(); });
     api.subscribe(refresh);
     els.retry.addEventListener('click', enter);
+    // Music icon: only talks to FTMusic / FTSettings. It never calls the session API, so the timer and the walk keep going.
+    els.music.addEventListener('click', () => {
+      const M = global.FTMusic; if (!M) return;
+      const before = M.uiState();
+      if (before === 'na') { toastMsg(t('m.na')); return; }
+      if (before === 'err') toastMsg(t('m.err')); // say why, then give the file one more try
+      M.toggle();
+    });
+    if (global.FTMusic) global.FTMusic.subscribe(musicIcon);
+    if (global.FTSettings) global.FTSettings.subscribe(() => { if (active) musicIcon(); });
   }
 
   function enter() {
@@ -346,20 +366,25 @@
     els.error.hidden = true; els.retry.hidden = true;
     try { readSession(); } catch (e) { fail(e); return; }
     if (!sess) { active = false; doc.documentElement.classList.remove('focusing'); if (FTScene.onLeave) FTScene.onLeave(); return; }
-    status();
+    status(); musicIcon();
+    if (global.FTMusic) global.FTMusic.attach();
     const ready = FTArt.load(SCENE_ART);
     els.loading.hidden = false;
     ready.then(() => { els.loading.hidden = true; if (active) { resize(); kick(); } })
-      .catch(e => { els.loading.hidden = true; fail(new Error(e.message + ' Check your connection and try again.')); els.retry.hidden = false; });
+      .catch(() => { els.loading.hidden = true; fail(new Error(t('f.artFail'))); els.retry.hidden = false; });
     // The timer must work even if artwork fails to load.
     resize(); kick();
   }
   function leave() {
     active = false; holdCancel(); wakeLock(false);
+    if (global.FTMusic) global.FTMusic.detach();
     if (raf) global.cancelAnimationFrame(raf); raf = 0;
     if (kick.timer) { global.clearInterval(kick.timer); kick.timer = 0; }
     doc.documentElement.classList.remove('focusing');
   }
-  Object.assign(FTScene, { enter, leave, layout, drawWorld, drawFrontProps, drawTraveller, drawSnow, surfY, GROUND, CELL, rng });
+  // Language changed while the scene exists: rewrite texts only. Does not read or change the session.
+  function relang() { if (!els) return; lastShown = -1; if (sess) status(); musicIcon(); if (active) draw(); }
+  I.onChange(relang);
+  Object.assign(FTScene, { enter, leave, relang, layout, drawWorld, drawFrontProps, drawTraveller, drawSnow, surfY, GROUND, CELL, rng });
   global.FTScene = FTScene;
 })(window);
