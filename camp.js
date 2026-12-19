@@ -122,7 +122,9 @@
     const mins = record.durationSeconds / 60, line = t('c.l' + LINES.filter(l => mins >= l).pop());
     const end = progress.isComplete ? t('c.endSummit') : t('c.endWay', { name: project.name, pct: pct2(progress.percent) });
     typeText(t('c.text', { d: human(record.durationSeconds), line, end }));
-    Promise.all([FTArt.load(), FTArt.loadTraveller()]).then(() => { if (active) { resize(); if (!still && !raf) raf = global.requestAnimationFrame(loop); } }).catch(() => {});
+    // Props and the traveller load independently: a failure of one never stops the other from being drawn.
+    const repaint = () => { if (active) { resize(); if (!still && !raf) raf = global.requestAnimationFrame(loop); } };
+    FTArt.load().then(repaint, () => {}); FTArt.loadTraveller().then(repaint, () => {});
     resize();
     if (!still && !raf) raf = global.requestAnimationFrame(loop);
   }

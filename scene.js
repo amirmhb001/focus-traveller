@@ -19,7 +19,9 @@
     girl: { idle: 'girl-idle', walk: same8('girl-idle') }
   };
   const charNames = c => Array.from(new Set([c.idle, ...c.walk]));
-  const wantedChar = () => CHARACTERS[global.FTSettings && global.FTSettings.get('traveller')] || CHARACTERS.boy;
+  const ALL_CHAR_ART = Array.from(new Set(Object.keys(CHARACTERS).reduce((a, k) => a.concat(charNames(CHARACTERS[k])), [])));
+  const charKey = () => (global.FTSettings && CHARACTERS[global.FTSettings.get('traveller')] ? global.FTSettings.get('traveller') : 'boy');
+  const wantedChar = () => CHARACTERS[charKey()];
   const SCENE_ART = [
     'bush-1', 'bush-2', 'bush-3', 'tuft-1', 'tuft-2', 'tuft-3', 'tuft-4', 'tuft-5', 'tuft-6', 'tuft-7', 'rock-1', 'rock-2'];
   function loadOne(name) {
@@ -34,24 +36,47 @@
     img.src = BASE + name + '.webp';
     return p;
   }
+  // Every character file is loaded on its own: one failed file never rejects the others (and never rejects the caller).
+  const settle = names => Promise.all(names.map(n => loadOne(n).then(() => true, () => false)));
+  const ready = c => charNames(c).every(n => FTArt.get(n));
+  const changeFns = [];
   const FTArt = {
     names: SCENE_ART,
+    characterNames: ALL_CHAR_ART,
     load: names => Promise.all((names || SCENE_ART).map(loadOne)),
-    // Load only the selected character. If the girl asset is unavailable, fall back to the boy;
-    // character art must never make the entire forest scene fail to load.
+    // The selected traveller first, then every other traveller in the background, so switching Boy/Girl (Home, Journey, Camp, Focus)
+    // never waits on or depends on a scene that happened to load only one of them. Never rejects.
     loadTraveller: () => {
-      const c = wantedChar();
-      return Promise.all(charNames(c).map(loadOne)).then(() => c, () => {
-        if (c !== CHARACTERS.boy) return Promise.all(charNames(CHARACTERS.boy).map(loadOne)).then(() => CHARACTERS.boy, () => null);
-        return null;
-      });
+      const first = wantedChar(), notify = () => changeFns.forEach(f => { try { f(); } catch (e) { /* ignore */ } });
+      const p = settle(charNames(first));
+      p.then(notify).then(() => settle(ALL_CHAR_ART)).then(notify);                       // the rest keeps loading in the background
+      return p.then(ok => (ok.every(Boolean) ? activeChar() : settle(ALL_CHAR_ART).then(activeChar))); // selected one failed: wait for a fallback
     },
-    get: name => (ART[name] && ART[name].img.complete && ART[name].img.naturalWidth ? ART[name].img : null)
+    loadCharacters: () => settle(ALL_CHAR_ART),
+    onCharacterReady: fn => { changeFns.push(fn); },
+    get: name => (ART[name] && ART[name].img.complete && ART[name].img.naturalWidth ? ART[name].img : null),
+    // File name (without extension) of the pose to show for the selected traveller; falls back to any traveller that did load.
+    poseName: () => { const c = activeChar(); return c ? c.idle : wantedChar().idle; }
   };
   global.FTArt = FTArt;
   const img = FTArt.get;
-  // Draw the selected traveller only when its art is ready; otherwise use the loaded boy fallback.
-  const activeChar = () => { const c = wantedChar(); return charNames(c).every(n => img(n)) ? c : CHARACTERS.boy; };
+  // The selected traveller when its art is ready, else any other traveller that is ready (boy first), so a failed or still-loading
+  // file never leaves the scene without a character. Before anything has loaded it returns the selected one (nothing is drawn yet).
+  function activeChar() {
+    const w = wantedChar();
+    if (ready(w)) return w;
+    const k = Object.keys(CHARACTERS).find(n => ready(CHARACTERS[n]));
+    return k ? CHARACTERS[k] : w;
+  }
+  // Start loading both travellers at page start, and load the newly chosen one whenever the selection changes.
+  if (global.FTSettings) {
+    FTArt.loadCharacters().then(() => changeFns.forEach(f => { try { f(); } catch (e) { /* ignore */ } }));
+    let lastKey = charKey();
+    global.FTSettings.subscribe(() => {
+      const k = charKey(); if (k === lastKey) return; lastKey = k;
+      FTArt.loadTraveller();
+    });
+  }
 
   // ---------- Measured constants ----------
   // ground.webp is mirrored so the snow rises to the right. Surface line (source px): y = Y0 - S * x
@@ -409,6 +434,7 @@
     global.addEventListener('pageshow', () => { if (active) refresh(); });
     global.addEventListener('storage', () => { if (active) refresh(); });
     api.subscribe(refresh);
+    FTArt.onCharacterReady(() => { if (active && els) draw(); }); // the traveller's art arrived (or the choice changed): repaint
     els.retry.addEventListener('click', enter);
     // Music icon: only talks to FTMusic / FTSettings. It never calls the session API, so the timer and the walk keep going.
     els.music.addEventListener('click', () => {

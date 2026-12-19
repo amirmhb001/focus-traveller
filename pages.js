@@ -171,7 +171,11 @@
       if (a) a.src = './assets/' + (g ? 'girl-avatar' : 'avatar') + '.webp';
       if (n) n.setAttribute('href', './assets/' + (g ? 'girl-idle' : 'idle') + '.webp');
     };
+    // If the chosen traveller's picture cannot load, show the other one instead of a broken image.
+    const ha = $('home-avatar');
+    if (ha) ha.addEventListener('error', () => { const f = './assets/' + (S.get('traveller') === 'girl' ? 'avatar' : 'girl-avatar') + '.webp'; if (!ha.src.endsWith(f.slice(1))) ha.src = f; });
     applyTraveller(); S.subscribe(applyTraveller);
+    if (global.FTArt) global.FTArt.onCharacterReady(() => { const n = $('nj-trav'); if (n) n.setAttribute('href', './assets/' + global.FTArt.poseName() + '.webp'); });
   }
   Object.assign(FTPages, {
     showHistory() { active = 'history'; renderHistory(); },

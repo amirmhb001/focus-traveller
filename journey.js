@@ -45,10 +45,12 @@
     return `<g transform="translate(300,1396)"><rect x="0" y="10" width="20" height="15" fill="#d8b07a"/><rect x="-1" y="8" width="22" height="3.2" fill="#c99a63"/><rect x="8" y="16" width="5" height="9" fill="#8f633a"/>
       <rect x="23" y="12" width="26" height="13" fill="#e3c18c"/><path d="M26,12 A10,10 0 0 1 46,12Z" fill="#2fb5aa"/><path d="M26,12 A10,10 0 0 1 36,2 L36,12Z" fill="#5fd0c5" opacity=".6"/><line x1="36" y1="2" x2="36" y2="-3" stroke="#f2b233" stroke-width="1.6" stroke-linecap="round"/><path d="M32,25 L32,18 A4,4 0 0 1 40,18 L40,25Z" fill="#8f633a"/></g>`;
   }
-  const poseFile = () => (global.FTSettings && global.FTSettings.get('traveller') === 'girl' ? 'girl-idle' : 'idle'); // the selected traveller
-  function warm() { // keep both traveller images decoded so swapping them never flickers
+  // The pose of the selected traveller; if that file did not load, any traveller that did load (never a broken image).
+  const poseFile = () => (global.FTArt ? global.FTArt.poseName() : (global.FTSettings && global.FTSettings.get('traveller') === 'girl' ? 'girl-idle' : 'idle'));
+  function warm() { // load both traveller images (shared loader, each file on its own) so swapping them never flickers
     if (walkImgs) return;
-    walkImgs = ['idle', 'girl-idle'].map(n => { const im = new Image(); im.src = './assets/' + n + '.webp'; return im; });
+    walkImgs = true;
+    if (global.FTArt) { global.FTArt.loadCharacters().then(() => { if (els && els.pose) pose(); }); global.FTArt.onCharacterReady(() => { if (els && els.pose) pose(); }); }
   }
   function build() {
     const d = smooth(PTS);
