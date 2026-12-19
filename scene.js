@@ -18,9 +18,9 @@
     boy: { idle: 'idle', walk: same8('idle') },
     girl: { idle: 'girl-idle', walk: same8('girl-idle') }
   };
-  const charNames = c => [c.idle, ...c.walk];
+  const charNames = c => Array.from(new Set([c.idle, ...c.walk]));
   const wantedChar = () => CHARACTERS[global.FTSettings && global.FTSettings.get('traveller')] || CHARACTERS.boy;
-  const SCENE_ART = ['idle', 'girl-idle',
+  const SCENE_ART = [
     'bush-1', 'bush-2', 'bush-3', 'tuft-1', 'tuft-2', 'tuft-3', 'tuft-4', 'tuft-5', 'tuft-6', 'tuft-7', 'rock-1', 'rock-2'];
   function loadOne(name) {
     if (ART[name]) return ART[name].p;
@@ -37,14 +37,21 @@
   const FTArt = {
     names: SCENE_ART,
     load: names => Promise.all((names || SCENE_ART).map(loadOne)),
-    // Loads the selected traveller if it is not the boy. Never rejects: missing art just means the boy is shown.
-    loadTraveller: () => { const c = wantedChar(); return c === CHARACTERS.boy ? Promise.resolve() : Promise.all(charNames(c).map(loadOne)).then(() => {}, () => {}); },
+    // Load only the selected character. If the girl asset is unavailable, fall back to the boy;
+    // character art must never make the entire forest scene fail to load.
+    loadTraveller: () => {
+      const c = wantedChar();
+      return Promise.all(charNames(c).map(loadOne)).then(() => c, () => {
+        if (c !== CHARACTERS.boy) return Promise.all(charNames(CHARACTERS.boy).map(loadOne)).then(() => CHARACTERS.boy, () => null);
+        return null;
+      });
+    },
     get: name => (ART[name] && ART[name].img.complete && ART[name].img.naturalWidth ? ART[name].img : null)
   };
   global.FTArt = FTArt;
   const img = FTArt.get;
-  // The traveller to draw right now: the selected one when all of its art has loaded, otherwise the boy.
-  const activeChar = () => { const c = wantedChar(); return c === CHARACTERS.boy || charNames(c).every(n => img(n)) ? c : CHARACTERS.boy; };
+  // Draw the selected traveller only when its art is ready; otherwise use the loaded boy fallback.
+  const activeChar = () => { const c = wantedChar(); return charNames(c).every(n => img(n)) ? c : CHARACTERS.boy; };
 
   // ---------- Measured constants ----------
   // ground.webp is mirrored so the snow rises to the right. Surface line (source px): y = Y0 - S * x
