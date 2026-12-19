@@ -1,12 +1,13 @@
 /* Focus Traveller - UI layer. Uses only the public API (window.FocusTraveller) of app.js.
-   Flow: Dashboard -> Journey Map -> Focus Scene -> Camp -> Journey Map. Hash routes: #dashboard #journey #focus #camp. */
+   Flow: Home -> New Journey (select/create) -> Breathing -> Focus Scene -> Camp -> Journey Map (-> Breathing -> Focus ...).
+   Hash routes: #dashboard #new-journey #breathe #journey #focus #camp #history #settings. */
 (function (global) {
   'use strict';
   const api = global.FocusTraveller, doc = global.document;
   if (!api) return;
   const $ = id => doc.getElementById(id);
   const KEY = 'focusTravellerData';
-  const VIEWS = ['dashboard', 'journey', 'focus', 'camp', 'history', 'settings'];
+  const VIEWS = ['dashboard', 'new-journey', 'breathe', 'journey', 'focus', 'camp', 'history', 'settings'];
   let current = null, campInfo = null, journeyFrom = null, closeSheet = null;
 
   // Dates, numbers and texts come from i18n.js (Jalali calendar, Asia/Tehran, fa / en).
@@ -227,6 +228,94 @@
       el('div', { class: 'row' }, el('button', { class: 'btn ghost', type: 'button', text: t('common.close'), onclick: () => closeSheet && closeSheet() }))), t('b.title'));
   }
 
+
+  // ---------- New Journey (select / create) + Breathing (preparation) ----------
+  // The real session (and its timer) starts only ONCE, when the breathing ends or is skipped: api.startSession is guarded by
+  // `starting` and by a check of api.getActiveSession(), so no second session can ever be created from this screen.
+  const PREP_KEY = 'ftPrep';              // sessionStorage only: which journey the breathing screen is preparing (never the data schema)
+  const BREATH_IN = 4000, BREATH_OUT = 4000, VEIL = 900;
+  const calm = !!(global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  let prep = null, starting = false, prepFor = null;
+  const njEls = () => ({ form: $('nj-form'), topic: $('nj-topic'), hours: $('nj-hours'), err: $('nj-error'), go: $('nj-go'), recent: $('nj-recent'), list: $('nj-recent-list') });
+
+  function renderNewJourney() {
+    const e = njEls(); e.err.hidden = true; e.go.disabled = false;
+    let projects = [], selected = null;
+    try { projects = api.getProjects(); selected = api.getSelectedProject(); } catch (x) { e.err.textContent = I.err(x); e.err.hidden = false; }
+    const rank = p => (selected && p.id === selected.id ? 0 : 1);
+    const list = projects.slice().sort((a, b) => rank(a) - rank(b)).slice(0, 12);
+    e.recent.hidden = list.length === 0;
+    e.list.replaceChildren(...list.map(p => {
+      const g = safe(() => api.getProjectProgress(p.id), null);
+      return el('button', { type: 'button', dir: 'auto', 'data-id': p.id, text: p.name + (g ? '  ·  ' + pct(g.percent) : ''),
+        onclick: () => { try { api.selectProject(p.id); } catch (x) { return toast(I.err(x)); } beginPrep(p.id); } });
+    }));
+  }
+  function submitNewJourney(ev) {
+    ev.preventDefault();
+    const e = njEls(); if (starting || prep) return;
+    e.err.hidden = true;
+    let project;
+    try {
+      const hoursText = normDigits(e.hours.value);
+      // Blank hours use the value shown as the placeholder (100), so a topic alone is enough to set off.
+      project = api.createProject({ name: e.topic.value, targetHours: hoursText === '' ? normDigits(t('p.hoursPh')) : hoursText });
+    } catch (x) { e.err.textContent = I.err(x); e.err.hidden = false; return; }
+    e.topic.value = ''; e.hours.value = '';
+    if (global.navigator.storage && global.navigator.storage.persist) global.navigator.storage.persist().catch(() => {});
+    beginPrep(project.id);
+  }
+  // Called from a tap (Go, a continue-chip, or the map's Go), so audio can be unlocked on iOS right here.
+  function beginPrep(projectId) {
+    if (starting) return;
+    if (safe(() => api.getActiveSession(), null)) return go('focus');     // a session already runs: never start another
+    if (global.FTMusic) safe(() => global.FTMusic.primeFromGesture());
+    try { global.sessionStorage.setItem(PREP_KEY, projectId); } catch (x) { /* optional */ }
+    prepFor = projectId; go('breathe');
+  }
+  function readPrep() { if (prepFor) return prepFor; try { return global.sessionStorage.getItem(PREP_KEY); } catch (x) { return null; } }
+  function clearPrep() { try { global.sessionStorage.removeItem(PREP_KEY); } catch (x) { /* ok */ } prepFor = null; }
+
+  function startBreathing(projectId) {
+    stopBreathing();
+    const view = $('view-breathe'), circle = $('br-circle'), inL = $('br-in'), outL = $('br-out'), txt = $('br-text'), phase = $('br-phase'), begin = $('br-begin');
+    const p = safe(() => api.getProject(projectId), null);
+    if (!p) { clearPrep(); return redirect('dashboard'); }
+    $('br-project').textContent = p.name;
+    safe(() => api.selectProject(projectId));
+    txt.hidden = false; phase.hidden = false; begin.hidden = true; inL.hidden = false; outL.hidden = true;
+    circle.dataset.phase = 'in'; view.dataset.state = 'breathing';
+    const timers = [];
+    const at = (ms, fn) => timers.push(global.setTimeout(fn, ms));
+    const inMs = calm ? 1200 : BREATH_IN, outMs = calm ? 1200 : BREATH_OUT;
+    at(inMs, () => { circle.dataset.phase = 'out'; inL.hidden = true; outL.hidden = false; });
+    at(inMs + outMs, () => {
+      view.dataset.state = 'done'; txt.hidden = true; phase.hidden = true; begin.hidden = false;
+      at(calm ? 300 : VEIL, () => commitStart(projectId));
+    });
+    prep = { projectId, timers };
+  }
+  function stopBreathing() {
+    if (prep) prep.timers.forEach(global.clearTimeout);
+    prep = null;
+    const v = $('view-breathe'); if (v) v.dataset.state = 'idle';
+  }
+  // The only place a session is created from the preparation flow.
+  function commitStart(projectId) {
+    if (starting || !prep || prep.projectId !== projectId) return;
+    starting = true;
+    try {
+      if (!safe(() => api.getActiveSession(), null)) api.startSession(projectId);
+    } catch (x) { starting = false; stopBreathing(); clearPrep(); toast(I.err(x)); return redirect('dashboard'); }
+    // Keep the screen colour continuous (breathing veil -> focus) instead of flashing the cream page behind the fade.
+    const bg = '#18405f', rs = doc.documentElement.style, bs = doc.body.style;
+    rs.background = bg; bs.background = bg;
+    global.setTimeout(() => { rs.background = ''; bs.background = ''; }, 900);
+    prep = null; clearPrep(); starting = false;
+    redirect('focus');                                  // replaces #breathe in history: Back from the scene never returns to the preparation
+  }
+  function skipBreathing() { if (prep) commitStart(prep.projectId); }
+
   // ---------- Router ----------
   function go(name) { if (global.location.hash === '#' + name) route(); else global.location.hash = name; }
   function redirect(name) { if (global.location.hash === '#' + name) show(name); else global.location.replace('#' + name); }
@@ -241,14 +330,16 @@
     if (name === 'camp' && !campInfo) campInfo = unstash();
     if (name === 'camp' && !campInfo) return redirect('dashboard');
     if (name === 'journey' && !safe(() => api.getSelectedProject(), null)) return redirect('dashboard');
+    if (name === 'breathe' && !readPrep()) return redirect('dashboard'); // nothing to prepare (e.g. link opened directly)
     show(name);
   }
   function show(name) {
     if (closeSheet) closeSheet();
-    if (current === name) { if (name === 'dashboard') renderDashboard(); else if (name === 'history') global.FTPages.showHistory(); else if (name === 'settings') global.FTPages.showSettings(); return; }
+    if (current === name) { if (name === 'dashboard') renderDashboard(); else if (name === 'new-journey') renderNewJourney(); else if (name === 'history') global.FTPages.showHistory(); else if (name === 'settings') global.FTPages.showSettings(); return; }
     if (current === 'journey') global.FTJourney.hide();
     if (current === 'focus') global.FTScene.leave();
     if (current === 'camp') global.FTCamp.hide();
+    if (current === 'breathe' && name !== 'breathe') { if (name !== 'focus') clearPrep(); stopBreathing(); }
     if (current === 'history' || current === 'settings') global.FTPages.hide();
     current = name;
     VIEWS.forEach(v => { $('view-' + v).hidden = v !== name; });
@@ -256,6 +347,8 @@
     global.scrollTo(0, 0);
     if (name === 'dashboard') renderDashboard();
     else if (name === 'journey') { global.FTJourney.show(api.getSelectedProject(), { from: journeyFrom }); journeyFrom = null; }
+    else if (name === 'new-journey') renderNewJourney();
+    else if (name === 'breathe') startBreathing(readPrep());
     else if (name === 'focus') global.FTScene.enter();
     else if (name === 'camp') global.FTCamp.show(campInfo);
     else if (name === 'history') global.FTPages.showHistory();
@@ -267,6 +360,10 @@
     $('d-new').addEventListener('click', () => projectSheet(null));
     $('d-empty-new').addEventListener('click', () => projectSheet(null));
     I.apply(doc);
+    // Language buttons ([data-ft-lang]): switch language and keep aria-pressed in step (this replaces the old inline glue script).
+    const syncLang = () => { const l = I.lang(); doc.querySelectorAll('[data-ft-lang]').forEach(b => b.setAttribute('aria-pressed', b.getAttribute('data-ft-lang') === l ? 'true' : 'false')); };
+    doc.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-ft-lang]'); if (b) I.setLang(b.getAttribute('data-ft-lang')); });
+    I.onChange(syncLang); syncLang();
     $('d-settings').addEventListener('click', () => go('settings'));
     $('d-history').addEventListener('click', () => go('history'));
     global.FTPages.onBack = () => go('dashboard');
@@ -277,8 +374,20 @@
       if (global.navigator.canShare && global.navigator.canShare({ files: [f] })) global.navigator.share({ files: [f] }).catch(() => {});
       else { const url = global.URL.createObjectURL(f); const a = el('a', { href: url, download: f.name }); doc.body.append(a); a.click(); a.remove(); } });
 
+    // Home "Focus" button -> New Journey screen (a capture listener on document, so it runs before the button's own handlers).
+    doc.addEventListener('click', e => {
+      const b = e.target.closest && e.target.closest('[data-ft-action="open-new-journey"]');
+      if (!b) return;
+      e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+      go('new-journey');
+    }, true);
+    $('nj-form').addEventListener('submit', submitNewJourney);
+    $('nj-back').addEventListener('click', () => go('dashboard'));
+    $('br-skip').addEventListener('click', skipBreathing);
+    I.onChange(() => { if (current === 'new-journey') { $('nj-error').hidden = true; renderNewJourney(); } });
+
     global.FTJourney.onBack = () => go('dashboard');
-    global.FTJourney.onGo = id => { try { api.startSession(id); if (global.FTMusic) global.FTMusic.primeFromGesture(); go('focus'); } catch (e) { toast(I.err(e)); } };
+    global.FTJourney.onGo = id => beginPrep(id);        // Journey Map "Go" -> Breathing -> Focus (same path as a new journey)
     global.FTScene.onLeave = () => redirect('dashboard');
     global.FTScene.onFinish = rec => {
       if (!rec || rec.durationSeconds < 1) { toast(t('c.short')); return go('dashboard'); }

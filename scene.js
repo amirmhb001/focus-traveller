@@ -1,5 +1,5 @@
 /* Focus Traveller - Focus Scene.
-   Night mountain parallax on one canvas, the traveller walking with 8 separate frames, and a timer that
+   Illustrated forest parallax drawn on one canvas (turquoise sky, soft sun, misty pines, big navy trunks, cream snowy slope), the traveller walking with 8 separate frames, and a timer that
    reads the real session timestamps from app.js (never counts ticks). Public: window.FTArt, window.FTScene. */
 (function (global) {
   'use strict';
@@ -10,7 +10,8 @@
   const BASE = './assets/';
   const ART = {};
   const WALK = [1, 2, 3, 4, 5, 6, 7, 8].map(i => 'walk-' + i);
-  const SCENE_ART = ['sky', 'far', 'mid', 'trunks', 'front', 'ground', 'idle', ...WALK,
+  // The forest itself is drawn with canvas paths; only the traveller and the small props are image files.
+  const SCENE_ART = ['idle', ...WALK,
     'bush-1', 'bush-2', 'bush-3', 'tuft-1', 'tuft-2', 'tuft-3', 'tuft-4', 'tuft-5', 'tuft-6', 'tuft-7', 'rock-1', 'rock-2'];
   function loadOne(name) {
     if (ART[name]) return ART[name].p;
@@ -68,38 +69,54 @@
   }
   const surfY = (L, x) => L.ysc - L.S * (x - L.xc);
 
-  // ---------- Drawing helpers ----------
-  function mirrorStrip(ctx, im, y, w, h, off, W, overlap) {
-    const step = w - (overlap || 0);
-    const i0 = Math.floor((off - w) / step) - 1, i1 = Math.ceil((off + W) / step) + 1;
-    for (let i = i0; i <= i1; i++) {
-      const x = i * step - off;
-      if (mod(i, 2)) { ctx.save(); ctx.translate(x + w, y); ctx.scale(-1, 1); ctx.drawImage(im, 0, 0, w, h); ctx.restore(); }
-      else ctx.drawImage(im, x, y, w, h);
-    }
-  }
-  // Draws an image standing on the snow line (sheared so its base follows the slope).
-  function rooted(ctx, L, im, x, w, h, sink, flip) {
-    ctx.save();
-    ctx.transform(1, -L.S, 0, 1, 0, L.ysc + L.S * L.xc + sink);
-    if (flip) { ctx.translate(x + w, 0); ctx.scale(-1, 1); ctx.drawImage(im, 0, -h, w, h); }
-    else ctx.drawImage(im, x, -h, w, h);
-    ctx.restore();
-  }
-  const TREE_BANDS = [
-    { seed: 11, f: 0.30, chunk: 2300, p: 0.55, name: 'trunks', hFrac: 0.62, sink: 12 },
-    { seed: 23, f: 0.62, chunk: 1500, p: 0.8, name: 'front', hFrac: 0.36, sink: 14 }
+  // ---------- Drawing helpers: the forest is drawn, not loaded ----------
+  // Pine layers, far to near. c = spacing (fraction of the horizon height), f = parallax, lift = how far above the slope the layer stands.
+  const PINES = [
+    { seed: 3, f: 0.03, c: 0.07, p: 0.92, hMin: 0.14, hMax: 0.24, lift: 0.17, color: '#a9ddd4', mist: 0.55 },
+    { seed: 8, f: 0.07, c: 0.085, p: 0.9, hMin: 0.2, hMax: 0.33, lift: 0.09, color: '#76c6bb', mist: 0.5 },
+    { seed: 13, f: 0.15, c: 0.11, p: 0.88, hMin: 0.27, hMax: 0.45, lift: 0, color: '#3a9690', mist: 0.38 }
   ];
-  function drawTrees(ctx, L, dist, band) {
-    const im = img(band.name); if (!im) return;
-    const h = band.hFrac * L.H, w = im.width * h / im.height;
-    const chunk = Math.max(band.chunk * L.H / 844, w * 1.2), off = dist * band.f;
-    const c0 = Math.floor((off - w) / chunk) - 1, c1 = Math.ceil((off + L.W) / chunk) + 1;
+  // Big dark navy trunks that rise out of the top of the screen. Thin and lighter far away, wide and dark in front.
+  const TRUNKS = [
+    { seed: 21, f: 0.34, c: 0.5, p: 0.8, wMin: 0.032, wMax: 0.048, color: '#1d3659', rim: 0.1 },
+    { seed: 34, f: 0.7, c: 1.1, p: 0.75, wMin: 0.07, wMax: 0.1, color: '#0e1b36', rim: 0.16 }
+  ];
+  function drawPines(ctx, L, dist, b) {
+    const hh = L.ysc, chunk = b.c * hh, off = dist * b.f;
+    const base = b.lift ? hh * (1 - b.lift) : surfY(L, 0) + 12;
+    const c0 = Math.floor((off - chunk * 3) / chunk), c1 = Math.ceil((off + L.W + chunk * 3) / chunk);
+    ctx.beginPath(); ctx.rect(0, base, L.W, L.H - base + 2); // forest floor under the trees, so no sky shows between them
     for (let c = c0; c <= c1; c++) {
-      const r = rng(c * 7919 + band.seed * 104729);
-      const keep = r() < band.p, x = c * chunk + r() * (chunk - w) - off;
-      if (keep && x < L.W && x + w > 0) rooted(ctx, L, im, x, w, h, band.sink, r() < 0.5);
+      const r = rng(c * 3571 + b.seed * 9973);
+      if (r() > b.p) continue;
+      const h = (b.hMin + r() * (b.hMax - b.hMin)) * hh, w = h * (0.36 + r() * 0.08), x = c * chunk + r() * chunk - off;
+      if (x + w < 0 || x - w > L.W) continue;
+      for (let k = 0; k < 3; k++) { // three stacked tiers
+        const yb = base - h * (0.12 + k * 0.27), yt = yb - h * 0.42, hw = w / 2 * (1 - k * 0.28);
+        ctx.moveTo(x, yt); ctx.lineTo(x + hw, yb); ctx.lineTo(x - hw, yb); ctx.closePath();
+      }
     }
+    ctx.fillStyle = b.color; ctx.fill();
+    const mh = b.hMax * hh * 0.85, g = ctx.createLinearGradient(0, base - mh, 0, base + 4); // mist hugging the foot of the trees
+    g.addColorStop(0, 'rgba(226,247,240,0)'); g.addColorStop(1, 'rgba(226,247,240,' + b.mist + ')');
+    ctx.fillStyle = g; ctx.fillRect(0, base - mh, L.W, mh + 4);
+  }
+  function drawTrunks(ctx, L, dist, b) {
+    const hh = L.ysc, chunk = b.c * hh, off = dist * b.f, top = -(L.ysc + L.S * L.xc + L.H * 0.2);
+    const c0 = Math.floor((off - chunk * 2) / chunk), c1 = Math.ceil((off + L.W + chunk * 2) / chunk);
+    ctx.save();
+    ctx.transform(1, -L.S, 0, 1, 0, L.ysc + L.S * L.xc + 6); // trunks stand on the slope line (local y = 0 is the snow surface)
+    for (let c = c0; c <= c1; c++) {
+      const r = rng(c * 7919 + b.seed * 104729);
+      if (r() > b.p) continue;
+      const w = (b.wMin + r() * (b.wMax - b.wMin)) * hh, x = c * chunk + r() * (chunk - w) - off + w / 2, fl = hh * 0.07;
+      if (x + w < 0 || x - w > L.W) continue;
+      ctx.beginPath(); // slight flare at the root, then straight up past the top edge
+      ctx.moveTo(x - w * 0.64, 6); ctx.lineTo(x - w * 0.5, -fl); ctx.lineTo(x - w * 0.46, top); ctx.lineTo(x + w * 0.46, top); ctx.lineTo(x + w * 0.5, -fl); ctx.lineTo(x + w * 0.64, 6); ctx.closePath();
+      ctx.fillStyle = b.color; ctx.fill();
+      ctx.fillStyle = 'rgba(150,190,235,' + b.rim + ')'; ctx.fillRect(x - w * 0.3, top, w * 0.1, -fl - top); // soft bark highlight
+    }
+    ctx.restore();
   }
   const PROPS = {
     back: { seed: 31, f: 0.97, chunk: 440, n: 2, p: 0.6, depth: 14, scale: 1.0, front: false,
@@ -127,53 +144,53 @@
       }
     }
   }
+  // Cream snowy slope. Its top edge is exactly the old surface line (surfY), so the traveller and props keep their coordinates.
   function drawGround(ctx, L, dist) {
-    const { W, H, gs } = L;
-    // Smooth snow under the textured band (night blue-grey, darker toward the bottom edge).
-    const y0 = surfY(L, 0) + 8 * gs, y1 = surfY(L, W) + 8 * gs;
-    const g = ctx.createLinearGradient(0, L.ysc + 20 * gs, 0, H);
-    g.addColorStop(0, '#8e9db3'); g.addColorStop(0.45, '#5d6f8d'); g.addColorStop(1, '#27395c');
+    const { W, H, gs } = L, y0 = surfY(L, 0), y1 = surfY(L, W);
+    const g = ctx.createLinearGradient(0, Math.min(y0, y1), 0, H);
+    g.addColorStop(0, '#fdf8e8'); g.addColorStop(0.3, '#f4ebd2'); g.addColorStop(0.72, '#cfd7ca'); g.addColorStop(1, '#8fa8ac');
     ctx.fillStyle = g;
     ctx.beginPath(); ctx.moveTo(0, y0); ctx.lineTo(W, y1); ctx.lineTo(W, H + 2); ctx.lineTo(0, H + 2); ctx.closePath(); ctx.fill();
-    const im = img('ground'); if (!im) return;
-    const tw = GROUND.w * gs, th = GROUND.h * gs, step = (GROUND.w - GROUND.FEATHER) * gs;
-    const k0 = Math.floor((dist - W) / step) - 1, k1 = Math.ceil((dist + W) / step) + 1;
-    const C = L.ysc + L.S * L.xc - gs * GROUND.Y0;
-    for (let k = k0; k <= k1; k++) {
-      const x = k * step - dist + L.xc - 0.3 * step;
-      if (x > W || x + tw < 0) continue;
-      ctx.drawImage(im, x, C - L.S * x, tw, th);
+    ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = Math.max(2, 3 * gs); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(0, y0); ctx.lineTo(W, y1); ctx.stroke();
+    // soft drifts that scroll with the ground (deterministic)
+    ctx.save();
+    ctx.transform(1, -L.S, 0, 1, 0, L.ysc + L.S * L.xc);
+    const chunk = L.ch * 1.1, c0 = Math.floor((dist - chunk * 2) / chunk), c1 = Math.ceil((dist + W + chunk * 2) / chunk);
+    for (let c = c0; c <= c1; c++) {
+      const r = rng(c * 131 + 7);
+      for (let i = 0; i < 2; i++) {
+        const x = c * chunk + r() * chunk - dist, d = (16 + r() * 92) * gs, rw = (60 + r() * 120) * L.cs, rh = rw * 0.11;
+        if (x + rw < 0 || x - rw > W) continue;
+        ctx.fillStyle = 'rgba(140,165,175,.2)'; ctx.beginPath(); ctx.ellipse(x + rw * 0.08, d + rh * 0.9, rw, rh, 0, 0, 6.2832); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.ellipse(x, d, rw, rh, 0, 0, 6.2832); ctx.fill();
+      }
     }
+    ctx.restore();
   }
   function drawSky(ctx, L, dist) {
-    const im = img('sky');
-    ctx.fillStyle = '#0a1a3a'; ctx.fillRect(0, 0, L.W, L.H);
-    if (!im) return;
-    const sh = L.H * 0.9, sw = Math.max(sh * 3, L.W * 1.3);
-    const x = clamp(L.W * 0.72 - sw * 0.8 + 50 * Math.sin(dist / 6000), L.W - sw, 0);
-    ctx.drawImage(im, x, 0, sw, sh);
-    const g = ctx.createLinearGradient(0, sh * 0.8, 0, sh + 2); // blend the lower edge into the mountains
-    g.addColorStop(0, 'rgba(10,26,58,0)'); g.addColorStop(1, '#0a1a3a');
-    ctx.fillStyle = g; ctx.fillRect(0, sh * 0.8, L.W, L.H - sh * 0.8);
+    const g = ctx.createLinearGradient(0, 0, 0, L.ysc);
+    g.addColorStop(0, '#25a9ae'); g.addColorStop(0.5, '#6fd0c8'); g.addColorStop(1, '#cdeee3');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, L.W, L.H);
+    const sx = L.W * 0.74 + 6 * Math.sin(dist / 9000), sy = L.ysc * 0.3, sr = L.ysc * 0.07;
+    const halo = ctx.createRadialGradient(sx, sy, sr * 0.4, sx, sy, sr * 5);
+    halo.addColorStop(0, 'rgba(255,250,225,.9)'); halo.addColorStop(0.3, 'rgba(255,246,208,.45)'); halo.addColorStop(1, 'rgba(255,246,208,0)');
+    ctx.fillStyle = halo; ctx.fillRect(sx - sr * 5, sy - sr * 5, sr * 10, sr * 10);
+    ctx.fillStyle = '#fffbe8'; ctx.beginPath(); ctx.arc(sx, sy, sr, 0, 6.2832); ctx.fill();
   }
-  // Everything behind the traveller.
+  // Everything behind the traveller. o.dusk = a cooler evening tint (used by the Camp so the fire reads).
   function drawWorld(ctx, L, dist, o) {
     o = o || {};
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     drawSky(ctx, L, dist);
-    const ms = L.ms, midBottom = L.ysc + 20, midY = midBottom - 730 * ms;
-    const far = img('far'), mid = img('mid');
-    if (far) {
-      const fs = ms * 1.35, h = far.height * fs, w = far.width * fs, bottom = midY + 520 * ms;
-      const haze = ctx.createLinearGradient(0, bottom - 200 * ms, 0, L.ysc + 20);
-      haze.addColorStop(0, 'rgba(70,112,165,0)'); haze.addColorStop(0.3, '#46709f'); haze.addColorStop(1, '#27486f');
-      ctx.fillStyle = haze; ctx.fillRect(0, bottom - 200 * ms, L.W, L.ysc + 40 - (bottom - 200 * ms));
-      mirrorStrip(ctx, far, bottom - h, w, h, dist * 0.035, L.W, 0);
-    }
-    if (mid) { const w = mid.width * ms, h = mid.height * ms; mirrorStrip(ctx, mid, midY, w, h, dist * 0.1, L.W, 38 * ms); }
-    if (!o.noTrees) TREE_BANDS.forEach(b => drawTrees(ctx, L, dist, b));
+    drawPines(ctx, L, dist, PINES[0]);
+    drawPines(ctx, L, dist, PINES[1]);
+    if (!o.noTrees) drawTrunks(ctx, L, dist, TRUNKS[0]);
+    drawPines(ctx, L, dist, PINES[2]);
+    if (!o.noTrees) drawTrunks(ctx, L, dist, TRUNKS[1]);
     drawGround(ctx, L, dist);
     drawProps(ctx, L, dist, PROPS.back);
+    if (o.dusk) { ctx.fillStyle = 'rgba(16,36,72,.36)'; ctx.fillRect(0, 0, L.W, L.H); }
   }
   function drawFrontProps(ctx, L, dist) { drawProps(ctx, L, dist, PROPS.near); drawProps(ctx, L, dist, PROPS.close); }
   function drawTraveller(ctx, L, frameName, x, y) {
@@ -200,6 +217,16 @@
   let els = null, ctx = null, L = null, dpr = 1;
   let sess = null, project = null, raf = 0, last = 0, active = false, finishing = false, lastShown = -1, wake = null;
   let hold = null;
+  // Journey checkpoints (percent of the target). The bar and ticks only DISPLAY api data; nothing is stored or counted here.
+  const CHECKS = [25, 50, 75, 100];
+  let lastPct = 0, cpTimer = 0;
+  const tx = (en, fa) => (global.FTI18n.lang() === 'fa' ? fa : en); // the few checkpoint lines; everything else uses the dictionary
+  const CP_TEXT = {
+    25: () => tx('A quarter of the way there', 'یک‌چهارم راه را رفتی'),
+    50: () => tx('Halfway there!', 'نیمی از راه را رفتی!'),
+    75: () => tx('Three quarters done — the summit is close', 'سه‌چهارم راه تمام شد — قله نزدیک است'),
+    100: () => tx('You reached the summit!', 'به قله رسیدی!')
+  };
   const I = global.FTI18n, t = I.t;
   const clock = s => I.clock(s), human = s => I.human(s);
   const FTScene = { onFinish: null, onLeave: null };
@@ -250,7 +277,33 @@
       const target = Math.round(project.targetHours * 3600);
       const pct = target ? Math.min(100, (project.totalFocusSeconds + s) / target * 100) : 100;
       els.pct.textContent = t('f.pct', { pct: I.pct(pct), done: human(project.totalFocusSeconds + s), target: I.n(project.targetHours) });
+      if (els.bar) els.bar.style.width = pct + '%';
+      checkpoints(pct);
     }
+  }
+  function pctNow(secs) {
+    if (!project) return 0;
+    const target = Math.round(project.targetHours * 3600);
+    return target ? Math.min(100, (project.totalFocusSeconds + Math.floor(secs)) / target * 100) : 100;
+  }
+  // Announce a checkpoint only when it is crossed while this screen is open (never again after a refresh or a return).
+  function checkpoints(pct) {
+    let hit = 0;
+    CHECKS.forEach(c => { if (lastPct < c && pct >= c) hit = c; });
+    lastPct = Math.max(lastPct, pct);
+    if (!hit || !sess || sess.status !== 'running') return;
+    els.status.textContent = CP_TEXT[hit]();
+    global.clearTimeout(cpTimer);
+    cpTimer = global.setTimeout(() => { if (active && sess) status(); }, 5000);
+  }
+  function buildTicks() { // 25 / 50 / 75 marks on the progress strip (inline style: style.css is not touched)
+    const m = els.bar && els.bar.parentNode; if (!m || m.dataset.ticks) return;
+    m.dataset.ticks = '1'; m.style.position = 'relative';
+    CHECKS.slice(0, 3).forEach(c => {
+      const k = doc.createElement('span');
+      k.style.cssText = 'position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:rgba(255,255,255,.75);left:' + c + '%';
+      k.setAttribute('aria-hidden', 'true'); m.appendChild(k);
+    });
   }
   function status() {
     const running = sess && sess.status === 'running';
@@ -329,7 +382,8 @@
     if (els) return;
     const $ = id => doc.getElementById(id);
     els = { view: $('view-focus'), canvas: $('scene-canvas'), time: $('f-time'), project: $('f-project'), pct: $('f-pct'),
-      status: $('f-status'), toggle: $('f-toggle'), end: $('f-end'), ring: $('f-ring'), error: $('f-error'), loading: $('f-loading'), retry: $('f-retry'), music: $('f-music') };
+      status: $('f-status'), toggle: $('f-toggle'), end: $('f-end'), ring: $('f-ring'), error: $('f-error'), loading: $('f-loading'), retry: $('f-retry'), music: $('f-music'), bar: $('f-meter-bar') };
+    buildTicks();
     els.toggle.addEventListener('click', toggle);
     els.end.addEventListener('pointerdown', e => { e.preventDefault(); try { els.end.setPointerCapture(e.pointerId); } catch (x) { /* ok */ } holdStart(); });
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => els.end.addEventListener(n, holdCancel));
@@ -366,6 +420,7 @@
     els.error.hidden = true; els.retry.hidden = true;
     try { readSession(); } catch (e) { fail(e); return; }
     if (!sess) { active = false; doc.documentElement.classList.remove('focusing'); if (FTScene.onLeave) FTScene.onLeave(); return; }
+    lastPct = pctNow(runSeconds()); global.clearTimeout(cpTimer);
     status(); musicIcon();
     if (global.FTMusic) global.FTMusic.attach();
     const ready = FTArt.load(SCENE_ART);
@@ -376,7 +431,7 @@
     resize(); kick();
   }
   function leave() {
-    active = false; holdCancel(); wakeLock(false);
+    active = false; holdCancel(); wakeLock(false); global.clearTimeout(cpTimer);
     if (global.FTMusic) global.FTMusic.detach();
     if (raf) global.cancelAnimationFrame(raf); raf = 0;
     if (kick.timer) { global.clearInterval(kick.timer); kick.timer = 0; }

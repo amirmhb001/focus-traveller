@@ -11,7 +11,7 @@
   const I = global.FTI18n, t = I.t;
   const human = s => I.human(s);
 
-  let els = null, trail = null, total = 0, active = false, pid = null, shown = 0, anim = 0;
+  let els = null, trail = null, total = 0, active = false, pid = null, shown = 0, anim = 0, animating = false, walkImgs = null;
   const FTJourney = { onBack: null, onGo: null };
 
   function smooth(p) { // Catmull-Rom through the waypoints, as cubic Beziers
@@ -30,6 +30,24 @@
       out += `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${k.toFixed(2)})"><path d="M0,-34 L11,-14 L5,-14 L14,4 L-14,4 L-5,-14 L-11,-14Z" fill="#0f3b3d"/><path d="M0,-34 L6,-22 L0,-24 L-6,-22Z" fill="#dbe8f5"/><rect x="-2" y="4" width="4" height="6" fill="#2b1d17"/></g>`;
     }
     return out;
+  }
+  // Cypresses lining the trail (deterministic, so the map never changes between visits) and a small village with a turquoise dome.
+  function cypresses() {
+    let s = 19, out = '';
+    const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    for (let i = 0; i < 16; i++) {
+      const y = 820 + r() * 560, left = i % 2 === 0, x = left ? 14 + r() * 46 : 340 + r() * 46, k = 0.8 + r() * 0.9;
+      out += `<use href="#ftx-cypress" transform="translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${k.toFixed(2)})"/>`;
+    }
+    return out;
+  }
+  function village() {
+    return `<g transform="translate(300,1396)"><rect x="0" y="10" width="20" height="15" fill="#d8b07a"/><rect x="-1" y="8" width="22" height="3.2" fill="#c99a63"/><rect x="8" y="16" width="5" height="9" fill="#8f633a"/>
+      <rect x="23" y="12" width="26" height="13" fill="#e3c18c"/><path d="M26,12 A10,10 0 0 1 46,12Z" fill="#2fb5aa"/><path d="M26,12 A10,10 0 0 1 36,2 L36,12Z" fill="#5fd0c5" opacity=".6"/><line x1="36" y1="2" x2="36" y2="-3" stroke="#f2b233" stroke-width="1.6" stroke-linecap="round"/><path d="M32,25 L32,18 A4,4 0 0 1 40,18 L40,25Z" fill="#8f633a"/></g>`;
+  }
+  function warm() { // keep the 8 walk frames decoded so swapping them never flickers
+    if (walkImgs) return;
+    walkImgs = [1, 2, 3, 4, 5, 6, 7, 8].map(i => { const im = new Image(); im.src = './assets/walk-' + i + '.webp'; return im; });
   }
   function build() {
     const d = smooth(PTS);
@@ -55,18 +73,20 @@
   <path d="M238,176 C210,260 176,400 150,520 M238,176 C270,270 298,400 330,520 M200,620 C170,700 130,800 100,900 M290,640 C320,740 350,830 392,930" stroke="#7fa5d6" stroke-opacity=".25" stroke-width="2" fill="none"/>
   <ellipse cx="200" cy="520" rx="230" ry="46" fill="url(#jg-mist)"/><ellipse cx="210" cy="880" rx="250" ry="56" fill="url(#jg-mist)"/><ellipse cx="190" cy="1180" rx="250" ry="60" fill="url(#jg-mist)"/>
   ${trees()}
+  ${cypresses()}
   <image href="./assets/mid.webp" x="-40" y="1326" width="480" height="171" preserveAspectRatio="none"/>
+  ${village()}
   <path d="${d}" fill="none" stroke="#06101e" stroke-opacity=".55" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
   <path id="j-trail" d="${d}" fill="none" stroke="#e8f1ff" stroke-opacity=".5" stroke-width="5" stroke-dasharray="1 11" stroke-linecap="round"/>
   <path id="j-done" d="${d}" fill="none" stroke="#ffffff" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="0 99999"/>
   <g id="j-marks"></g>
   <g id="j-base" transform="translate(-36,4)"><path d="M62,1412 L86,1370 L110,1412Z" fill="#e8913a" stroke="#08111f" stroke-width="2.5" stroke-linejoin="round"/><path d="M80,1412 L86,1394 L92,1412Z" fill="#2a1a12"/><text x="86" y="1436" text-anchor="middle" class="j-label">${t('j.base')}</text></g>
   <g id="j-summit" transform="translate(238,176)"><line x1="0" y1="0" x2="0" y2="-46" stroke="#f4f8ff" stroke-width="3" stroke-linecap="round"/><path d="M1,-46 L30,-38 L1,-28Z" fill="#e8913a" stroke="#08111f" stroke-width="2" stroke-linejoin="round"/><text x="0" y="-56" text-anchor="middle" class="j-label">${t('j.summit')}</text></g>
-  <g id="j-trav"><ellipse id="j-halo" cx="0" cy="-2" rx="30" ry="9" fill="url(#jg-glow)"/><g id="j-face"><image href="./assets/idle.webp" x="-26" y="-85" width="52" height="91"/></g></g>
+  <g id="j-trav"><ellipse id="j-halo" cx="0" cy="-2" rx="30" ry="9" fill="url(#jg-glow)"/><g id="j-face"><image id="j-pose" href="./assets/idle.webp" x="-26" y="-85" width="52" height="91"/></g></g>
 </svg>`;
     trail = doc.getElementById('j-trail'); total = trail.getTotalLength();
     els.done = doc.getElementById('j-done'); els.trav = doc.getElementById('j-trav'); els.face = doc.getElementById('j-face');
-    els.marks = doc.getElementById('j-marks'); els.svg = doc.getElementById('j-svg');
+    els.marks = doc.getElementById('j-marks'); els.svg = doc.getElementById('j-svg'); els.pose = doc.getElementById('j-pose');
     [0.25, 0.5, 0.75].forEach(f => {
       const p = trail.getPointAtLength(total * f), right = p.x < 200;
       const g = doc.createElementNS(NS, 'g'); g.setAttribute('transform', `translate(${p.x},${p.y})`); g.dataset.at = f;
@@ -98,14 +118,18 @@
     els.hours.textContent = t('j.hours', { done: human(g.completedSeconds), target: I.n(p.targetHours), state: g.isComplete ? t('j.reached') : t('j.toGo', { t: human(g.remainingSeconds) }) });
     els.go.textContent = g.isComplete ? t('j.keep') : t('j.go');
   }
+  const pose = name => { if (els && els.pose) els.pose.setAttribute('href', './assets/' + name + '.webp'); };
   function animate(from, to) {
     global.cancelAnimationFrame(anim);
-    if (still || Math.abs(to - from) < 0.0005) { place(to); return; }
-    const t0 = performance.now(), ms = 1500;
+    if (still || Math.abs(to - from) < 0.0005) { animating = false; pose('idle'); place(to); return; }
+    warm(); animating = true;
+    const t0 = performance.now(), ms = 1500 + Math.min(2500, Math.abs(to - from) * 6000); // longer walks take a little longer
     const step = now => {
       const k = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 3);
       place(from + (to - from) * e);
-      if (k < 1 && active) anim = global.requestAnimationFrame(step); else { place(to); scrollToTraveller(false); }
+      pose('walk-' + (1 + Math.floor(((now - t0) / 760 % 1) * 8)));      // same 8 frames and 0.76 s cycle as the Focus scene
+      if (k < 1 && active) anim = global.requestAnimationFrame(step);
+      else { animating = false; pose('idle'); place(to); scrollToTraveller(false); }
     };
     place(from); anim = global.requestAnimationFrame(step);
   }
@@ -115,7 +139,7 @@
     try {
       const p = api.getProject(pid); if (!p) { return; }
       const g = api.getProjectProgress(pid);
-      panel(p, g); place(g.percent / 100);
+      panel(p, g); if (!animating) place(g.percent / 100);
     } catch (e) { /* app.js reports storage errors */ }
   }
   function show(project, opts) {
@@ -137,7 +161,7 @@
     place(from); scrollToTraveller(false);
     if (from !== to) global.setTimeout(() => active && animate(from, to), 450); // let the view finish fading in
   }
-  function hide() { active = false; global.cancelAnimationFrame(anim); }
+  function hide() { active = false; animating = false; global.cancelAnimationFrame(anim); pose('idle'); }
   // Language changed: redraw the map labels from the same progress (nothing is read or written in the data).
   function relang() {
     if (!els) return;

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Focus Traveller</title>
   <meta name="description" content="A free focus timer that turns every focused hour into a step up the mountain.">
-  <meta name="theme-color" content="#0b1a33">
+  <meta name="theme-color" content="#f9f4e8">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -14,25 +14,72 @@
   <link rel="icon" type="image/png" href="./assets/icon-192.png">
   <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
   <link rel="preload" as="image" href="./assets/sky.webp">
+  <!-- Fonts: Vazirmatn (Persian) + Nunito (English). Free Google Fonts, display=swap. Offline the CSS font stack falls back to system fonts;
+       to make them work offline, self-host the font files in assets/ and add them to sw.js (see hand-off notes). -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&amp;family=Vazirmatn:wght@400;600;800&amp;display=swap">
   <link rel="stylesheet" href="./style.css">
-  <script>/* set the language before the first paint (the default is Persian). The page direction is ALWAYS ltr; only Persian text is rtl. */
+
+  <!-- ftx base: ONLY the language switch for bilingual text and an accessibility helper. Everything visual belongs in style.css. -->
+  <style id="ftx-base">
+    /* New bilingual copy is written twice: <span data-l="fa">..</span><span data-l="en">..</span>. html[lang] is set by i18n.js. */
+    html[lang="fa"] [data-l="en"], html[lang="en"] [data-l="fa"] { display: none !important; }
+    .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+  </style>
+
+  <script>/* set the language before the first paint (the default is Persian). i18n.js keeps the page direction at ltr and gives text its own direction. */
   try { var s = JSON.parse(localStorage.getItem('focusTravellerSettings') || '{}'), l = s && s.lang === 'en' ? 'en' : 'fa';
     document.documentElement.lang = l; } catch (e) {}
   document.documentElement.dir = 'ltr';</script>
 </head>
 <body data-view="dashboard">
+
+<!-- Shared SVG art used by several screens (one definition, referenced with <use>). Hidden, zero size. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <!-- Cypress tree -->
+    <g id="ftx-cypress">
+      <path d="M0,-50 C10,-34 12,-14 6,0 L-6,0 C-12,-14 -10,-34 0,-50Z" fill="#1d5a55"/>
+      <path d="M0,-50 C5,-36 6,-16 2,0 L0,0Z" fill="#2f857b" opacity=".75"/>
+      <rect x="-1.6" y="0" width="3.2" height="6" rx="1" fill="#5a3a24"/>
+    </g>
+    <!-- Pine tree -->
+    <g id="ftx-pine">
+      <path d="M0,-44 L15,-18 L7,-18 L19,4 L-19,4 L-7,-18 L-15,-18Z" fill="#0c4447"/>
+      <path d="M0,-44 L-15,-18 L-7,-18 L-19,4 L-4,4 L-2,-20Z" fill="#1e7a72" opacity=".7"/>
+      <rect x="-2" y="4" width="4" height="7" fill="#3a2418"/>
+    </g>
+    <!-- Very subtle eight-pointed star tile (two squares). Used at 4-8% opacity only. -->
+    <pattern id="ftx-star" width="44" height="44" patternUnits="userSpaceOnUse">
+      <g fill="none" stroke="currentColor" stroke-width=".9">
+        <rect x="12" y="12" width="20" height="20"/>
+        <rect x="12" y="12" width="20" height="20" transform="rotate(45 22 22)"/>
+      </g>
+    </pattern>
+  </defs>
+</svg>
+
 <main id="app">
 
-  <!-- 1. Dashboard -->
-  <section id="view-dashboard" class="view" hidden>
+  <!-- ===================================================================================================
+       SCREEN 1 - HOME  (existing id view-dashboard; ui.js routes #dashboard here)
+       Keep: d-settings d-alert d-alert-text d-raw d-total d-count d-sessions d-history d-empty d-empty-new d-list d-new
+       =================================================================================================== -->
+  <section id="view-dashboard" class="view" hidden data-screen="home">
     <div class="backdrop" aria-hidden="true"></div>
-    <div class="page">
-      <header class="brand">
-        <img class="avatar" src="./assets/avatar.webp" alt="" width="56" height="52">
-        <div class="brand-text"><h1>Focus Traveller</h1><p data-i18n="app.tagline">هر ساعت تمرکز، یک قدم تا قله.</p></div>
-        <button id="d-settings" class="icon-btn gear" type="button" data-i18n-aria="d.settings" aria-label="تنظیمات">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.5-2-3.4-2.3.9a7.5 7.5 0 0 0-2.6-1.5L14 2.5h-4l-.5 2.5a7.5 7.5 0 0 0-2.6 1.5l-2.3-.9-2 3.4 2 1.5a7.6 7.6 0 0 0 0 3l-2 1.5 2 3.4 2.3-.9a7.5 7.5 0 0 0 2.6 1.5l.5 2.5h4l.5-2.5a7.5 7.5 0 0 0 2.6-1.5l2.3.9 2-3.4z"/></svg>
-        </button>
+    <div class="page home-page">
+
+      <header class="brand home-top">
+        <div class="brand-text">
+          <h1>Focus Traveller</h1>
+          <p data-i18n="app.tagline">هر ساعت تمرکز، یک قدم تا قله.</p>
+        </div>
+        <!-- Language switch. Buttons only carry data-ft-lang; ui.js calls FTI18n.setLang and keeps aria-pressed in sync. -->
+        <div class="lang-switch" role="group" aria-label="زبان / Language">
+          <button type="button" class="lang-btn" data-ft-lang="fa" lang="fa" aria-pressed="true">فارسی</button>
+          <button type="button" class="lang-btn" data-ft-lang="en" lang="en" aria-pressed="false">English</button>
+        </div>
       </header>
 
       <div id="d-alert" class="alert" role="alert" hidden>
@@ -40,28 +87,289 @@
         <button id="d-raw" class="btn ghost small" type="button" data-i18n="d.rawData">ذخیره یک نسخه از داده‌های خام</button>
       </div>
 
-      <div class="stats" data-i18n-aria="d.summary" aria-label="خلاصه">
-        <div><b id="d-total">0</b><span data-i18n="stat.focused">تمرکز</span></div>
-        <div><b id="d-count">0</b><span data-i18n="stat.journeys">سفر</span></div>
-        <div><b id="d-sessions">0</b><span data-i18n="stat.sessions">جلسه</span></div>
+      <!-- Welcome: traveller avatar with a speech bubble, then a short line of encouragement -->
+      <div class="home-welcome">
+        <div class="welcome-bubble" id="home-bubble">
+          <p class="welcome-text">
+            <span data-l="fa" lang="fa">سلام مسافر! آماده‌ای همه‌چیز را کنار بگذاری و راهی شوی؟</span>
+            <span data-l="en" lang="en">Hello, traveller! Ready to put everything down and set out?</span>
+          </p>
+        </div>
+        <img class="avatar" id="home-avatar" src="./assets/avatar.webp" alt="" width="64" height="60">
       </div>
-      <button id="d-history" class="btn ghost wide history-link" type="button">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
-        <span data-i18n="d.history">تاریخچه تمرکز</span>
-      </button>
+      <p class="home-quote" id="home-quote">
+        <span data-l="fa" lang="fa">آرام و پیوسته، قدم به قدم.</span>
+        <span data-l="en" lang="en">Slow and steady, one step at a time.</span>
+      </p>
 
-      <div id="d-empty" class="glass empty" hidden>
-        <h2 data-i18n="d.emptyTitle"></h2>
-        <p data-i18n="d.emptyText"></p>
-        <button id="d-empty-new" class="btn primary wide" type="button" data-i18n="d.create"></button>
+      <!-- Illustrated mountain: a distant Damavand-like cone, saffron sun, cypresses, a mudbrick village with one turquoise dome. -->
+      <div class="home-art" id="home-art">
+        <svg viewBox="0 0 360 260" role="img" aria-label="Mountain / کوهستان" preserveAspectRatio="xMidYMax meet">
+          <defs>
+            <linearGradient id="hm-cone" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4c93cf"/><stop offset="1" stop-color="#2a5f98"/></linearGradient>
+            <linearGradient id="hm-far" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fbfe0"/><stop offset="1" stop-color="#b9d9e6"/></linearGradient>
+          </defs>
+          <ellipse cx="180" cy="240" rx="168" ry="13" fill="#eadfc4" opacity=".7"/>
+          <circle cx="288" cy="70" r="19" fill="#f2b233"/><circle cx="288" cy="70" r="26" fill="#f2b233" opacity=".18"/>
+          <path d="M-6,236 L40,170 L66,196 L104,138 L146,200 L168,236Z" fill="url(#hm-far)" opacity=".8"/>
+          <path d="M34,236 C76,172 128,112 186,44 C230,104 282,172 330,236Z" fill="url(#hm-cone)"/>
+          <path d="M186,44 C230,104 282,172 330,236 L228,236 C226,160 208,100 186,44Z" fill="#1f4b7e" opacity=".5"/>
+          <path d="M186,44 C172,64 160,82 142,98 L158,94 L164,112 L180,92 L192,110 L204,92 L216,106 C206,84 196,64 186,44Z" fill="#f7f0de"/>
+          <path d="M120,150 C136,142 150,148 160,160 M214,150 C228,162 246,176 262,196" stroke="#8cbbe4" stroke-width="2.2" fill="none" stroke-linecap="round" opacity=".6"/>
+          <path d="M-4,236 C28,206 62,184 98,172 C124,196 150,218 176,236Z" fill="#2fa3a0"/>
+          <path d="M196,236 C236,208 276,194 318,188 C342,204 354,220 364,236Z" fill="#3b8f8c"/>
+          <!-- mudbrick village + one turquoise dome -->
+          <g transform="translate(226,206)">
+            <rect x="0" y="12" width="22" height="16" fill="#d8b07a"/><rect x="-1" y="10" width="24" height="3.5" fill="#c99a63"/><rect x="8" y="19" width="6" height="9" fill="#8f633a"/>
+            <rect x="25" y="5" width="20" height="23" fill="#cfa36b"/><rect x="24" y="3" width="22" height="3.5" fill="#c08f58"/><rect x="31" y="14" width="5" height="5" fill="#8f633a"/>
+            <rect x="49" y="10" width="26" height="18" fill="#e3c18c"/>
+            <path d="M52,10 A10,10 0 0 1 72,10Z" fill="#2fb5aa"/><path d="M52,10 A10,10 0 0 1 62,0 L62,10Z" fill="#5fd0c5" opacity=".6"/>
+            <line x1="62" y1="0" x2="62" y2="-5" stroke="#f2b233" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="M58,28 L58,20 A4,4 0 0 1 66,20 L66,28Z" fill="#8f633a"/>
+          </g>
+          <use href="#ftx-cypress" transform="translate(50,236) scale(1.15)"/>
+          <use href="#ftx-cypress" transform="translate(72,238) scale(.8)"/>
+          <use href="#ftx-cypress" transform="translate(316,238) scale(1)"/>
+          <use href="#ftx-cypress" transform="translate(336,236) scale(1.2)"/>
+          <path d="M120,236 C122,224 126,220 130,214 M130,236 C130,226 136,222 142,220 M140,236 C142,228 146,226 150,224" stroke="#1d6b66" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+        </svg>
       </div>
 
-      <div id="d-list" class="cards"></div>
-      <button id="d-new" class="btn ghost wide add" type="button" data-i18n="d.new"></button>
+      <!-- The big circular Focus button. Today: starts the selected journey, or opens the create-journey form when none exists
+           (small glue script below). Next developer: point data-ft-action="open-new-journey" at the New Journey screen. -->
+      <div class="home-cta">
+        <button id="d-focus" class="focus-btn" type="button" data-ft-action="open-new-journey">
+          <span class="focus-ring ring-3" aria-hidden="true"></span>
+          <span class="focus-ring ring-2" aria-hidden="true"></span>
+          <span class="focus-core">
+            <span data-l="fa" lang="fa">تمرکز</span>
+            <span data-l="en" lang="en">Focus</span>
+          </span>
+        </button>
+      </div>
+
+      <!-- Journeys: progress totals, history link, list of journeys, create button -->
+      <section class="home-journeys" id="d-journeys" aria-labelledby="home-journeys-title">
+        <h2 id="home-journeys-title" class="section-title">
+          <span data-l="fa" lang="fa">سفرهای تو</span>
+          <span data-l="en" lang="en">Your journeys</span>
+        </h2>
+
+        <div class="stats" data-i18n-aria="d.summary" aria-label="خلاصه">
+          <div><b id="d-total">0</b><span data-i18n="stat.focused">تمرکز</span></div>
+          <div><b id="d-count">0</b><span data-i18n="stat.journeys">سفر</span></div>
+          <div><b id="d-sessions">0</b><span data-i18n="stat.sessions">جلسه</span></div>
+        </div>
+
+        <div id="d-empty" class="glass empty" hidden>
+          <h2 data-i18n="d.emptyTitle"></h2>
+          <p data-i18n="d.emptyText"></p>
+          <button id="d-empty-new" class="btn primary wide" type="button" data-i18n="d.create"></button>
+        </div>
+
+        <div id="d-list" class="cards"></div>
+        <button id="d-new" class="btn ghost wide add" type="button" data-i18n="d.new"></button>
+      </section>
+
+      <!-- Bottom navigation. d-history and d-settings are the existing buttons ui.js wires; Home is already here. -->
+      <nav class="bottom-nav" id="home-nav" aria-label="Main / ناوبری اصلی">
+        <button type="button" class="nav-item" data-ft-nav="dashboard" aria-current="page">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 4l8.5 7M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></svg>
+          <span data-l="fa" lang="fa">خانه</span><span data-l="en" lang="en">Home</span>
+        </button>
+        <button id="d-history" class="nav-item history-link" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+          <span data-i18n="d.history">تاریخچه تمرکز</span>
+        </button>
+        <button id="d-settings" class="nav-item gear" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.5-2-3.4-2.3.9a7.5 7.5 0 0 0-2.6-1.5L14 2.5h-4l-.5 2.5a7.5 7.5 0 0 0-2.6 1.5l-2.3-.9-2 3.4 2 1.5a7.6 7.6 0 0 0 0 3l-2 1.5 2 3.4 2.3-.9a7.5 7.5 0 0 0 2.6 1.5l.5 2.5h4l.5-2.5a7.5 7.5 0 0 0 2.6-1.5l2.3.9 2-3.4z"/></svg>
+          <span data-i18n="d.settings">تنظیمات</span>
+        </button>
+      </nav>
     </div>
+
   </section>
 
-  <!-- 2. Journey Map -->
+  <!-- ===================================================================================================
+       SCREEN 2 - NEW JOURNEY (journey selection). NEW SECTION, hidden. ui.js does not route to it yet:
+       add 'new-journey' to VIEWS in ui.js and a view-new-journey toggle (see hand-off notes).
+       Form submit = api.createProject({ name: #nj-topic, targetHours: #nj-hours }) then breathing screen.
+       =================================================================================================== -->
+  <section id="view-new-journey" class="view" hidden data-screen="new-journey">
+    <div class="nj-art" id="nj-art" aria-hidden="true">
+      <svg viewBox="0 0 400 480" preserveAspectRatio="xMidYMax slice" focusable="false">
+        <defs>
+          <linearGradient id="nj-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f9088"/><stop offset="1" stop-color="#12756f"/></linearGradient>
+          <radialGradient id="nj-light" cx=".7" cy=".1" r=".8"><stop offset="0" stop-color="#7fd6c4" stop-opacity=".38"/><stop offset="1" stop-color="#7fd6c4" stop-opacity="0"/></radialGradient>
+        </defs>
+        <rect width="400" height="640" fill="url(#nj-bg)"/>
+        <rect width="400" height="640" fill="url(#nj-light)"/>
+        <rect width="400" height="640" fill="url(#ftx-star)" style="color:#f6efd9" opacity=".06"/>
+        <!-- distant mudbrick village with a dome, kept dark and quiet in the top corner -->
+        <g transform="translate(18,34)" fill="#0e5d59" opacity=".75">
+          <rect x="0" y="16" width="26" height="20"/><rect x="30" y="8" width="22" height="28"/><rect x="56" y="14" width="30" height="22"/>
+          <path d="M59,14 A12,12 0 0 1 83,14Z"/><rect x="70" y="-2" width="2" height="6"/>
+        </g>
+        <!-- bushes -->
+        <g fill="#0d5a53"><ellipse cx="64" cy="236" rx="22" ry="12"/><ellipse cx="330" cy="150" rx="20" ry="11"/><ellipse cx="346" cy="352" rx="24" ry="13"/><ellipse cx="40" cy="438" rx="22" ry="12"/></g>
+        <g fill="#2a9a8c" opacity=".8"><ellipse cx="60" cy="231" rx="12" ry="5"/><ellipse cx="326" cy="146" rx="11" ry="4"/><ellipse cx="342" cy="347" rx="13" ry="5"/></g>
+        <!-- reeds -->
+        <g stroke="#a7d5a8" stroke-width="2.4" stroke-linecap="round" fill="none" opacity=".75">
+          <path d="M22,150 L26,112 M30,150 L28,118 M38,150 L34,114"/><path d="M356,262 L352,226 M364,262 L360,230"/><path d="M180,40 L184,6 M188,40 L190,10"/>
+        </g>
+        <!-- trees (cypresses and pines) -->
+        <use href="#ftx-pine" transform="translate(48,112) scale(1.5)"/>
+        <use href="#ftx-pine" transform="translate(96,192) scale(1.2)"/>
+        <use href="#ftx-cypress" transform="translate(150,70) scale(1.6)"/>
+        <use href="#ftx-pine" transform="translate(352,92) scale(1.6)"/>
+        <use href="#ftx-pine" transform="translate(300,36) scale(1.1)"/>
+        <use href="#ftx-cypress" transform="translate(372,206) scale(1.5)"/>
+        <use href="#ftx-pine" transform="translate(52,330) scale(1.7)"/>
+        <use href="#ftx-pine" transform="translate(30,258) scale(1.2)"/>
+        <use href="#ftx-pine" transform="translate(338,420) scale(1.6)"/>
+        <use href="#ftx-cypress" transform="translate(364,300) scale(1.4)"/>
+        <use href="#ftx-pine" transform="translate(112,452) scale(1.2)"/>
+        <use href="#ftx-cypress" transform="translate(290,470) scale(1.5)"/>
+        <!-- winding light trail -->
+        <g fill="none" stroke-linejoin="round" stroke-linecap="round">
+          <polyline points="300,-30 112,122 270,236 100,360 205,432" stroke="#0a4b47" stroke-opacity=".35" stroke-width="52" transform="translate(5,8)"/>
+          <polyline points="300,-30 112,122 270,236 100,360 205,432" stroke="#e9dfc2" stroke-width="48"/>
+          <polyline points="300,-30 112,122 270,236 100,360 205,432" stroke="#f8f1de" stroke-width="38"/>
+          <polyline points="300,-30 112,122 270,236 100,360 205,432" stroke="#cfc3a0" stroke-width="3" stroke-dasharray="8 9"/>
+        </g>
+        <!-- the traveller, standing on the trail (delivered artwork) -->
+        <circle cx="205" cy="398" r="30" fill="#f8f1de" opacity=".4"/>
+        <image href="./assets/idle.webp" x="186" y="362" width="38" height="67" preserveAspectRatio="xMidYMax meet"/>
+      </svg>
+    </div>
+
+    <button id="nj-back" class="icon-btn back nj-back" type="button" data-ft-action="back-home">
+      <span aria-hidden="true">&#8249;</span>
+      <span class="sr-only"><span data-l="fa" lang="fa">بازگشت</span><span data-l="en" lang="en">Back</span></span>
+    </button>
+
+    <form id="nj-form" class="nj-panel" novalidate autocomplete="off" data-ft-action="create-journey">
+      <header class="nj-head">
+        <svg class="nj-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="14" r="8" fill="#b3263e"/><path d="M8.5 7.2 10 4.6l2 1.6 2-1.6 1.5 2.6" fill="#d4475a"/><path d="M12 8v12" stroke="#f2b233" stroke-width="1.2" opacity=".8"/></svg>
+        <h2 id="nj-title" data-i18n="p.new"></h2>
+      </header>
+
+      <label class="nj-question" for="nj-topic">
+        <span data-l="fa" lang="fa">می‌خواهی روی چه چیزی تمرکز کنی؟</span>
+        <span data-l="en" lang="en">What do you want to focus on?</span>
+      </label>
+      <input id="nj-topic" class="nj-input" maxlength="80" dir="auto" enterkeyhint="go" autocomplete="off" data-i18n-ph="p.namePh" placeholder="">
+
+      <div class="nj-goal">
+        <label for="nj-hours" data-i18n="p.hours"></label>
+        <input id="nj-hours" class="nj-input small" inputmode="decimal" autocomplete="off" dir="ltr" data-i18n-ph="p.hoursPh" placeholder="">
+      </div>
+      <p id="nj-error" class="form-error" role="alert" hidden></p>
+
+      <button id="nj-go" class="go-btn" type="submit"><span data-i18n="j.go"></span></button>
+
+      <!-- Optional: existing journeys to continue instead of creating a new one. Filled by JS from api.getProjects(). -->
+      <div id="nj-recent" class="nj-recent" hidden>
+        <p class="nj-recent-title">
+          <span data-l="fa" lang="fa">یا ادامهٔ یک سفر</span>
+          <span data-l="en" lang="en">Or continue a journey</span>
+        </p>
+        <div id="nj-recent-list" class="nj-recent-list"></div>
+      </div>
+    </form>
+  </section>
+
+  <!-- ===================================================================================================
+       SCREEN 3 - BREATHING / PREPARATION. NEW SECTION, hidden. Shown after Go, before the real session starts.
+       #view-breathe[data-state] = idle | breathing | done ; #br-circle[data-phase] = in | out
+       =================================================================================================== -->
+  <section id="view-breathe" class="view" hidden data-screen="breathe" data-state="idle">
+    <div class="br-art" aria-hidden="true">
+      <svg viewBox="0 0 400 160" preserveAspectRatio="xMidYMax slice" focusable="false">
+        <rect width="400" height="160" fill="url(#ftx-star)" style="color:#2d7d79" opacity=".08"/>
+        <g fill="#2d7d79" opacity=".22">
+          <rect x="268" y="112" width="26" height="48"/><rect x="298" y="124" width="22" height="36"/><rect x="324" y="106" width="34" height="54"/>
+          <path d="M327,106 A14,14 0 0 1 355,106Z"/><rect x="340" y="90" width="2" height="9"/>
+        </g>
+        <use href="#ftx-cypress" transform="translate(36,160) scale(1.9)" opacity=".28"/>
+        <use href="#ftx-cypress" transform="translate(64,160) scale(1.3)" opacity=".24"/>
+        <use href="#ftx-cypress" transform="translate(376,160) scale(1.6)" opacity=".26"/>
+      </svg>
+    </div>
+
+    <p id="br-project" class="br-project" dir="auto"></p>
+
+    <div id="br-circle" class="br-circle" data-phase="in" aria-hidden="true">
+      <span class="br-ring r3"></span>
+      <span class="br-ring r2"></span>
+      <span class="br-ring r1"></span>
+      <span class="br-core"></span>
+    </div>
+
+    <div class="br-copy" aria-live="polite">
+      <p id="br-text" class="br-text">
+        <span data-l="fa" lang="fa">یک نفس عمیق بکش… و تمرکز کن</span>
+        <span data-l="en" lang="en">Take a deep breath… and focus</span>
+      </p>
+      <p id="br-phase" class="br-phase">
+        <span id="br-in" class="br-in"><span data-l="fa" lang="fa">نفس بگیر</span><span data-l="en" lang="en">Breathe in</span></span>
+        <span id="br-out" class="br-out" hidden><span data-l="fa" lang="fa">نفس بده</span><span data-l="en" lang="en">Breathe out</span></span>
+      </p>
+      <p id="br-begin" class="br-begin" hidden>
+        <span data-l="fa" lang="fa">سفرت شروع می‌شود…</span>
+        <span data-l="en" lang="en">Your journey begins…</span>
+      </p>
+    </div>
+
+    <button id="br-skip" class="br-skip" type="button" data-ft-action="skip-breathing">
+      <span data-l="fa" lang="fa">رد شدن</span><span data-l="en" lang="en">Skip</span>
+    </button>
+    <!-- Fades in over the whole screen to hand over to #view-focus -->
+    <div id="br-veil" class="br-veil" aria-hidden="true"></div>
+  </section>
+
+  <!-- ===================================================================================================
+       SCREEN 4 - IMMERSIVE FOCUS MODE (existing id view-focus, drawn by scene.js on #scene-canvas)
+       Keep EVERY id and class below. New, JS-free slots: #f-meter (progress strip) and #f-traveller-slot.
+       =================================================================================================== -->
+  <section id="view-focus" class="view" hidden data-state="idle" data-screen="focus">
+    <canvas id="scene-canvas" aria-hidden="true"></canvas>
+    <div class="hud top">
+      <div id="f-project" class="f-project" dir="auto"></div>
+      <div id="f-time" class="f-time" role="timer" aria-live="off">00:00:00</div>
+      <div id="f-status" class="f-status" aria-live="polite"></div>
+      <div id="f-pct" class="f-pct"></div>
+      <!-- Journey progress strip (hook only: next developer sets #f-meter-bar width from api.getProjectProgress) -->
+      <div id="f-meter" class="f-meter" aria-hidden="true">
+        <span class="f-meter-end" data-i18n="j.base"></span>
+        <div class="meter"><i id="f-meter-bar"></i></div>
+        <span class="f-meter-end" data-i18n="j.summit"></span>
+      </div>
+      <button id="f-music" class="f-music" type="button" data-state="na" aria-pressed="false" aria-label="">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5.5l11-2V16"/><circle cx="6.5" cy="18" r="2.6"/><circle cx="17.5" cy="16" r="2.6"/><line class="slash" x1="3.5" y1="3.5" x2="21" y2="21"/></svg>
+      </button>
+    </div>
+    <!-- Optional DOM overlay anchor for the traveller / animation layers (the walking traveller itself is drawn on the canvas by scene.js) -->
+    <div id="f-traveller-slot" class="f-traveller-slot" aria-hidden="true"></div>
+    <div class="hud bottom">
+      <button id="f-toggle" class="btn glass-btn" type="button"></button>
+      <div class="end-wrap">
+        <button id="f-end" class="end" type="button" data-i18n-aria="f.holdAria" aria-label="">
+          <svg viewBox="0 0 44 44" aria-hidden="true"><circle class="track" cx="22" cy="22" r="19"/><circle id="f-ring" class="ring" cx="22" cy="22" r="19" transform="rotate(-90 22 22)"/></svg>
+          <span class="stop"></span>
+        </button>
+        <small data-i18n="f.hold"></small>
+      </div>
+    </div>
+    <div id="f-loading" class="f-loading" hidden data-i18n="f.loading"></div>
+    <div class="f-errbox"><p id="f-error" role="alert" hidden></p><button id="f-retry" class="btn ghost small" type="button" hidden data-i18n="f.retry"></button></div>
+  </section>
+
+  <!-- ===================================================================================================
+       Existing screens kept unchanged for the app logic: Journey Map, Camp, Focus History, Settings
+       =================================================================================================== -->
+
+  <!-- Journey Map (journey.js) -->
   <section id="view-journey" class="view" hidden>
     <header class="topbar">
       <button id="j-back" class="icon-btn back" type="button" data-i18n-aria="j.back" aria-label="بازگشت به سفرها">&#8249;</button>
@@ -77,33 +385,7 @@
     </aside>
   </section>
 
-  <!-- 3. Focus Scene -->
-  <section id="view-focus" class="view" hidden data-state="idle">
-    <canvas id="scene-canvas" aria-hidden="true"></canvas>
-    <div class="hud top">
-      <div id="f-project" class="f-project" dir="auto"></div>
-      <div id="f-time" class="f-time" role="timer" aria-live="off">00:00:00</div>
-      <div id="f-status" class="f-status" aria-live="polite"></div>
-      <div id="f-pct" class="f-pct"></div>
-      <button id="f-music" class="f-music" type="button" data-state="na" aria-pressed="false" aria-label="">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5.5l11-2V16"/><circle cx="6.5" cy="18" r="2.6"/><circle cx="17.5" cy="16" r="2.6"/><line class="slash" x1="3.5" y1="3.5" x2="21" y2="21"/></svg>
-      </button>
-    </div>
-    <div class="hud bottom">
-      <button id="f-toggle" class="btn glass-btn" type="button"></button>
-      <div class="end-wrap">
-        <button id="f-end" class="end" type="button" data-i18n-aria="f.holdAria" aria-label="">
-          <svg viewBox="0 0 44 44" aria-hidden="true"><circle class="track" cx="22" cy="22" r="19"/><circle id="f-ring" class="ring" cx="22" cy="22" r="19" transform="rotate(-90 22 22)"/></svg>
-          <span class="stop"></span>
-        </button>
-        <small data-i18n="f.hold"></small>
-      </div>
-    </div>
-    <div id="f-loading" class="f-loading" hidden data-i18n="f.loading"></div>
-    <div class="f-errbox"><p id="f-error" role="alert" hidden></p><button id="f-retry" class="btn ghost small" type="button" hidden data-i18n="f.retry"></button></div>
-  </section>
-
-  <!-- 4. Camp -->
+  <!-- Camp (camp.js) -->
   <section id="view-camp" class="view" hidden>
     <canvas id="camp-canvas" aria-hidden="true"></canvas>
     <div id="c-card" class="camp-card">
@@ -117,7 +399,7 @@
     </div>
   </section>
 
-  <!-- 5. Focus History -->
+  <!-- Focus History (pages.js fills #h-body) -->
   <section id="view-history" class="view" hidden>
     <div class="backdrop" aria-hidden="true"></div>
     <div class="page">
@@ -129,7 +411,7 @@
     </div>
   </section>
 
-  <!-- 6. Settings -->
+  <!-- Settings (pages.js fills #s-body) -->
   <section id="view-settings" class="view" hidden>
     <div class="backdrop" aria-hidden="true"></div>
     <div class="page">
@@ -153,6 +435,7 @@
 <script src="./journey.js"></script>
 <script src="./pages.js"></script>
 <script src="./ui.js"></script>
+
 <noscript><p style="padding:24px;color:#fff;background:#07111f">Focus Traveller needs JavaScript to run. · Focus Traveller برای اجرا به JavaScript نیاز دارد.</p></noscript>
 </body>
 </html>

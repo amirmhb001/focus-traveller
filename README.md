@@ -13,9 +13,9 @@ Screens: **Dashboard → Journey Map → Focus Scene → Camp**, plus **Focus Hi
 | `i18n.js` | Settings store (`focusTravellerSettings`), fa/en dictionary, Persian digits, durations, Jalali dates in Asia/Tehran (`FTSettings`, `FTI18n`, `FTDate`) |
 | `music.js` | Focus music: one looping `<audio>`, started only from a tap, reads `assets/tracks.json`; the UI state always comes from what the audio really does (`FTMusic`) |
 | `pages.js` | Settings page (Language, Music, System) and Focus History page (days, weeks, months) |
-| `ui.js` | Router, Dashboard, journey details (history in Jalali dates, Tehran time; delete lives here), dialogs, backup/restore, service-worker registration |
+| `ui.js` | Router, language buttons, Dashboard, journey details (history in Jalali dates, Tehran time; delete lives here), dialogs, backup/restore, service-worker registration |
 | `journey.js` | Journey Map (SVG mountain, winding trail, traveller placed by real progress) |
-| `scene.js` | Focus Scene: canvas parallax, 8-frame walk cycle, snow, timer HUD, hold-to-end, music icon |
+| `scene.js` | Focus Scene: canvas-drawn forest parallax (turquoise sky, sun, misty pines, navy trunks, cream snowy slope), 8-frame walk cycle, snow, timer HUD, hold-to-end, music icon |
 | `camp.js` | Camp: tent, campfire, session summary, typewriter text |
 | `sw.js`, `manifest.webmanifest` | Offline + install to Home Screen. One cache per `VERSION`, all-or-nothing install, old caches deleted on activation |
 | `assets/` | Web-ready artwork (flat folder, WebP + icons) built from the delivered ZIP, plus `tracks.json` (the music list, empty until a licensed file is added) |
@@ -27,7 +27,7 @@ Screens: **Dashboard → Journey Map → Focus Scene → Camp**, plus **Focus Hi
 3. **Settings → Pages**: "Deploy from a branch", `main`, `/ (root)`.
 4. After a minute or two open `https://USERNAME.github.io/REPOSITORY/`.
 
-After every later upload, change `VERSION` in `sw.js` (it is `v4` now; next `v5`), then run `python3 extras/tools/lock_version.py` so installed copies refresh.
+After every later upload, change `VERSION` in `sw.js` (it is `v5` now; next `v6`), then run `python3 extras/tools/lock_version.py` so installed copies refresh.
 
 ## Architecture (`app.js`)
 

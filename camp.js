@@ -1,4 +1,4 @@
-/* Focus Traveller - Camp. Night camp after a session: shared mountain art, a drawn tent and campfire,
+/* Focus Traveller - Camp. Camp after a session: the shared forest scene (in an evening tint), a drawn tent and campfire,
    the session summary and a typewriter message. Public: window.FTCamp.show(info) / hide(). */
 (function (global) {
   'use strict';
@@ -69,7 +69,7 @@
     const t = now / 1000, W = L.W, u = L.ch * 0.15;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const dist = 3200 + (seed % 7) * 900;
-    S.drawWorld(ctx, L, dist, {});
+    S.drawWorld(ctx, L, dist, { dusk: true });
     tent(ctx, L, W * 0.2, W * 0.34, W * 0.3);
     S.drawTraveller(ctx, L, 'idle', L.xc, L.yc);
     // fire ring of the delivered rock sprites + flames
