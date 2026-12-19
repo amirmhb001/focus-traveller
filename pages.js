@@ -125,6 +125,13 @@
         type: 'button', role: 'radio', 'aria-checked': String(lang === x[0]), lang: x[0], dir: x[2], text: x[1],
         onclick: () => { if (I.lang() !== x[0]) I.setLang(x[0]); }
       })));
+    // Traveller: boy or girl, saved in focusTravellerSettings (key 'traveller'), shown in the Focus scene, Camp, Journey and Home
+    const cur = S.get('traveller');
+    const pick = el('div', { class: 'seg trav-seg', role: 'radiogroup', 'aria-label': t('s.travellerAria') },
+      ...[['boy', 's.boy', 'avatar'], ['girl', 's.girl', 'girl-avatar']].map(x => el('button', {
+        type: 'button', role: 'radio', 'aria-checked': String(cur === x[0]),
+        onclick: () => { if (S.get('traveller') !== x[0]) S.set({ traveller: x[0] }); }
+      }, el('img', { src: './assets/' + x[2] + '.webp', alt: '', width: 36, height: 34 }), el('span', { text: t(x[1]) }))));
     // Music: the switch only says "on" when there is a real file to play
     const avail = !!M && M.available(), on = avail && S.get('musicOn');
     const hint = !avail ? t('s.musicNone') : (M.uiState() === 'err' ? t('s.musicErr') : t('s.musicHint'));
@@ -144,6 +151,7 @@
       icon(ARROW, 's-chev'));
     body.replaceChildren(
       el('section', { class: 's-section' }, el('h3', { text: t('s.language') }), el('div', { class: 's-card' }, seg)),
+      el('section', { class: 's-section' }, el('h3', { text: t('s.traveller') }), el('div', { class: 's-card' }, pick)),
       el('section', { class: 's-section' }, el('h3', { text: t('s.music') }), el('div', { class: 's-card' }, ...musicRows)),
       el('section', { class: 's-section' }, el('h3', { text: t('s.system') }), el('div', { class: 's-card' }, backup)));
     if (refocus) { const f = body.querySelector('[aria-checked="true"]'); if (f && f.focus) f.focus({ preventScroll: true }); }
@@ -156,7 +164,14 @@
     I.onChange(() => { if (active === 'settings') renderSettings(true); else if (active === 'history') renderHistory(); });
     api.subscribe(() => { if (active === 'history') renderHistory(); });
     if (global.FTMusic) global.FTMusic.subscribe(() => { if (active === 'settings') renderSettings(); });
-    S.subscribe(patch => { if (active === 'settings' && patch && patch.lang === undefined) renderSettings(); });
+    S.subscribe(patch => { if (active === 'settings' && patch && patch.lang === undefined) renderSettings(patch && patch.traveller !== undefined); });
+    // Home avatar and the little traveller on the new-journey picture follow the choice
+    const applyTraveller = () => {
+      const g = S.get('traveller') === 'girl', a = $('home-avatar'), n = $('nj-trav');
+      if (a) a.src = './assets/' + (g ? 'girl-avatar' : 'avatar') + '.webp';
+      if (n) n.setAttribute('href', './assets/' + (g ? 'girl-idle' : 'idle') + '.webp');
+    };
+    applyTraveller(); S.subscribe(applyTraveller);
   }
   Object.assign(FTPages, {
     showHistory() { active = 'history'; renderHistory(); },

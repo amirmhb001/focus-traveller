@@ -8,7 +8,7 @@
   // ---------- 1. Settings store ----------
   const SKEY = 'focusTravellerSettings';
   const LANGS = ['fa', 'en'];
-  const TRAVELLERS = ['boy', 'girl']; // which character walks in the Focus scene (no screen sets it yet; FTSettings.set({ traveller: 'girl' }))
+  const TRAVELLERS = ['boy', 'girl']; // which character walks in the Focus scene (chosen in Settings; saved in focusTravellerSettings)
   const DEFAULTS = { lang: 'fa', musicOn: true, track: null, volume: 0.7, traveller: 'boy' };
   function clean(o) {
     o = o && typeof o === 'object' && !Array.isArray(o) ? o : {};
@@ -98,7 +98,7 @@
       'b.replaceText': 'This backup has {n} journey(s). It will replace everything in the app now. A safety copy of the current data is kept on this device.',
       'b.replace': 'Replace', 'b.restored': 'Backup restored.',
       's.title': 'Settings', 's.back': 'Back', 's.language': 'Language', 's.music': 'Music', 's.system': 'System',
-      's.langAria': 'Language', 's.musicToggle': 'Focus music', 's.musicHint': 'Calm instrumental music while you focus.',
+      's.langAria': 'Language', 's.traveller': 'Traveller', 's.travellerAria': 'Choose your traveller', 's.boy': 'Boy', 's.girl': 'Girl', 's.musicToggle': 'Focus music', 's.musicHint': 'Calm instrumental music while you focus.',
       's.musicNone': 'No music file has been added to the app yet, so there is nothing to play.',
       's.musicErr': 'The music file could not be loaded.', 's.track': 'Track',
       's.backup': 'Backup & restore', 's.backupSub': 'Export or import your journeys',
@@ -166,7 +166,7 @@
       'b.replaceText': 'این پشتیبان {n} سفر دارد. همه‌ی چیزهای فعلی برنامه با آن جایگزین می‌شود. یک نسخه ایمنی از داده‌های فعلی روی این دستگاه نگه داشته می‌شود.',
       'b.replace': 'جایگزین کن', 'b.restored': 'پشتیبان بازیابی شد.',
       's.title': 'تنظیمات', 's.back': 'بازگشت', 's.language': 'زبان', 's.music': 'موسیقی', 's.system': 'سیستم',
-      's.langAria': 'زبان', 's.musicToggle': 'موسیقی تمرکز', 's.musicHint': 'موسیقی آرام و بی‌کلام در زمان تمرکز.',
+      's.langAria': 'زبان', 's.traveller': 'مسافر', 's.travellerAria': 'مسافرت را انتخاب کن', 's.boy': 'پسر', 's.girl': 'دختر', 's.musicToggle': 'موسیقی تمرکز', 's.musicHint': 'موسیقی آرام و بی‌کلام در زمان تمرکز.',
       's.musicNone': 'هنوز فایل موسیقی به برنامه اضافه نشده، پس چیزی برای پخش نیست.',
       's.musicErr': 'بارگذاری فایل موسیقی ممکن نشد.', 's.track': 'آهنگ',
       's.backup': 'پشتیبان‌گیری و بازیابی', 's.backupSub': 'خروجی یا ورودی سفرهایت',

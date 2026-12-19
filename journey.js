@@ -45,9 +45,10 @@
     return `<g transform="translate(300,1396)"><rect x="0" y="10" width="20" height="15" fill="#d8b07a"/><rect x="-1" y="8" width="22" height="3.2" fill="#c99a63"/><rect x="8" y="16" width="5" height="9" fill="#8f633a"/>
       <rect x="23" y="12" width="26" height="13" fill="#e3c18c"/><path d="M26,12 A10,10 0 0 1 46,12Z" fill="#2fb5aa"/><path d="M26,12 A10,10 0 0 1 36,2 L36,12Z" fill="#5fd0c5" opacity=".6"/><line x1="36" y1="2" x2="36" y2="-3" stroke="#f2b233" stroke-width="1.6" stroke-linecap="round"/><path d="M32,25 L32,18 A4,4 0 0 1 40,18 L40,25Z" fill="#8f633a"/></g>`;
   }
-  function warm() { // keep the 8 walk frames decoded so swapping them never flickers
+  const poseFile = () => (global.FTSettings && global.FTSettings.get('traveller') === 'girl' ? 'girl-idle' : 'idle'); // the selected traveller
+  function warm() { // keep both traveller images decoded so swapping them never flickers
     if (walkImgs) return;
-    walkImgs = [1, 2, 3, 4, 5, 6, 7, 8].map(i => { const im = new Image(); im.src = './assets/walk-' + i + '.webp'; return im; });
+    walkImgs = ['idle', 'girl-idle'].map(n => { const im = new Image(); im.src = './assets/' + n + '.webp'; return im; });
   }
   function build() {
     const d = smooth(PTS);
@@ -95,7 +96,7 @@
     });
   }
 
-  function place(frac) {
+  function place(frac) { pose();
     shown = frac;
     const len = total * frac, p = trail.getPointAtLength(len), q = trail.getPointAtLength(Math.min(total, len + 4)), o = trail.getPointAtLength(Math.max(0, len - 4));
     els.done.setAttribute('stroke-dasharray', `${len} 99999`);
@@ -118,7 +119,7 @@
     els.hours.textContent = t('j.hours', { done: human(g.completedSeconds), target: I.n(p.targetHours), state: g.isComplete ? t('j.reached') : t('j.toGo', { t: human(g.remainingSeconds) }) });
     els.go.textContent = g.isComplete ? t('j.keep') : t('j.go');
   }
-  const pose = name => { if (els && els.pose) els.pose.setAttribute('href', './assets/' + name + '.webp'); };
+  const pose = () => { if (els && els.pose) els.pose.setAttribute('href', './assets/' + poseFile() + '.webp'); }; // one pose for standing and walking
   function animate(from, to) {
     global.cancelAnimationFrame(anim);
     if (still || Math.abs(to - from) < 0.0005) { animating = false; pose('idle'); place(to); return; }
@@ -127,7 +128,7 @@
     const step = now => {
       const k = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 3);
       place(from + (to - from) * e);
-      pose('walk-' + (1 + Math.floor(((now - t0) / 760 % 1) * 8)));      // same 8 frames and 0.76 s cycle as the Focus scene
+      pose();
       if (k < 1 && active) anim = global.requestAnimationFrame(step);
       else { animating = false; pose('idle'); place(to); scrollToTraveller(false); }
     };

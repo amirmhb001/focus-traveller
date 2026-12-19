@@ -9,17 +9,18 @@
   // ---------- Art loader (shared with the Camp) ----------
   const BASE = './assets/';
   const ART = {};
-  const WALK = [1, 2, 3, 4, 5, 6, 7, 8].map(i => 'walk-' + i);
   // The forest itself is drawn with canvas paths; only the traveller and the small props are image files.
-  // Two selectable travellers share ONE art contract: a 320x560 idle frame and 8 walk frames with the same baseline and body anchor.
-  // The girl's files (assets/girl-idle.webp, assets/girl-walk-1..8.webp) are not delivered yet; until all nine exist the boy is used.
+  // Two selectable travellers share ONE art contract: a 320x560 cell with the same baseline (y 540) and body anchor (x 160).
+  // Each approved design is ONE finished pose (assets/idle.webp = boy, assets/girl-idle.webp = girl). The 8 walk slots point at that same
+  // pose, so the existing walk system (cross-fade, lean, rise, world speed) runs unchanged; real walk frames can replace the slots later.
+  const same8 = n => [1, 2, 3, 4, 5, 6, 7, 8].map(() => n);
   const CHARACTERS = {
-    boy: { idle: 'idle', walk: WALK },
-    girl: { idle: 'girl-idle', walk: [1, 2, 3, 4, 5, 6, 7, 8].map(i => 'girl-walk-' + i) }
+    boy: { idle: 'idle', walk: same8('idle') },
+    girl: { idle: 'girl-idle', walk: same8('girl-idle') }
   };
   const charNames = c => [c.idle, ...c.walk];
   const wantedChar = () => CHARACTERS[global.FTSettings && global.FTSettings.get('traveller')] || CHARACTERS.boy;
-  const SCENE_ART = ['idle', ...WALK,
+  const SCENE_ART = ['idle', 'girl-idle',
     'bush-1', 'bush-2', 'bush-3', 'tuft-1', 'tuft-2', 'tuft-3', 'tuft-4', 'tuft-5', 'tuft-6', 'tuft-7', 'rock-1', 'rock-2'];
   function loadOne(name) {
     if (ART[name]) return ART[name].p;
@@ -225,8 +226,11 @@
     if (!cell) { cell = doc.createElement('canvas'); cell.width = CELL.w; cell.height = CELL.h; }
     const k = cell.getContext('2d');
     k.setTransform(1, 0, 0, 1, 0, 0); k.globalCompositeOperation = 'source-over'; k.globalAlpha = 1; k.clearRect(0, 0, CELL.w, CELL.h);
-    k.globalCompositeOperation = 'lighter';   // adds premultiplied pixels: (1-f)*A + f*B, opaque body stays opaque
-    k.globalAlpha = 1 - f; k.drawImage(a, 0, 0); k.globalAlpha = f; k.drawImage(b, 0, 0); k.globalAlpha = 1;
+    if (a === b) k.drawImage(a, 0, 0);       // one pose in every slot: nothing to cross-fade
+    else {
+      k.globalCompositeOperation = 'lighter';   // adds premultiplied pixels: (1-f)*A + f*B, opaque body stays opaque
+      k.globalAlpha = 1 - f; k.drawImage(a, 0, 0); k.globalAlpha = f; k.drawImage(b, 0, 0); k.globalAlpha = 1;
+    }
     const s = L.cs, two = ph * 6.2832;
     const shade = ctx.createRadialGradient(x, y, 1, x, y, L.ch * 0.26);
     shade.addColorStop(0, 'rgba(6,12,28,.38)'); shade.addColorStop(1, 'rgba(6,12,28,0)');

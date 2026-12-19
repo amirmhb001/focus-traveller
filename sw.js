@@ -4,13 +4,12 @@
      otherwise this version is NOT installed and the last complete version keeps working.
    - One version = one cache. Cached files are never overwritten behind your back, so the app can never run on a mix of old and new files.
    - Activation deletes the caches of older versions. */
-const VERSION = 'v6';
+const VERSION = 'v7';
 const CACHE = 'focus-traveller-' + VERSION;
 const CORE = ['./', './index.html', './style.css', './app.js', './i18n.js', './music.js', './scene.js', './camp.js', './journey.js', './pages.js', './ui.js',
   './manifest.webmanifest', './assets/tracks.json'];
-const ART = ['sky', 'far', 'mid', 'trunks', 'front', 'ground', 'idle', 'avatar', 'bush-1', 'bush-2', 'bush-3',
-  'tuft-1', 'tuft-2', 'tuft-3', 'tuft-4', 'tuft-5', 'tuft-6', 'tuft-7', 'rock-1', 'rock-2',
-  'walk-1', 'walk-2', 'walk-3', 'walk-4', 'walk-5', 'walk-6', 'walk-7', 'walk-8'].map(n => './assets/' + n + '.webp')
+const ART = ['sky', 'far', 'mid', 'trunks', 'front', 'ground', 'idle', 'girl-idle', 'avatar', 'girl-avatar', 'bush-1', 'bush-2', 'bush-3',
+  'tuft-1', 'tuft-2', 'tuft-3', 'tuft-4', 'tuft-5', 'tuft-6', 'tuft-7', 'rock-1', 'rock-2'].map(n => './assets/' + n + '.webp')
   .concat(['./assets/icon-192.png', './assets/icon-512.png', './assets/icon-maskable-512.png', './assets/apple-touch-icon.png']);
 
 const fresh = u => fetch(new Request(u, { cache: 'reload' }));   // bypass the HTTP cache (GitHub Pages keeps files for ~10 minutes)

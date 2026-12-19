@@ -415,3 +415,7 @@ html[lang="fa"] .switch[aria-checked="true"]::after { transform: translateX(-22p
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
   .br-circle { transform: scale(.85); }
 }
+
+/* Traveller picker (Settings): same segmented look as the language switch, with a small portrait */
+.trav-seg button { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.trav-seg img { width: 36px; height: 34px; object-fit: contain; flex: none; }
