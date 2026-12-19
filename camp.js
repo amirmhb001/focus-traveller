@@ -71,7 +71,7 @@
     const dist = 3200 + (seed % 7) * 900;
     S.drawWorld(ctx, L, dist, { dusk: true });
     tent(ctx, L, W * 0.2, W * 0.34, W * 0.3);
-    S.drawTraveller(ctx, L, 'idle', L.xc, L.yc);
+    S.drawTraveller(ctx, L, S.character().idle, L.xc, L.yc);
     // fire ring of the delivered rock sprites + flames
     const fx = W * 0.82, fy = S.surfY(L, fx) + 62 * L.gs;
     const rock = FTArt.get('rock-2');
@@ -122,7 +122,7 @@
     const mins = record.durationSeconds / 60, line = t('c.l' + LINES.filter(l => mins >= l).pop());
     const end = progress.isComplete ? t('c.endSummit') : t('c.endWay', { name: project.name, pct: pct2(progress.percent) });
     typeText(t('c.text', { d: human(record.durationSeconds), line, end }));
-    FTArt.load().then(() => { if (active) { resize(); if (!still && !raf) raf = global.requestAnimationFrame(loop); } }).catch(() => {});
+    Promise.all([FTArt.load(), FTArt.loadTraveller()]).then(() => { if (active) { resize(); if (!still && !raf) raf = global.requestAnimationFrame(loop); } }).catch(() => {});
     resize();
     if (!still && !raf) raf = global.requestAnimationFrame(loop);
   }

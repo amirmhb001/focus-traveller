@@ -11,6 +11,14 @@
   const ART = {};
   const WALK = [1, 2, 3, 4, 5, 6, 7, 8].map(i => 'walk-' + i);
   // The forest itself is drawn with canvas paths; only the traveller and the small props are image files.
+  // Two selectable travellers share ONE art contract: a 320x560 idle frame and 8 walk frames with the same baseline and body anchor.
+  // The girl's files (assets/girl-idle.webp, assets/girl-walk-1..8.webp) are not delivered yet; until all nine exist the boy is used.
+  const CHARACTERS = {
+    boy: { idle: 'idle', walk: WALK },
+    girl: { idle: 'girl-idle', walk: [1, 2, 3, 4, 5, 6, 7, 8].map(i => 'girl-walk-' + i) }
+  };
+  const charNames = c => [c.idle, ...c.walk];
+  const wantedChar = () => CHARACTERS[global.FTSettings && global.FTSettings.get('traveller')] || CHARACTERS.boy;
   const SCENE_ART = ['idle', ...WALK,
     'bush-1', 'bush-2', 'bush-3', 'tuft-1', 'tuft-2', 'tuft-3', 'tuft-4', 'tuft-5', 'tuft-6', 'tuft-7', 'rock-1', 'rock-2'];
   function loadOne(name) {
@@ -28,17 +36,21 @@
   const FTArt = {
     names: SCENE_ART,
     load: names => Promise.all((names || SCENE_ART).map(loadOne)),
+    // Loads the selected traveller if it is not the boy. Never rejects: missing art just means the boy is shown.
+    loadTraveller: () => { const c = wantedChar(); return c === CHARACTERS.boy ? Promise.resolve() : Promise.all(charNames(c).map(loadOne)).then(() => {}, () => {}); },
     get: name => (ART[name] && ART[name].img.complete && ART[name].img.naturalWidth ? ART[name].img : null)
   };
   global.FTArt = FTArt;
   const img = FTArt.get;
+  // The traveller to draw right now: the selected one when all of its art has loaded, otherwise the boy.
+  const activeChar = () => { const c = wantedChar(); return c === CHARACTERS.boy || charNames(c).every(n => img(n)) ? c : CHARACTERS.boy; };
 
   // ---------- Measured constants ----------
   // ground.webp is mirrored so the snow rises to the right. Surface line (source px): y = Y0 - S * x
   const GROUND = { w: 2172, h: 724, S: 0.11085, Y0: 634.75, FEATHER: 64 };
   const CELL = { w: 320, h: 560, base: 540, anchor: 160 }; // walk/idle frames share baseline and body anchor
   const FIG = 520;            // figure height inside a frame (source px)
-  const T_CYCLE = 0.76;       // seconds for one full walk cycle (8 frames)
+  const T_CYCLE = 1.4;        // seconds for one full walk cycle (8 frames): a calm hiking pace. World speed follows it, so the feet never slide
   const CYCLE_SRC = 310;      // source px the body travels per cycle (measured from the planted foot)
   const FEET_DEPTH = 40;      // feet stand this many ground-source px below the snow surface line
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -201,6 +213,37 @@
     ctx.fillStyle = shade; ctx.fillRect(x - L.ch * 0.3, y - L.ch * 0.3, L.ch * 0.6, L.ch * 0.6); ctx.restore();
     ctx.drawImage(im, x - CELL.anchor * s, y - CELL.base * s, CELL.w * s, CELL.h * s);
   }
+  // Smooth walk. The 8 delivered frames are cross-faded (never swapped), and a soft, continuous sway is added on top:
+  // the upper body and the backpack lean and lag a little behind the legs, and the body rises and settles twice per cycle.
+  // Everything is a function of the cycle phase, so pausing and resuming continues exactly where it stopped.
+  let cell = null;
+  const smooth = v => v * v * (3 - 2 * v);
+  function drawWalker(ctx, L, ph, x, y) {
+    const c = activeChar(), p = mod(ph, 1) * 8, i = Math.floor(p) % 8, f = p - Math.floor(p);
+    const a = img(c.walk[i]), b = img(c.walk[(i + 1) % 8]);
+    if (!a || !b) { drawTraveller(ctx, L, c.walk[i], x, y); return; }
+    if (!cell) { cell = doc.createElement('canvas'); cell.width = CELL.w; cell.height = CELL.h; }
+    const k = cell.getContext('2d');
+    k.setTransform(1, 0, 0, 1, 0, 0); k.globalCompositeOperation = 'source-over'; k.globalAlpha = 1; k.clearRect(0, 0, CELL.w, CELL.h);
+    k.globalCompositeOperation = 'lighter';   // adds premultiplied pixels: (1-f)*A + f*B, opaque body stays opaque
+    k.globalAlpha = 1 - f; k.drawImage(a, 0, 0); k.globalAlpha = f; k.drawImage(b, 0, 0); k.globalAlpha = 1;
+    const s = L.cs, two = ph * 6.2832;
+    const shade = ctx.createRadialGradient(x, y, 1, x, y, L.ch * 0.26);
+    shade.addColorStop(0, 'rgba(6,12,28,.38)'); shade.addColorStop(1, 'rgba(6,12,28,0)');
+    ctx.save(); ctx.translate(x, y); ctx.scale(1, 0.16); ctx.translate(-x, -y);
+    ctx.fillStyle = shade; ctx.fillRect(x - L.ch * 0.3, y - L.ch * 0.3, L.ch * 0.6, L.ch * 0.6); ctx.restore();
+    const lean = Math.sin(two) * 6.5, lag = Math.sin(two - 0.9) * 3.2;   // source px at the top of the figure / of the backpack
+    const rise = 1 + 0.007 * Math.sin(two * 2 + 0.6);                     // body rises and settles with each step; feet stay planted
+    ctx.save(); ctx.translate(x, y); ctx.scale(1, rise);
+    const SH = 14;
+    for (let sy = 0; sy < CELL.h; sy += SH) {
+      const hh = Math.min(SH + 1, CELL.h - sy), yc = sy + SH / 2;
+      const up = Math.max(0, Math.min(1, (CELL.base - yc) / (CELL.base - 20)));
+      const dx = lean * smooth(up) + lag * Math.exp(-(((yc - 190) / 110) ** 2));
+      ctx.drawImage(cell, 0, sy, CELL.w, hh, (dx - CELL.anchor) * s, (sy - CELL.base) * s, CELL.w * s, hh * s);
+    }
+    ctx.restore();
+  }
   const FLAKES = (() => { const r = rng(5), a = []; for (let i = 0; i < 70; i++) a.push({ x: r(), y: r(), r: 0.7 + r() * 1.7, v: 0.35 + r() * 0.8, p: r() * 6.28 }); return a; })();
   function drawSnow(ctx, L, t, dist) {
     ctx.fillStyle = 'rgba(240,246,255,.8)';
@@ -217,16 +260,6 @@
   let els = null, ctx = null, L = null, dpr = 1;
   let sess = null, project = null, raf = 0, last = 0, active = false, finishing = false, lastShown = -1, wake = null;
   let hold = null;
-  // Journey checkpoints (percent of the target). The bar and ticks only DISPLAY api data; nothing is stored or counted here.
-  const CHECKS = [25, 50, 75, 100];
-  let lastPct = 0, cpTimer = 0;
-  const tx = (en, fa) => (global.FTI18n.lang() === 'fa' ? fa : en); // the few checkpoint lines; everything else uses the dictionary
-  const CP_TEXT = {
-    25: () => tx('A quarter of the way there', 'یک‌چهارم راه را رفتی'),
-    50: () => tx('Halfway there!', 'نیمی از راه را رفتی!'),
-    75: () => tx('Three quarters done — the summit is close', 'سه‌چهارم راه تمام شد — قله نزدیک است'),
-    100: () => tx('You reached the summit!', 'به قله رسیدی!')
-  };
   const I = global.FTI18n, t = I.t;
   const clock = s => I.clock(s), human = s => I.human(s);
   const FTScene = { onFinish: null, onLeave: null };
@@ -262,58 +295,24 @@
     const running = !!sess && sess.status === 'running' && !still;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     drawWorld(ctx, L, dist);
-    const frame = running ? WALK[Math.floor(mod(t / T_CYCLE, 1) * 8)] : 'idle';
-    drawTraveller(ctx, L, frame, L.xc, L.yc);
+    if (running) drawWalker(ctx, L, t / T_CYCLE, L.xc, L.yc); else drawTraveller(ctx, L, activeChar().idle, L.xc, L.yc);
     drawFrontProps(ctx, L, dist);
     drawSnow(ctx, L, t, dist);
     hud(t);
   }
-  function hud(secs) { // note: not named t, that is the translation function
+  function status() {
+    const running = sess && sess.status === 'running';
+    els.view.dataset.state = sess ? sess.status : 'idle';
+    els.toggle.textContent = running ? t('f.pause') : t('f.resume');
+    els.toggle.setAttribute('aria-label', running ? t('f.pauseAria') : t('f.resumeAria'));
+    hud.force = true;
+    wakeLock(!!running);
+  }
+  function hud(secs) { // only the timer is shown; progress itself still lives in app.js (note: not named t, that is the translation function)
     const s = Math.floor(secs);
     if (s === lastShown && !hud.force) return;
     lastShown = s; hud.force = false;
     els.time.textContent = clock(s);
-    if (project) {
-      const target = Math.round(project.targetHours * 3600);
-      const pct = target ? Math.min(100, (project.totalFocusSeconds + s) / target * 100) : 100;
-      els.pct.textContent = t('f.pct', { pct: I.pct(pct), done: human(project.totalFocusSeconds + s), target: I.n(project.targetHours) });
-      if (els.bar) els.bar.style.width = pct + '%';
-      checkpoints(pct);
-    }
-  }
-  function pctNow(secs) {
-    if (!project) return 0;
-    const target = Math.round(project.targetHours * 3600);
-    return target ? Math.min(100, (project.totalFocusSeconds + Math.floor(secs)) / target * 100) : 100;
-  }
-  // Announce a checkpoint only when it is crossed while this screen is open (never again after a refresh or a return).
-  function checkpoints(pct) {
-    let hit = 0;
-    CHECKS.forEach(c => { if (lastPct < c && pct >= c) hit = c; });
-    lastPct = Math.max(lastPct, pct);
-    if (!hit || !sess || sess.status !== 'running') return;
-    els.status.textContent = CP_TEXT[hit]();
-    global.clearTimeout(cpTimer);
-    cpTimer = global.setTimeout(() => { if (active && sess) status(); }, 5000);
-  }
-  function buildTicks() { // 25 / 50 / 75 marks on the progress strip (inline style: style.css is not touched)
-    const m = els.bar && els.bar.parentNode; if (!m || m.dataset.ticks) return;
-    m.dataset.ticks = '1'; m.style.position = 'relative';
-    CHECKS.slice(0, 3).forEach(c => {
-      const k = doc.createElement('span');
-      k.style.cssText = 'position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:rgba(255,255,255,.75);left:' + c + '%';
-      k.setAttribute('aria-hidden', 'true'); m.appendChild(k);
-    });
-  }
-  function status() {
-    const running = sess && sess.status === 'running';
-    els.view.dataset.state = sess ? sess.status : 'idle';
-    els.status.textContent = running ? t('f.walking') : t('f.resting');
-    els.toggle.textContent = running ? t('f.pause') : t('f.resume');
-    els.toggle.setAttribute('aria-label', running ? t('f.pauseAria') : t('f.resumeAria'));
-    els.project.textContent = project ? project.name : '';
-    hud.force = true;
-    wakeLock(!!running);
   }
   function frame(now) {
     raf = 0;
@@ -381,9 +380,8 @@
   function init() {
     if (els) return;
     const $ = id => doc.getElementById(id);
-    els = { view: $('view-focus'), canvas: $('scene-canvas'), time: $('f-time'), project: $('f-project'), pct: $('f-pct'),
-      status: $('f-status'), toggle: $('f-toggle'), end: $('f-end'), ring: $('f-ring'), error: $('f-error'), loading: $('f-loading'), retry: $('f-retry'), music: $('f-music'), bar: $('f-meter-bar') };
-    buildTicks();
+    els = { view: $('view-focus'), canvas: $('scene-canvas'), time: $('f-time'),
+      toggle: $('f-toggle'), end: $('f-end'), ring: $('f-ring'), error: $('f-error'), loading: $('f-loading'), retry: $('f-retry'), music: $('f-music') };
     els.toggle.addEventListener('click', toggle);
     els.end.addEventListener('pointerdown', e => { e.preventDefault(); try { els.end.setPointerCapture(e.pointerId); } catch (x) { /* ok */ } holdStart(); });
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(n => els.end.addEventListener(n, holdCancel));
@@ -420,10 +418,9 @@
     els.error.hidden = true; els.retry.hidden = true;
     try { readSession(); } catch (e) { fail(e); return; }
     if (!sess) { active = false; doc.documentElement.classList.remove('focusing'); if (FTScene.onLeave) FTScene.onLeave(); return; }
-    lastPct = pctNow(runSeconds()); global.clearTimeout(cpTimer);
     status(); musicIcon();
     if (global.FTMusic) global.FTMusic.attach();
-    const ready = FTArt.load(SCENE_ART);
+    const ready = Promise.all([FTArt.load(SCENE_ART), FTArt.loadTraveller()]);
     els.loading.hidden = false;
     ready.then(() => { els.loading.hidden = true; if (active) { resize(); kick(); } })
       .catch(() => { els.loading.hidden = true; fail(new Error(t('f.artFail'))); els.retry.hidden = false; });
@@ -431,7 +428,7 @@
     resize(); kick();
   }
   function leave() {
-    active = false; holdCancel(); wakeLock(false); global.clearTimeout(cpTimer);
+    active = false; holdCancel(); wakeLock(false);
     if (global.FTMusic) global.FTMusic.detach();
     if (raf) global.cancelAnimationFrame(raf); raf = 0;
     if (kick.timer) { global.clearInterval(kick.timer); kick.timer = 0; }
@@ -440,6 +437,6 @@
   // Language changed while the scene exists: rewrite texts only. Does not read or change the session.
   function relang() { if (!els) return; lastShown = -1; if (sess) status(); musicIcon(); if (active) draw(); }
   I.onChange(relang);
-  Object.assign(FTScene, { enter, leave, relang, layout, drawWorld, drawFrontProps, drawTraveller, drawSnow, surfY, GROUND, CELL, rng });
+  Object.assign(FTScene, { enter, leave, relang, layout, drawWorld, drawFrontProps, drawTraveller, drawWalker, character: activeChar, drawSnow, surfY, GROUND, CELL, rng });
   global.FTScene = FTScene;
 })(window);

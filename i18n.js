@@ -8,7 +8,8 @@
   // ---------- 1. Settings store ----------
   const SKEY = 'focusTravellerSettings';
   const LANGS = ['fa', 'en'];
-  const DEFAULTS = { lang: 'fa', musicOn: true, track: null, volume: 0.7 };
+  const TRAVELLERS = ['boy', 'girl']; // which character walks in the Focus scene (no screen sets it yet; FTSettings.set({ traveller: 'girl' }))
+  const DEFAULTS = { lang: 'fa', musicOn: true, track: null, volume: 0.7, traveller: 'boy' };
   function clean(o) {
     o = o && typeof o === 'object' && !Array.isArray(o) ? o : {};
     const v = Number(o.volume);
@@ -16,7 +17,8 @@
       lang: LANGS.indexOf(o.lang) >= 0 ? o.lang : DEFAULTS.lang,
       musicOn: typeof o.musicOn === 'boolean' ? o.musicOn : DEFAULTS.musicOn,
       track: typeof o.track === 'string' && o.track ? o.track : null,
-      volume: Number.isFinite(v) && v >= 0 && v <= 1 ? v : DEFAULTS.volume
+      volume: Number.isFinite(v) && v >= 0 && v <= 1 ? v : DEFAULTS.volume,
+      traveller: TRAVELLERS.indexOf(o.traveller) >= 0 ? o.traveller : DEFAULTS.traveller
     };
   }
   function read() {
@@ -59,7 +61,7 @@
       'j.reached': 'summit reached', 'j.toGo': '{t} to go', 'j.hours': '{done} of {target}h  ·  {state}',
       'j.map': 'Mountain map with your trail', 'j.base': 'Base camp', 'j.summit': 'Summit',
       'f.walking': 'Walking…', 'f.resting': 'Resting — paused', 'f.pause': 'Pause', 'f.resume': 'Resume',
-      'f.pauseAria': 'Pause session', 'f.resumeAria': 'Resume session', 'f.hold': 'Hold to end', 'f.holdAria': 'Hold to end the session',
+      'f.pauseAria': 'Pause session', 'f.resumeAria': 'Resume session', 'f.hold': 'Hold to finish journey', 'f.holdAria': 'Press and hold to finish the journey',
       'f.loading': 'Packing your gear…', 'f.retry': 'Try again', 'f.pct': '{pct}  ·  {done} of {target}h',
       'f.artFail': 'Could not load the artwork. Check your connection and try again.',
       'm.on': 'Music on. Tap to turn it off', 'm.off': 'Music off. Tap to turn it on', 'm.tap': 'Tap to start the music',
@@ -127,7 +129,7 @@
       'j.reached': 'رسیدن به قله', 'j.toGo': '{t} مانده', 'j.hours': '{done} از {target} ساعت  ·  {state}',
       'j.map': 'نقشه کوهستان و مسیر تو', 'j.base': 'پایگاه', 'j.summit': 'قله',
       'f.walking': 'در حال راه رفتن…', 'f.resting': 'استراحت — متوقف', 'f.pause': 'توقف', 'f.resume': 'ادامه',
-      'f.pauseAria': 'توقف جلسه', 'f.resumeAria': 'ادامه جلسه', 'f.hold': 'برای پایان نگه دار', 'f.holdAria': 'برای پایان دادن به جلسه نگه دار',
+      'f.pauseAria': 'توقف جلسه', 'f.resumeAria': 'ادامه جلسه', 'f.hold': 'برای پایان سفر نگه دار', 'f.holdAria': 'برای پایان دادن به سفر نگه دار',
       'f.loading': 'در حال جمع‌کردن وسایل…', 'f.retry': 'تلاش دوباره', 'f.pct': '{pct}  ·  {done} از {target} ساعت',
       'f.artFail': 'بارگذاری تصاویر ممکن نشد. اتصال اینترنت را بررسی کن و دوباره تلاش کن.',
       'm.on': 'موسیقی روشن است. برای خاموش کردن بزن', 'm.off': 'موسیقی خاموش است. برای روشن کردن بزن', 'm.tap': 'برای شروع موسیقی بزن',

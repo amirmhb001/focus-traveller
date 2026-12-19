@@ -15,7 +15,7 @@ Screens: **Dashboard → Journey Map → Focus Scene → Camp**, plus **Focus Hi
 | `pages.js` | Settings page (Language, Music, System) and Focus History page (days, weeks, months) |
 | `ui.js` | Router, language buttons, Dashboard, journey details (history in Jalali dates, Tehran time; delete lives here), dialogs, backup/restore, service-worker registration |
 | `journey.js` | Journey Map (SVG mountain, winding trail, traveller placed by real progress) |
-| `scene.js` | Focus Scene: canvas-drawn forest parallax (turquoise sky, sun, misty pines, navy trunks, cream snowy slope), 8-frame walk cycle, snow, timer HUD, hold-to-end, music icon |
+| `scene.js` | Focus Scene: canvas-drawn forest parallax (turquoise sky, sun, misty pines, navy trunks, cream snowy slope), calm 1.4 s walk cycle (8 frames cross-faded, plus soft body/backpack sway), snow, minimal HUD (timer, music, Pause/Resume, hold-to-finish) |
 | `camp.js` | Camp: tent, campfire, session summary, typewriter text |
 | `sw.js`, `manifest.webmanifest` | Offline + install to Home Screen. One cache per `VERSION`, all-or-nothing install, old caches deleted on activation |
 | `assets/` | Web-ready artwork (flat folder, WebP + icons) built from the delivered ZIP, plus `tracks.json` (the music list, empty until a licensed file is added) |
@@ -27,7 +27,7 @@ Screens: **Dashboard → Journey Map → Focus Scene → Camp**, plus **Focus Hi
 3. **Settings → Pages**: "Deploy from a branch", `main`, `/ (root)`.
 4. After a minute or two open `https://USERNAME.github.io/REPOSITORY/`.
 
-After every later upload, change `VERSION` in `sw.js` (it is `v5` now; next `v6`), then run `python3 extras/tools/lock_version.py` so installed copies refresh.
+After every later upload, change `VERSION` in `sw.js` (it is `v6` now; next `v7`), then run `python3 extras/tools/lock_version.py` so installed copies refresh.
 
 ## Architecture (`app.js`)
 
@@ -93,3 +93,7 @@ Built only from saved sessions. A session counts on the day it **started** (Jala
 ## Dates
 
 Dates are always Jalali and always in Asia/Tehran time, whatever the device's own time zone is (see `FTDate` in `i18n.js`): Persian month names and digits in Persian, Latin month names (`27 Azar 1405, 03:40`) in English. Stored timestamps stay plain epoch milliseconds.
+
+## Travellers (boy / girl)
+
+The Focus scene reads `FTSettings.get('traveller')` (`'boy'` default, or `'girl'`; no screen sets it yet, so the Focus screen carries no selector). Both characters use the same art contract and the same walk system: a 320x560 `idle` frame and 8 walk frames, same baseline and body anchor as the boy. The girl's files are **not delivered yet**: add `assets/girl-idle.webp` and `assets/girl-walk-1.webp` ... `girl-walk-8.webp`, add those names to `ART` in `sw.js` (the install is all-or-nothing, so only after the files exist), bump `VERSION`, and run `extras/tools/lock_version.py`. Until all nine files load, the boy is shown.
