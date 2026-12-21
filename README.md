@@ -15,7 +15,7 @@ Screens: **Dashboard → Journey Map → Focus Scene → Camp**, plus **Focus Hi
 | `pages.js` | Settings page (Language, Music, System) and Focus History page (days, weeks, months) |
 | `ui.js` | Router, language buttons, Dashboard, journey details (history in Jalali dates, Tehran time; delete lives here), dialogs, backup/restore, service-worker registration |
 | `journey.js` | Journey Map (SVG mountain, winding trail, traveller placed by real progress) |
-| `scene.js` | Focus Scene: canvas-drawn forest parallax (turquoise sky, sun, misty pines, navy trunks, cream snowy slope), calm 1.4 s walk cycle (8 frames cross-faded, plus soft body/backpack sway), snow, minimal HUD (timer, music, Pause/Resume, hold-to-finish) |
+| `scene.js` | Focus Scene: canvas-drawn V12 forest parallax (blue night-teal sky, moon, layered mountains and misty pines, slim navy trunks, hanging branches, canopy, moss, ferns, cream snowy slope), calm 1.4 s walk cycle (8 frames cross-faded, plus soft body/backpack sway), snow, minimal HUD (timer, music, Pause/Resume, hold-to-finish) |
 | `camp.js` | Camp: tent, campfire, session summary, typewriter text |
 | `sw.js`, `manifest.webmanifest` | Offline + install to Home Screen. One cache per `VERSION`, all-or-nothing install, old caches deleted on activation |
 | `assets/` | Web-ready artwork (flat folder, WebP + icons) built from the delivered ZIP, plus `tracks.json` (the music list, empty until a licensed file is added) |
@@ -27,7 +27,7 @@ Screens: **Dashboard → Journey Map → Focus Scene → Camp**, plus **Focus Hi
 3. **Settings → Pages**: "Deploy from a branch", `main`, `/ (root)`.
 4. After a minute or two open `https://USERNAME.github.io/REPOSITORY/`.
 
-After every later upload, change `VERSION` in `sw.js` (it is `v11` now; next `v12`), then run `python3 extras/tools/lock_version.py` so installed copies refresh.
+After every later upload, change `VERSION` in `sw.js` (it is `v12` now; next `v13`), then run `python3 extras/tools/lock_version.py` so installed copies refresh.
 
 ## Architecture (`app.js`)
 
@@ -116,3 +116,9 @@ The Focus scene reads `FTSettings.get('traveller')` (`'boy'` default, or `'girl'
 ## V11: Girl V6 walk + new brand icon
 - `assets/girl-walk.webp`: the approved Girl V6 atlas (40 unmodified 320x560 frames, 8x5, 30 fps). `scene.js` `CHARACTERS.girl` now has a `sheet` entry (cycleSrc 230.6, ax 150, base 539, from the V6 check.json), same mechanism as the boy. Boy entry untouched. Boy/Girl choice already lives in Settings (`focusTravellerSettings.traveller`).
 - Icons rebuilt by `extras/tools/build_icons.py` (mountain + winding path, no figure, no text): `icon-192`, `icon-512`, `icon-maskable-512`, `apple-touch-icon` (180), `favicon-32`, `favicon-48`, `favicon.ico`. `index.html` links and `sw.js` cache list updated; `manifest.webmanifest` paths unchanged.
+
+## V12: new forest and mountain environment
+- Only the environment drawing in `scene.js` changed (sky, moon, clouds, mountains, pines, mist, slim trunks, hanging branches, canopy, snow texture, moss/grass path edge, undergrowth, foreground ferns). It is drawn in code on the same canvas; heavy parts (branches, canopy, mist puff, ferns) are cached as small offscreen sprites per canvas size.
+- Unchanged: `surfY`/`GROUND` slope geometry, `layout`, `CHARACTERS`, `drawShadow`, `drawTraveller`, `drawSheet`, `drawWalker` and everything after them, the HUD, all other files and assets. The old bush/tuft/rock WebP props are still loaded and cached but no longer drawn.
+- The Camp uses the same `drawWorld`, so it shows the new environment with its evening tint.
+- `sw.js` VERSION `v12`; `extras/version-lock.json` re-locked.

@@ -1,5 +1,5 @@
 /* Focus Traveller - Focus Scene.
-   Illustrated forest parallax drawn on one canvas (turquoise sky, soft sun, misty pines, big navy trunks, cream snowy slope), the traveller walking with 8 separate frames, and a timer that
+   Illustrated forest parallax drawn on one canvas (blue night-teal sky, moon, layered mountains and misty pines, slim navy trunks, hanging branches, moss, ferns, cream snowy slope), the traveller walking with 8 separate frames, and a timer that
    reads the real session timestamps from app.js (never counts ticks). Public: window.FTArt, window.FTScene. */
 (function (global) {
   'use strict';
@@ -117,18 +117,38 @@
   }
   const surfY = (L, x) => L.ysc - L.S * (x - L.xc);
 
-  // ---------- Drawing helpers: the forest is drawn, not loaded ----------
-  // Pine layers, far to near. c = spacing (fraction of the horizon height), f = parallax, lift = how far above the slope the layer stands.
+  // ---------- V12 forest: drawn in code (deterministic), heavy parts cached as small sprites ----------
+  // Palette follows the approved Preview 3: blue night-teal sky, pale moon, layered blue mountains and pines, slim dark trunks,
+  // hanging branches, dark canopy, moss + grass along the path, cream snow with sand tones, big teal ferns in the foreground.
+  const mk = (w, h) => { const c = doc.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const vnoise = (x, seed) => { const i = Math.floor(x), f = x - i, s = f * f * (3 - 2 * f); return lerp(hash(i * 374761 + seed) / 4294967296, hash((i + 1) * 374761 + seed) / 4294967296, s); };
+  const ridged = (x, seed) => 1 - Math.abs(2 * (0.65 * vnoise(x, seed) + 0.35 * vnoise(x * 2.3, seed + 7)) - 1); // sharp peaks
+  const wave = (x, p) => Math.sin(x * 0.045 + p) + 0.5 * Math.sin(x * 0.113 + p * 1.7);
+
   const PINES = [
-    { seed: 3, f: 0.03, c: 0.07, p: 0.92, hMin: 0.14, hMax: 0.24, lift: 0.17, color: '#a9ddd4', mist: 0.55 },
-    { seed: 8, f: 0.07, c: 0.085, p: 0.9, hMin: 0.2, hMax: 0.33, lift: 0.09, color: '#76c6bb', mist: 0.5 },
-    { seed: 13, f: 0.15, c: 0.11, p: 0.88, hMin: 0.27, hMax: 0.45, lift: 0, color: '#3a9690', mist: 0.38 }
+    { seed: 3, f: 0.03, c: 0.07, p: 0.92, hMin: 0.14, hMax: 0.24, lift: 0.17, color: '#8fc0de', mist: 0.6 },
+    { seed: 8, f: 0.07, c: 0.085, p: 0.9, hMin: 0.2, hMax: 0.33, lift: 0.09, color: '#5c9bc6', mist: 0.55 },
+    { seed: 13, f: 0.15, c: 0.11, p: 0.88, hMin: 0.27, hMax: 0.45, lift: 0, color: '#285e90', mist: 0.4 }
   ];
-  // Big dark navy trunks that rise out of the top of the screen. Thin and lighter far away, wide and dark in front.
+  // Slim vertical trunks (the simple design of the first preview): straight, lightly textured, no knots.
   const TRUNKS = [
-    { seed: 21, f: 0.34, c: 0.5, p: 0.8, wMin: 0.032, wMax: 0.048, color: '#1d3659', rim: 0.1 },
-    { seed: 34, f: 0.7, c: 1.1, p: 0.75, wMin: 0.07, wMax: 0.1, color: '#0e1b36', rim: 0.16 }
+    { seed: 21, f: 0.34, c: 0.5, p: 0.8, wMin: 0.03, wMax: 0.044, color: '#1d4c70', grain: 0.16 },
+    { seed: 34, f: 0.7, c: 1.1, p: 0.75, wMin: 0.055, wMax: 0.075, color: '#0b2a44', grain: 0.22 }
   ];
+  function drawMountains(ctx, L, dist, f, amp, cw, seed, color, top) {
+    const hh = L.ysc, off = dist * f, base = hh * 0.98, step = 14;
+    ctx.beginPath(); ctx.moveTo(-step, base + 4);
+    for (let x = -step; x <= L.W + step; x += step) ctx.lineTo(x, base - amp * hh * (0.12 + 0.88 * ridged((x + off) / (cw * hh), seed)));
+    ctx.lineTo(L.W + step, base + 4); ctx.closePath();
+    const g = ctx.createLinearGradient(0, base - amp * hh, 0, base);
+    g.addColorStop(0, top); g.addColorStop(1, color); ctx.fillStyle = g; ctx.fill();
+  }
+  function mistBand(ctx, L, y, h, a) {
+    const g = ctx.createLinearGradient(0, y - h, 0, y + h * 0.35);
+    g.addColorStop(0, 'rgba(214,236,246,0)'); g.addColorStop(0.7, 'rgba(214,236,246,' + a + ')'); g.addColorStop(1, 'rgba(214,236,246,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, y - h, L.W, h * 1.35);
+  }
   function drawPines(ctx, L, dist, b) {
     const hh = L.ysc, chunk = b.c * hh, off = dist * b.f;
     const base = b.lift ? hh * (1 - b.lift) : surfY(L, 0) + 12;
@@ -137,16 +157,16 @@
     for (let c = c0; c <= c1; c++) {
       const r = rng(c * 3571 + b.seed * 9973);
       if (r() > b.p) continue;
-      const h = (b.hMin + r() * (b.hMax - b.hMin)) * hh, w = h * (0.36 + r() * 0.08), x = c * chunk + r() * chunk - off;
+      const h = (b.hMin + r() * (b.hMax - b.hMin)) * hh, w = h * (0.34 + r() * 0.08), x = c * chunk + r() * chunk - off;
       if (x + w < 0 || x - w > L.W) continue;
-      for (let k = 0; k < 3; k++) { // three stacked tiers
-        const yb = base - h * (0.12 + k * 0.27), yt = yb - h * 0.42, hw = w / 2 * (1 - k * 0.28);
-        ctx.moveTo(x, yt); ctx.lineTo(x + hw, yb); ctx.lineTo(x - hw, yb); ctx.closePath();
+      for (let k = 0; k < 4; k++) { // four stacked, slightly ragged tiers
+        const yb = base - h * (0.08 + k * 0.215), yt = yb - h * 0.34, hw = w / 2 * (1 - k * 0.22);
+        ctx.moveTo(x, yt); ctx.lineTo(x + hw * 0.55, yb - (yb - yt) * 0.42); ctx.lineTo(x + hw, yb); ctx.lineTo(x, yb - h * 0.03); ctx.lineTo(x - hw, yb); ctx.lineTo(x - hw * 0.55, yb - (yb - yt) * 0.42); ctx.closePath();
       }
     }
     ctx.fillStyle = b.color; ctx.fill();
-    const mh = b.hMax * hh * 0.85, g = ctx.createLinearGradient(0, base - mh, 0, base + 4); // mist hugging the foot of the trees
-    g.addColorStop(0, 'rgba(226,247,240,0)'); g.addColorStop(1, 'rgba(226,247,240,' + b.mist + ')');
+    const mh = b.hMax * hh * 0.9, g = ctx.createLinearGradient(0, base - mh, 0, base + 4); // mist hugging the foot of the trees
+    g.addColorStop(0, 'rgba(214,236,246,0)'); g.addColorStop(1, 'rgba(214,236,246,' + b.mist + ')');
     ctx.fillStyle = g; ctx.fillRect(0, base - mh, L.W, mh + 4);
   }
   function drawTrunks(ctx, L, dist, b) {
@@ -159,88 +179,244 @@
       if (r() > b.p) continue;
       const w = (b.wMin + r() * (b.wMax - b.wMin)) * hh, x = c * chunk + r() * (chunk - w) - off + w / 2, fl = hh * 0.07;
       if (x + w < 0 || x - w > L.W) continue;
-      ctx.beginPath(); // slight flare at the root, then straight up past the top edge
-      ctx.moveTo(x - w * 0.64, 6); ctx.lineTo(x - w * 0.5, -fl); ctx.lineTo(x - w * 0.46, top); ctx.lineTo(x + w * 0.46, top); ctx.lineTo(x + w * 0.5, -fl); ctx.lineTo(x + w * 0.64, 6); ctx.closePath();
+      const j = w * 0.03, j2 = (r() - 0.5) * j * 2, j3 = (r() - 0.5) * j * 2;
+      ctx.beginPath(); // slight flare at the root, then straight up past the top edge (tiny hand-painted wobble on the edges)
+      ctx.moveTo(x - w * 0.62, 6); ctx.lineTo(x - w * 0.5 + j2, -fl); ctx.lineTo(x - w * 0.47 + j3, top * 0.5); ctx.lineTo(x - w * 0.46, top);
+      ctx.lineTo(x + w * 0.46, top); ctx.lineTo(x + w * 0.47 - j2, top * 0.5); ctx.lineTo(x + w * 0.5 - j3, -fl); ctx.lineTo(x + w * 0.62, 6); ctx.closePath();
       ctx.fillStyle = b.color; ctx.fill();
-      ctx.fillStyle = 'rgba(150,190,235,' + b.rim + ')'; ctx.fillRect(x - w * 0.3, top, w * 0.1, -fl - top); // soft bark highlight
+      ctx.fillStyle = 'rgba(120,180,225,' + b.grain * 0.55 + ')'; ctx.fillRect(x - w * 0.32, top, w * 0.07, -fl - top); // cool rim light
+      ctx.fillStyle = 'rgba(2,14,28,' + b.grain * 1.4 + ')'; ctx.fillRect(x + w * 0.22, top, w * 0.2, -fl - top);    // shade side
+      ctx.lineWidth = Math.max(1, w * 0.018); ctx.strokeStyle = 'rgba(150,200,235,' + b.grain * 0.5 + ')'; ctx.beginPath(); // a few fine bark lines
+      for (let i = 0; i < 4; i++) { const gx = x + (r() - 0.5) * w * 0.7; ctx.moveTo(gx, -fl - r() * hh * 0.05); ctx.lineTo(gx + (r() - 0.5) * 2, -fl - hh * (0.3 + r() * 0.5)); }
+      ctx.stroke();
     }
     ctx.restore();
   }
-  const PROPS = {
-    back: { seed: 31, f: 0.97, chunk: 440, n: 2, p: 0.6, depth: 14, scale: 1.0, front: false,
-      sprites: ['tuft-5', 'tuft-6', 'tuft-7', 'rock-1', 'rock-2', 'tuft-1', 'tuft-2', 'bush-1', 'bush-2', 'tuft-3'] },
-    near: { seed: 47, f: 1.28, chunk: 560, n: 1, p: 0.6, depth: 72, scale: 1.3, front: true,
-      sprites: ['tuft-5', 'tuft-6', 'rock-1', 'rock-2', 'tuft-7', 'tuft-4'] },
-    close: { seed: 59, f: 1.75, chunk: 1000, n: 1, p: 0.55, depth: 132, scale: 1.9, front: true,
-      sprites: ['tuft-5', 'tuft-6', 'tuft-7', 'rock-2'] }
-  };
-  function drawProps(ctx, L, dist, band) {
-    const u = L.ch / 1180 * band.scale, off = dist * band.f;
-    const c0 = Math.floor((off - 300) / band.chunk) - 1, c1 = Math.ceil((off + L.W + 300) / band.chunk) + 1;
-    for (let c = c0; c <= c1; c++) {
-      const r = rng(c * 6151 + band.seed * 7727);
-      for (let i = 0; i < band.n; i++) {
-        const keep = r() < band.p, name = band.sprites[Math.floor(r() * band.sprites.length)];
-        const x = c * band.chunk + r() * band.chunk - off, jit = (r() - 0.5) * 16, flip = r() < 0.5;
-        const im = keep && img(name);
-        if (!im) continue;
-        const w = im.width * u, h = im.height * u;
-        if (x + w < 0 || x - w > L.W) continue;
-        const y = surfY(L, x) + (band.depth + jit) * L.gs;
-        if (flip) { ctx.save(); ctx.translate(x + w / 2, 0); ctx.scale(-1, 1); ctx.drawImage(im, -w / 2 + 0, y - h, w, h); ctx.restore(); }
-        else ctx.drawImage(im, x - w / 2, y - h, w, h);
+
+  // ----- Cached sprites (built once per canvas size): hanging branches, canopy, mist puff, ferns and tufts -----
+  const SPR = { key: '', branch: [], plant: [], tuft: [], canopy: null, puff: null };
+  const LEAF = ['#123f57', '#18566d', '#1e6479', '#287386', '#0f364d'];
+  function buildBranch(w, h, k, seed) {
+    const cv = mk(w * k, h * k), c = cv.getContext('2d'), r = rng(seed); c.scale(k, k);
+    const x0 = -8, y0 = h * (0.03 + r() * 0.05), x1 = w * (0.86 + r() * 0.12), y1 = h * (0.5 + r() * 0.25), cx = w * 0.46, cy = y0 + h * (r() * 0.08 - 0.04);
+    const N = 26, pts = [];
+    for (let i = 0; i <= N; i++) { const t = i / N, u = 1 - t; pts.push([u * u * x0 + 2 * u * t * cx + t * t * x1, u * u * y0 + 2 * u * t * cy + t * t * y1, t]); }
+    const leaf = (x, y, ang, len, col) => { // angular, pointed leaf
+      const wd = len * 0.3, ca = Math.cos(ang), sa = Math.sin(ang);
+      const P = (d, s) => [x + ca * d - sa * s, y + sa * d + ca * s];
+      const a = P(len * 0.38, wd), b = P(len, 0), d = P(len * 0.4, -wd * 0.85), e = P(len * 0.12, -wd * 0.3);
+      c.fillStyle = col; c.beginPath(); c.moveTo(x, y); c.lineTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.lineTo(d[0], d[1]); c.lineTo(e[0], e[1]); c.closePath(); c.fill();
+    };
+    for (let i = 2; i <= N; i++) {
+      const [x, y, t] = pts[i], p0 = pts[i - 1], tan = Math.atan2(y - p0[1], x - p0[0]);
+      const n = 3 + (r() < 0.5 ? 1 : 0);
+      for (let j = 0; j < n; j++) {
+        const side = j % 2 ? -1 : 1, ang = tan + side * (0.55 + r() * 0.85) + 0.5, len = h * (0.17 + r() * 0.16) * (1 - t * 0.3);
+        leaf(x + (r() - 0.5) * 4, y + (r() - 0.5) * 4, ang, len, LEAF[Math.floor(r() * LEAF.length)]);
       }
     }
+    c.fillStyle = '#081f31'; c.beginPath(); // dark tapering limb on top of the leaves
+    for (let i = 0; i <= N; i++) { const p = pts[i], wd = (1 - p[2]) * h * 0.035 + 1.1; (i ? c.lineTo : c.moveTo).call(c, p[0], p[1] - wd); }
+    for (let i = N; i >= 0; i--) { const p = pts[i], wd = (1 - p[2]) * h * 0.035 + 1.1; c.lineTo(p[0], p[1] + wd); }
+    c.closePath(); c.fill();
+    return cv;
   }
-  // Cream snowy slope. Its top edge is exactly the old surface line (surfY), so the traveller and props keep their coordinates.
+  function buildCanopy(w, h, k) {
+    const cv = mk(w * k, h * k), c = cv.getContext('2d'), r = rng(77); c.scale(k, k);
+    c.fillStyle = '#082a40'; c.fillRect(0, 0, w, h * 0.45);
+    const cols = ['#0a3350', '#0d3f5c', '#082a42', '#0b3a56'];
+    for (let i = 0; i < 46; i++) {
+      const x = r() * w, y = r() * h * 0.7, rx = 22 + r() * 50, ry = rx * (0.35 + r() * 0.3);
+      c.fillStyle = cols[i % cols.length]; c.globalAlpha = 0.5 + r() * 0.4;
+      for (const dx of [-w, 0, w]) { c.beginPath(); c.ellipse(x + dx, y, rx, ry, 0, 0, 6.2832); c.fill(); } // wrapped copies: the strip tiles without a seam
+    }
+    c.globalAlpha = 1; c.globalCompositeOperation = 'destination-in';
+    const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(0.55, 'rgba(0,0,0,.85)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+    return cv;
+  }
+  const PLANT_TEAL = ['#0c4a5c', '#126a74', '#0a3a50', '#1b8587', '#0f5766'];
+  const PLANT_GREEN = ['#2c7455', '#3d9166', '#5aae78', '#22604b', '#4a9b6c'];
+  // kind 0 = spiky fern, 1 = broad leaves, 2 = mixed. accent = add a couple of amber leaves (as in the preview).
+  function buildPlant(w, h, k, seed, kind, cols, accent) {
+    const cv = mk(w * k, h * k), c = cv.getContext('2d'), r = rng(seed); c.scale(k, k);
+    const n = kind === 1 ? 6 : 9 + Math.floor(r() * 4);
+    for (let i = 0; i < n; i++) {
+      const a = (i / (n - 1) - 0.5) * 2.4 + (r() - 0.5) * 0.3, broad = kind === 1 || (kind === 2 && i % 3 === 1);
+      const len = h * (0.55 + r() * 0.45) * (1 - Math.abs(a) * 0.1), bx = w / 2 + (r() - 0.5) * w * 0.14, by = h + 2;
+      const tx = bx + Math.sin(a) * len, ty = by - Math.cos(a) * len, bend = (r() < 0.5 ? -1 : 1) * len * 0.2;
+      const mx = (bx + tx) / 2 + Math.cos(a) * bend, my = (by + ty) / 2 + Math.sin(a) * bend;
+      const bw = broad ? len * 0.2 : len * 0.06 + 1.2, px = Math.cos(a), py = Math.sin(a);
+      const amber = accent && (i === 2 || i === n - 3);
+      c.fillStyle = amber ? (i === 2 ? '#e49a3d' : '#c97b2e') : cols[Math.floor(r() * cols.length)];
+      c.beginPath(); c.moveTo(bx - px * bw * 0.3, by - py * bw * 0.3);
+      c.quadraticCurveTo(mx - px * bw, my - py * bw, tx, ty); c.quadraticCurveTo(mx + px * bw, my + py * bw, bx + px * bw * 0.3, by + py * bw * 0.3); c.closePath(); c.fill();
+      c.strokeStyle = 'rgba(190,235,225,.16)'; c.lineWidth = 1; c.beginPath(); c.moveTo(bx, by); c.quadraticCurveTo(mx, my, tx, ty); c.stroke();
+    }
+    return cv;
+  }
+  function sprites(L, k) {
+    const key = Math.round(L.W) + 'x' + Math.round(L.H) + '@' + k;
+    if (SPR.key === key) return SPR;
+    const W = L.W, H = L.H;
+    SPR.key = key;
+    SPR.branch = [0, 1, 2].map(i => buildBranch(Math.round(W * 1.05), Math.round(H * 0.34), k, 101 + i * 17));
+    SPR.canopy = buildCanopy(Math.round(W * 1.25), Math.round(H * 0.2), k);
+    SPR.plant = [buildPlant(Math.round(H * 0.27), Math.round(H * 0.14), k, 5, 0, PLANT_TEAL, true), buildPlant(Math.round(H * 0.26), Math.round(H * 0.135), k, 9, 2, PLANT_TEAL, true),
+      buildPlant(Math.round(H * 0.24), Math.round(H * 0.13), k, 14, 1, PLANT_TEAL, true)];
+    SPR.tuft = [buildPlant(Math.round(H * 0.075), Math.round(H * 0.055), k, 21, 0, PLANT_GREEN, false), buildPlant(Math.round(H * 0.07), Math.round(H * 0.05), k, 26, 2, PLANT_TEAL, false),
+      buildPlant(Math.round(H * 0.06), Math.round(H * 0.045), k, 31, 0, PLANT_GREEN, false)];
+    const pc = mk(256 * k, 128 * k), p = pc.getContext('2d'); p.scale(k, k);
+    const g = p.createRadialGradient(128, 64, 4, 128, 64, 128); g.addColorStop(0, 'rgba(226,243,250,.85)'); g.addColorStop(1, 'rgba(226,243,250,0)');
+    p.save(); p.scale(1, 0.5); p.fillStyle = g; p.fillRect(0, 0, 256, 256); p.restore(); SPR.puff = pc;
+    return SPR;
+  }
+  // Hanging branches (dark limb, angular teal leaves) and the soft dark canopy at the top. Parallax is deliberately small.
+  function drawBranches(ctx, L, dist, S) {
+    const W = L.W, H = L.H, bw = S.branch[0].width / (ctx.getTransform().a || 1), chunk = W * 0.55, off = dist * 0.45;
+    const c0 = Math.floor((off - bw) / chunk), c1 = Math.ceil((off + W) / chunk);
+    for (let c = c0; c <= c1; c++) {
+      const r = rng(c * 4099 + 17);
+      if (r() > 0.9) continue;
+      const i = Math.floor(r() * 3), right = r() < 0.5, x = c * chunk + r() * chunk * 0.3 - off, y = H * (0.01 + r() * 0.05), s = S.branch[i];
+      const k = ctx.getTransform().a || 1, w = s.width / k, h = s.height / k;
+      if (right) { ctx.save(); ctx.translate(x + w, 0); ctx.scale(-1, 1); ctx.drawImage(s, 0, y, w, h); ctx.restore(); } // mirrored: grows from the right
+      else ctx.drawImage(s, x, y, w, h);
+    }
+    const cw = S.canopy.width / (ctx.getTransform().a || 1), ch = S.canopy.height / (ctx.getTransform().a || 1), ox = -mod(dist * 0.12, cw);
+    for (let x = ox; x < W; x += cw) ctx.drawImage(S.canopy, x, 0, cw, ch);
+  }
+  function drawMist(ctx, L, dist, S, y, n, a) {
+    const k = ctx.getTransform().a || 1, pw = L.W * 0.8, ph = pw * 0.22;
+    ctx.globalAlpha = a;
+    for (let i = 0; i < n; i++) { const x = mod(i * L.W * 0.53 + dist * 0.05 * (1 + i * 0.25), L.W + pw) - pw; ctx.drawImage(S.puff, x, y - ph * 0.5 + (i % 2) * ph * 0.25, pw, ph); }
+    ctx.globalAlpha = 1;
+  }
+  // ----- Path edge: dark green hedge, two moss layers, dry grass blades. Every layer is attached to the ORIGINAL surface line (surfY). -----
+  function mossStrip(ctx, L, dist, up, down, ph, color) {
+    const step = 10, x0 = -step, x1 = L.W + step;
+    ctx.beginPath();
+    for (let x = x0; x <= x1; x += step) { const y = surfY(L, x) - up * (1 + 0.3 * wave((x + dist) / L.cs, ph)); x === x0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
+    for (let x = x1; x >= x0; x -= step) ctx.lineTo(x, surfY(L, x) + down * (1 + 0.25 * wave((x + dist) / L.cs, ph + 2)));
+    ctx.closePath(); ctx.fillStyle = color; ctx.fill();
+  }
+  function drawBlades(ctx, L, dist) {
+    const cols = ['#c7c985', '#a9bc6a', '#6fae78'], cw = 64;
+    for (let ci = 0; ci < 3; ci++) {
+      ctx.beginPath();
+      for (let c = Math.floor((dist - cw) / cw); c <= Math.ceil((dist + L.W + cw) / cw); c++) {
+        const r = rng(c * 977 + 3);
+        for (let i = 0; i < 9; i++) {
+          const xw = c * cw + r() * cw, h = (7 + r() * 17) * L.gs, lean = (r() - 0.5) * 9 * L.gs;
+          if (i % 3 !== ci) continue;
+          const xs = xw - dist, yb = surfY(L, xs) - 11 * L.gs * (1 + 0.3 * wave(xw / L.cs, 3)) + 2 * L.gs;
+          ctx.moveTo(xs - 1.5 * L.gs, yb); ctx.lineTo(xs + lean, yb - h); ctx.lineTo(xs + 1.5 * L.gs, yb);
+        }
+      }
+      ctx.fillStyle = cols[ci]; ctx.fill();
+    }
+  }
+  // Cream snow slope. Its top edge is exactly the old surface line (surfY), so the traveller and props keep their coordinates.
   function drawGround(ctx, L, dist) {
     const { W, H, gs } = L, y0 = surfY(L, 0), y1 = surfY(L, W);
     const g = ctx.createLinearGradient(0, Math.min(y0, y1), 0, H);
-    g.addColorStop(0, '#fdf8e8'); g.addColorStop(0.3, '#f4ebd2'); g.addColorStop(0.72, '#cfd7ca'); g.addColorStop(1, '#8fa8ac');
+    g.addColorStop(0, '#f4ead2'); g.addColorStop(0.28, '#eee2c4'); g.addColorStop(0.62, '#e6d4ac'); g.addColorStop(1, '#d6a96f');
     ctx.fillStyle = g;
     ctx.beginPath(); ctx.moveTo(0, y0); ctx.lineTo(W, y1); ctx.lineTo(W, H + 2); ctx.lineTo(0, H + 2); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = Math.max(2, 3 * gs); ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(0, y0); ctx.lineTo(W, y1); ctx.stroke();
-    // soft drifts that scroll with the ground (deterministic)
+    // snow texture: long soft streaks and drifts that scroll with the ground (deterministic), in the slope's own coordinates
     ctx.save();
     ctx.transform(1, -L.S, 0, 1, 0, L.ysc + L.S * L.xc);
-    const chunk = L.ch * 1.1, c0 = Math.floor((dist - chunk * 2) / chunk), c1 = Math.ceil((dist + W + chunk * 2) / chunk);
+    const chunk = L.ch * 1.1, c0 = Math.floor((dist - chunk * 3) / chunk), c1 = Math.ceil((dist + W + chunk * 3) / chunk);
+    for (let pass = 0; pass < 3; pass++) {
+      ctx.beginPath();
+      for (let c = c0; c <= c1; c++) {
+        const r = rng(c * 131 + 7);
+        for (let i = 0; i < 9; i++) {
+          const x = c * chunk + r() * chunk - dist, d = (14 + r() * 150) * gs, rw = (50 + r() * 190) * L.cs, rh = pass === 2 ? rw * 0.09 : Math.max(0.7, rw * 0.012 + r() * 1.2);
+          if (i % 3 !== pass || x + rw < 0 || x - rw > W) continue;
+          ctx.moveTo(x + rw, d); ctx.ellipse(x, d, rw, rh, 0, 0, 6.2832);
+        }
+      }
+      ctx.fillStyle = pass === 0 ? 'rgba(255,255,255,.6)' : pass === 1 ? 'rgba(160,132,88,.28)' : 'rgba(255,255,255,.4)'; ctx.fill();
+    }
+    ctx.beginPath(); // warm sand patches low on the slope
+    for (let c = c0; c <= c1; c++) { const r = rng(c * 53 + 11); if (r() < 0.45) continue; const x = c * chunk + r() * chunk - dist, d = (150 + r() * 90) * gs, rw = (120 + r() * 150) * L.cs; ctx.moveTo(x + rw, d); ctx.ellipse(x, d, rw, rw * 0.13, 0, 0, 6.2832); }
+    ctx.fillStyle = 'rgba(214,150,82,.2)'; ctx.fill();
+    ctx.restore();
+    mossStrip(ctx, L, dist, 30 * gs, 3 * gs, 0.4, '#2a6a69');       // dark teal-green hedge behind the path edge
+    mossStrip(ctx, L, dist, 16 * gs, 9 * gs, 2.1, '#2f7a62');       // moss
+    mossStrip(ctx, L, dist, 7 * gs, 15 * gs, 4.3, '#4f9d72');       // light moss, falls onto the snow
+    ctx.beginPath(); // thin pale edge where the moss meets the snow
+    for (let x = -10; x <= W + 10; x += 10) { const y = surfY(L, x) + 13 * gs * (1 + 0.25 * wave((x + dist) / L.cs, 6.3)); x === -10 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
+    ctx.strokeStyle = 'rgba(255,252,240,.55)'; ctx.lineWidth = Math.max(1, 1.5 * gs); ctx.stroke();
+    drawBlades(ctx, L, dist);
+  }
+  // Small undergrowth tufts that sit on the path edge (move exactly with the ground).
+  function drawUndergrowth(ctx, L, dist, S) {
+    const k = ctx.getTransform().a || 1, chunk = 330, c0 = Math.floor((dist - 200) / chunk) - 1, c1 = Math.ceil((dist + L.W + 200) / chunk) + 1;
     for (let c = c0; c <= c1; c++) {
-      const r = rng(c * 131 + 7);
+      const r = rng(c * 6151 + 31);
       for (let i = 0; i < 2; i++) {
-        const x = c * chunk + r() * chunk - dist, d = (16 + r() * 92) * gs, rw = (60 + r() * 120) * L.cs, rh = rw * 0.11;
-        if (x + rw < 0 || x - rw > W) continue;
-        ctx.fillStyle = 'rgba(140,165,175,.2)'; ctx.beginPath(); ctx.ellipse(x + rw * 0.08, d + rh * 0.9, rw, rh, 0, 0, 6.2832); ctx.fill();
-        ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.ellipse(x, d, rw, rh, 0, 0, 6.2832); ctx.fill();
+        const keep = r() < 0.65, s = S.tuft[Math.floor(r() * 3)], x = c * chunk + r() * chunk - dist, d = (8 + r() * 26) * L.gs, flip = r() < 0.5, sc = 0.75 + r() * 0.5;
+        if (!keep) continue;
+        const w = s.width / k * sc, h = s.height / k * sc;
+        if (x + w < 0 || x - w > L.W) continue;
+        const y = surfY(L, x) + d;
+        if (flip) { ctx.save(); ctx.translate(x + w / 2, 0); ctx.scale(-1, 1); ctx.drawImage(s, 0, y - h, w, h); ctx.restore(); } else ctx.drawImage(s, x - w / 2, y - h, w, h);
       }
     }
-    ctx.restore();
   }
   function drawSky(ctx, L, dist) {
     const g = ctx.createLinearGradient(0, 0, 0, L.ysc);
-    g.addColorStop(0, '#25a9ae'); g.addColorStop(0.5, '#6fd0c8'); g.addColorStop(1, '#cdeee3');
+    g.addColorStop(0, '#1f4c75'); g.addColorStop(0.35, '#3f7dac'); g.addColorStop(0.7, '#78b2d6'); g.addColorStop(1, '#bcdeee');
     ctx.fillStyle = g; ctx.fillRect(0, 0, L.W, L.H);
-    const sx = L.W * 0.74 + 6 * Math.sin(dist / 9000), sy = L.ysc * 0.3, sr = L.ysc * 0.07;
-    const halo = ctx.createRadialGradient(sx, sy, sr * 0.4, sx, sy, sr * 5);
-    halo.addColorStop(0, 'rgba(255,250,225,.9)'); halo.addColorStop(0.3, 'rgba(255,246,208,.45)'); halo.addColorStop(1, 'rgba(255,246,208,0)');
-    ctx.fillStyle = halo; ctx.fillRect(sx - sr * 5, sy - sr * 5, sr * 10, sr * 10);
-    ctx.fillStyle = '#fffbe8'; ctx.beginPath(); ctx.arc(sx, sy, sr, 0, 6.2832); ctx.fill();
+    const sx = L.W * 0.6 + 5 * Math.sin(dist / 9000), sy = L.ysc * 0.36, sr = L.ysc * 0.047;
+    const halo = ctx.createRadialGradient(sx, sy, sr * 0.6, sx, sy, sr * 3.6);
+    halo.addColorStop(0, 'rgba(235,245,250,.32)'); halo.addColorStop(1, 'rgba(235,245,250,0)');
+    ctx.fillStyle = halo; ctx.fillRect(sx - sr * 4, sy - sr * 4, sr * 8, sr * 8);
+    ctx.fillStyle = '#e6eff2'; ctx.beginPath(); ctx.arc(sx, sy, sr, 0, 6.2832); ctx.fill();
+    // thin streaky clouds, almost still
+    const r = rng(41), cw = L.W + 400;
+    ctx.fillStyle = 'rgba(228,242,250,.55)';
+    for (let i = 0; i < 7; i++) {
+      const y = L.ysc * (0.3 + r() * 0.3), w = L.W * (0.18 + r() * 0.3), x = mod(r() * cw - dist * 0.012, cw) - 200, hgt = Math.max(2, L.ysc * 0.006);
+      ctx.beginPath(); ctx.ellipse(x + w / 2, y, w / 2, hgt, 0, 0, 6.2832); ctx.fill();
+    }
   }
   // Everything behind the traveller. o.dusk = a cooler evening tint (used by the Camp so the fire reads).
   function drawWorld(ctx, L, dist, o) {
     o = o || {};
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    const S = sprites(L, ctx.getTransform().a || 1), hh = L.ysc;
     drawSky(ctx, L, dist);
+    drawMountains(ctx, L, dist, 0.012, 0.36, 1.3, 5, '#aed6ea', '#7fb4d8');
+    mistBand(ctx, L, hh * 0.9, hh * 0.18, 0.5);
+    drawMountains(ctx, L, dist, 0.025, 0.24, 0.9, 12, '#95c5e0', '#5f9bc7');
     drawPines(ctx, L, dist, PINES[0]);
     drawPines(ctx, L, dist, PINES[1]);
+    drawMist(ctx, L, dist, S, hh * 0.86, 4, 0.55);
     if (!o.noTrees) drawTrunks(ctx, L, dist, TRUNKS[0]);
     drawPines(ctx, L, dist, PINES[2]);
+    drawMist(ctx, L, dist, S, hh * 0.95, 3, 0.4);
     if (!o.noTrees) drawTrunks(ctx, L, dist, TRUNKS[1]);
+    if (!o.noTrees) drawBranches(ctx, L, dist, S);
     drawGround(ctx, L, dist);
-    drawProps(ctx, L, dist, PROPS.back);
+    drawUndergrowth(ctx, L, dist, S);
     if (o.dusk) { ctx.fillStyle = 'rgba(16,36,72,.36)'; ctx.fillRect(0, 0, L.W, L.H); }
   }
-  function drawFrontProps(ctx, L, dist) { drawProps(ctx, L, dist, PROPS.near); drawProps(ctx, L, dist, PROPS.close); }
+  // In front of the traveller: big teal ferns and leaves at the bottom edge, plus a little low mist. They stay below the feet.
+  function drawFrontProps(ctx, L, dist) {
+    const k = ctx.getTransform().a || 1, S = sprites(L, k), chunk = L.W * 0.5, off = dist * 1.35;
+    const c0 = Math.floor((off - L.W * 0.5) / chunk) - 1, c1 = Math.ceil((off + L.W * 1.2) / chunk) + 1;
+    for (let c = c0; c <= c1; c++) {
+      const r = rng(c * 8123 + 59);
+      if (r() > 0.88) continue;
+      const s = S.plant[Math.floor(r() * 3)], flip = r() < 0.5, sc = 0.85 + r() * 0.22, x = c * chunk + r() * chunk - off, w = s.width / k * sc, h = s.height / k * sc;
+      if (x + w < 0 || x - w > L.W) continue;
+      const y = L.H + L.H * 0.012;
+      if (flip) { ctx.save(); ctx.translate(x + w / 2, 0); ctx.scale(-1, 1); ctx.drawImage(s, 0, y - h, w, h); ctx.restore(); } else ctx.drawImage(s, x - w / 2, y - h, w, h);
+    }
+  }
   function drawShadow(ctx, L, x, y) {
     const shade = ctx.createRadialGradient(x, y, 1, x, y, L.ch * 0.26);
     shade.addColorStop(0, 'rgba(6,12,28,.38)'); shade.addColorStop(1, 'rgba(6,12,28,0)');
