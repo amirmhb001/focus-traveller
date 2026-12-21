@@ -27,7 +27,7 @@ Screens: **Dashboard → Journey Map → Focus Scene → Camp**, plus **Focus Hi
 3. **Settings → Pages**: "Deploy from a branch", `main`, `/ (root)`.
 4. After a minute or two open `https://USERNAME.github.io/REPOSITORY/`.
 
-After every later upload, change `VERSION` in `sw.js` (it is `v10` now; next `v11`), then run `python3 extras/tools/lock_version.py` so installed copies refresh.
+After every later upload, change `VERSION` in `sw.js` (it is `v11` now; next `v12`), then run `python3 extras/tools/lock_version.py` so installed copies refresh.
 
 ## Architecture (`app.js`)
 
@@ -111,3 +111,8 @@ Dates are always Jalali and always in Asia/Tehran time, whatever the device's ow
 ## Travellers (boy / girl)
 
 The Focus scene reads `FTSettings.get('traveller')` (`'boy'` default, or `'girl'`; no screen sets it yet, so the Focus screen carries no selector). Both characters use the same art contract and the same walk system: a 320x560 `idle` frame and 8 walk frames, same baseline and body anchor as the boy. The girl's files are **not delivered yet**: add `assets/girl-idle.webp` and `assets/girl-walk-1.webp` ... `girl-walk-8.webp`, add those names to `ART` in `sw.js` (the install is all-or-nothing, so only after the files exist), bump `VERSION`, and run `extras/tools/lock_version.py`. Until all nine files load, the boy is shown.
+
+
+## V11: Girl V6 walk + new brand icon
+- `assets/girl-walk.webp`: the approved Girl V6 atlas (40 unmodified 320x560 frames, 8x5, 30 fps). `scene.js` `CHARACTERS.girl` now has a `sheet` entry (cycleSrc 230.6, ax 150, base 539, from the V6 check.json), same mechanism as the boy. Boy entry untouched. Boy/Girl choice already lives in Settings (`focusTravellerSettings.traveller`).
+- Icons rebuilt by `extras/tools/build_icons.py` (mountain + winding path, no figure, no text): `icon-192`, `icon-512`, `icon-maskable-512`, `apple-touch-icon` (180), `favicon-32`, `favicon-48`, `favicon.ico`. `index.html` links and `sw.js` cache list updated; `manifest.webmanifest` paths unchanged.

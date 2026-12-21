@@ -18,7 +18,8 @@
     // boy walk = the approved V3 animation: one atlas of 40 unmodified 320x560 frames (8 columns, 30 fps).
     // cycleSrc = cell px travelled per cycle (matches the planted foot), ax/base = ground contact point inside a cell.
     boy: { idle: 'idle', sheet: { name: 'boy-walk', cols: 8, frames: 40, seconds: 40 / 30, cycleSrc: 230, ax: 147, base: 539 } },
-    girl: { idle: 'girl-idle', walk: same8('girl-idle') }
+    // girl walk = the approved V6 animation: same atlas contract as the boy (40 unmodified 320x560 frames, 8 columns, 30 fps), measured from check.json.
+    girl: { idle: 'girl-idle', sheet: { name: 'girl-walk', cols: 8, frames: 40, seconds: 40 / 30, cycleSrc: 230.6, ax: 150, base: 539 } }
   };
   const charNames = c => Array.from(new Set([c.idle, ...(c.sheet ? [c.sheet.name] : c.walk)]));
   const ALL_CHAR_ART = Array.from(new Set(Object.keys(CHARACTERS).reduce((a, k) => a.concat(charNames(CHARACTERS[k])), [])));
