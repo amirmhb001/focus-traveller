@@ -27,7 +27,7 @@ Screens: **Dashboard → Journey Map → Focus Scene → Camp**, plus **Focus Hi
 3. **Settings → Pages**: "Deploy from a branch", `main`, `/ (root)`.
 4. After a minute or two open `https://USERNAME.github.io/REPOSITORY/`.
 
-After every later upload, change `VERSION` in `sw.js` (it is `v7` now; next `v8`), then run `python3 extras/tools/lock_version.py` so installed copies refresh.
+After every later upload, change `VERSION` in `sw.js` (it is `v10` now; next `v11`), then run `python3 extras/tools/lock_version.py` so installed copies refresh.
 
 ## Architecture (`app.js`)
 
@@ -58,6 +58,7 @@ Two approved character designs are used exactly as delivered (no redrawing, same
 - `assets/characters/originals/boy-original.png`, `girl-original.png`: the untouched uploads (backups).
 - `assets/characters/boy.png`, `girl.png`: full-size transparent PNGs. The background (black with a coloured glow) was removed with the `isnet-anime` segmentation model, holes inside the figure were filled, the edge was eroded by 1 px with a soft 1 px feather to drop glow pixels, and a small piece of dark glow trapped between the girl's hair and her backpack roll was removed. No colour keying, so light clothing stays intact. `assets/characters/preview-checkerboard.png` shows both on a checkerboard.
 - `assets/idle.webp` (boy) and `assets/girl-idle.webp` (girl): the sprites the app draws, each the character scaled to 530 px height inside the 320x560 cell (feet on y=540, body centred on x=160), the same contract as before, so scale and grounding in the Focus scene, Camp and Journey are unchanged. `assets/avatar.webp` / `assets/girl-avatar.webp` are head-and-shoulders crops for the Home greeting.
+- `assets/boy-walk.webp`: the approved boy walking animation (V3), 40 frames in an 8x5 atlas of 320x560 cells, 30 fps. Used by the Focus scene while the timer runs; `idle.webp` is still used when paused and on the other screens. The girl still uses the 8-slot walk until she gets her own `sheet` entry in `CHARACTERS` (`scene.js`).
 - `assets/old-boy-frames/`: the previous boy art (8 walk frames, idle, avatar), kept as a backup and no longer used.
 
 Selection: **Settings → Traveller (Boy / Girl)**, saved as `traveller` in `focusTravellerSettings`, so it survives refresh and reopening. It drives the Focus scene, Camp, Journey map, new-journey picture and Home avatar. Each design is one pose, so all 8 walk slots in `scene.js` point at the same image: the existing walk system (world speed, lean, body rise) runs unchanged, but the legs do not change pose. Real walk frames can later be added per character in the `CHARACTERS` table in `scene.js`.

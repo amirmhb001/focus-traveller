@@ -15,10 +15,12 @@
   // pose, so the existing walk system (cross-fade, lean, rise, world speed) runs unchanged; real walk frames can replace the slots later.
   const same8 = n => [1, 2, 3, 4, 5, 6, 7, 8].map(() => n);
   const CHARACTERS = {
-    boy: { idle: 'idle', walk: same8('idle') },
+    // boy walk = the approved V3 animation: one atlas of 40 unmodified 320x560 frames (8 columns, 30 fps).
+    // cycleSrc = cell px travelled per cycle (matches the planted foot), ax/base = ground contact point inside a cell.
+    boy: { idle: 'idle', sheet: { name: 'boy-walk', cols: 8, frames: 40, seconds: 40 / 30, cycleSrc: 230, ax: 147, base: 539 } },
     girl: { idle: 'girl-idle', walk: same8('girl-idle') }
   };
-  const charNames = c => Array.from(new Set([c.idle, ...c.walk]));
+  const charNames = c => Array.from(new Set([c.idle, ...(c.sheet ? [c.sheet.name] : c.walk)]));
   const ALL_CHAR_ART = Array.from(new Set(Object.keys(CHARACTERS).reduce((a, k) => a.concat(charNames(CHARACTERS[k])), [])));
   const charKey = () => (global.FTSettings && CHARACTERS[global.FTSettings.get('traveller')] ? global.FTSettings.get('traveller') : 'boy');
   const wantedChar = () => CHARACTERS[charKey()];
@@ -38,7 +40,7 @@
   }
   // Every character file is loaded on its own: one failed file never rejects the others (and never rejects the caller).
   const settle = names => Promise.all(names.map(n => loadOne(n).then(() => true, () => false)));
-  const ready = c => charNames(c).every(n => FTArt.get(n));
+  const ready = c => (c.sheet ? [c.idle] : charNames(c)).every(n => FTArt.get(n)); // a missing atlas never swaps in the other traveller
   const changeFns = [];
   const FTArt = {
     names: SCENE_ART,
@@ -238,21 +240,35 @@
     if (o.dusk) { ctx.fillStyle = 'rgba(16,36,72,.36)'; ctx.fillRect(0, 0, L.W, L.H); }
   }
   function drawFrontProps(ctx, L, dist) { drawProps(ctx, L, dist, PROPS.near); drawProps(ctx, L, dist, PROPS.close); }
-  function drawTraveller(ctx, L, frameName, x, y) {
-    const im = img(frameName); if (!im) return;
-    const s = L.cs, shade = ctx.createRadialGradient(x, y, 1, x, y, L.ch * 0.26);
+  function drawShadow(ctx, L, x, y) {
+    const shade = ctx.createRadialGradient(x, y, 1, x, y, L.ch * 0.26);
     shade.addColorStop(0, 'rgba(6,12,28,.38)'); shade.addColorStop(1, 'rgba(6,12,28,0)');
     ctx.save(); ctx.translate(x, y); ctx.scale(1, 0.16); ctx.translate(-x, -y);
     ctx.fillStyle = shade; ctx.fillRect(x - L.ch * 0.3, y - L.ch * 0.3, L.ch * 0.6, L.ch * 0.6); ctx.restore();
+  }
+  function drawTraveller(ctx, L, frameName, x, y) {
+    const im = img(frameName); if (!im) return;
+    const s = L.cs;
+    drawShadow(ctx, L, x, y);
     ctx.drawImage(im, x - CELL.anchor * s, y - CELL.base * s, CELL.w * s, CELL.h * s);
   }
-  // Smooth walk. The 8 delivered frames are cross-faded (never swapped), and a soft, continuous sway is added on top:
+  // Walk period (s) and distance per cycle (source px) of the traveller on screen: the world scrolls at the feet's speed.
+  const gait = () => { const g = activeChar().sheet; return g || { seconds: T_CYCLE, cycleSrc: CYCLE_SRC }; };
+  // Frame animation: the frames are shown exactly as delivered (no cross-fade, lean or bob; the motion is in the artwork).
+  function drawSheet(ctx, L, g, im, ph, x, y) {
+    const i = Math.floor(mod(ph, 1) * g.frames + 1e-6) % g.frames, s = L.cs;
+    drawShadow(ctx, L, x, y);
+    ctx.drawImage(im, (i % g.cols) * CELL.w, Math.floor(i / g.cols) * CELL.h, CELL.w, CELL.h, x - g.ax * s, y - g.base * s, CELL.w * s, CELL.h * s);
+  }
+  // Smooth walk for travellers without a frame animation (the girl). The 8 slot frames are cross-faded (never swapped), and a soft, continuous sway is added on top:
   // the upper body and the backpack lean and lag a little behind the legs, and the body rises and settles twice per cycle.
   // Everything is a function of the cycle phase, so pausing and resuming continues exactly where it stopped.
   let cell = null;
   const smooth = v => v * v * (3 - 2 * v);
   function drawWalker(ctx, L, ph, x, y) {
-    const c = activeChar(), p = mod(ph, 1) * 8, i = Math.floor(p) % 8, f = p - Math.floor(p);
+    const c = activeChar();
+    if (c.sheet) { const sheet = img(c.sheet.name); if (sheet) drawSheet(ctx, L, c.sheet, sheet, ph, x, y); else drawTraveller(ctx, L, c.idle, x, y); return; }
+    const p = mod(ph, 1) * 8, i = Math.floor(p) % 8, f = p - Math.floor(p);
     const a = img(c.walk[i]), b = img(c.walk[(i + 1) % 8]);
     if (!a || !b) { drawTraveller(ctx, L, c.walk[i], x, y); return; }
     if (!cell) { cell = doc.createElement('canvas'); cell.width = CELL.w; cell.height = CELL.h; }
@@ -264,10 +280,7 @@
       k.globalAlpha = 1 - f; k.drawImage(a, 0, 0); k.globalAlpha = f; k.drawImage(b, 0, 0); k.globalAlpha = 1;
     }
     const s = L.cs, two = ph * 6.2832;
-    const shade = ctx.createRadialGradient(x, y, 1, x, y, L.ch * 0.26);
-    shade.addColorStop(0, 'rgba(6,12,28,.38)'); shade.addColorStop(1, 'rgba(6,12,28,0)');
-    ctx.save(); ctx.translate(x, y); ctx.scale(1, 0.16); ctx.translate(-x, -y);
-    ctx.fillStyle = shade; ctx.fillRect(x - L.ch * 0.3, y - L.ch * 0.3, L.ch * 0.6, L.ch * 0.6); ctx.restore();
+    drawShadow(ctx, L, x, y);
     const lean = Math.sin(two) * 6.5, lag = Math.sin(two - 0.9) * 3.2;   // source px at the top of the figure / of the backpack
     const rise = 1 + 0.007 * Math.sin(two * 2 + 0.6);                     // body rises and settles with each step; feet stay planted
     ctx.save(); ctx.translate(x, y); ctx.scale(1, rise);
@@ -327,11 +340,11 @@
   }
   function draw() {
     if (!ctx || !L) return;
-    const now = Date.now(), t = runSeconds(now), dist = t * L.speed;
+    const now = Date.now(), t = runSeconds(now), g = gait(), dist = t * (g.cycleSrc * L.cs / g.seconds);
     const running = !!sess && sess.status === 'running' && !still;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     drawWorld(ctx, L, dist);
-    if (running) drawWalker(ctx, L, t / T_CYCLE, L.xc, L.yc); else drawTraveller(ctx, L, activeChar().idle, L.xc, L.yc);
+    if (running) drawWalker(ctx, L, t / g.seconds, L.xc, L.yc); else drawTraveller(ctx, L, activeChar().idle, L.xc, L.yc);
     drawFrontProps(ctx, L, dist);
     drawSnow(ctx, L, t, dist);
     hud(t);
