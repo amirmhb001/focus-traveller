@@ -1,5 +1,5 @@
 /* Focus Traveller - Focus Scene.
-   Illustrated forest parallax drawn on one canvas (blue night-teal sky, moon, layered mountains and misty pines, slim navy trunks, hanging branches, moss, ferns, cream snowy slope), the traveller walking with 8 separate frames, and a timer that
+   Illustrated forest parallax drawn on one canvas (blue night-teal sky, moon, layered mountains and misty pines, thick navy trunks, hanging branches, moss, ferns, cream snowy slope), the traveller walking with 8 separate frames, and a timer that
    reads the real session timestamps from app.js (never counts ticks). Public: window.FTArt, window.FTScene. */
 (function (global) {
   'use strict';
@@ -118,7 +118,7 @@
   const surfY = (L, x) => L.ysc - L.S * (x - L.xc);
 
   // ---------- V12 forest: drawn in code (deterministic), heavy parts cached as small sprites ----------
-  // Palette follows the approved Preview 3: blue night-teal sky, pale moon, layered blue mountains and pines, slim dark trunks,
+  // Palette follows the approved Preview 3: blue night-teal sky, pale moon, layered blue mountains and pines, thick dark trunks,
   // hanging branches, dark canopy, moss + grass along the path, cream snow with sand tones, big teal ferns in the foreground.
   const mk = (w, h) => { const c = doc.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
   const lerp = (a, b, t) => a + (b - a) * t;
@@ -131,10 +131,11 @@
     { seed: 8, f: 0.07, c: 0.085, p: 0.9, hMin: 0.2, hMax: 0.33, lift: 0.09, color: '#5c9bc6', mist: 0.55 },
     { seed: 13, f: 0.15, c: 0.11, p: 0.88, hMin: 0.27, hMax: 0.45, lift: 0, color: '#285e90', mist: 0.4 }
   ];
-  // Slim vertical trunks (the simple design of the first preview): straight, lightly textured, no knots.
+  const TRUNK_WIDTH = 1.5; // thickness only: trunk positions and spacing are unchanged
+  // Mature, thick vertical trunks: straight, lightly textured, no knots.
   const TRUNKS = [
-    { seed: 21, f: 0.34, c: 0.5, p: 0.8, wMin: 0.03, wMax: 0.044, color: '#1d4c70', grain: 0.16 },
-    { seed: 34, f: 0.7, c: 1.1, p: 0.75, wMin: 0.055, wMax: 0.075, color: '#0b2a44', grain: 0.22 }
+    { seed: 21, f: 0.34, c: 0.5, p: 0.8, wMin: 0.052, wMax: 0.076, color: '#1d4c70', grain: 0.16 },
+    { seed: 34, f: 0.7, c: 1.1, p: 0.75, wMin: 0.095, wMax: 0.129, color: '#0b2a44', grain: 0.22 }
   ];
   function drawMountains(ctx, L, dist, f, amp, cw, seed, color, top) {
     const hh = L.ysc, off = dist * f, base = hh * 0.98, step = 14;
@@ -177,7 +178,7 @@
     for (let c = c0; c <= c1; c++) {
       const r = rng(c * 7919 + b.seed * 104729);
       if (r() > b.p) continue;
-      const w = (b.wMin + r() * (b.wMax - b.wMin)) * hh, x = c * chunk + r() * (chunk - w) - off + w / 2, fl = hh * 0.07;
+      const w0 = (b.wMin + r() * (b.wMax - b.wMin)) * hh, x = c * chunk + r() * (chunk - w0) - off + w0 / 2, w = w0 * TRUNK_WIDTH, fl = hh * 0.07;
       if (x + w < 0 || x - w > L.W) continue;
       const j = w * 0.03, j2 = (r() - 0.5) * j * 2, j3 = (r() - 0.5) * j * 2;
       ctx.beginPath(); // slight flare at the root, then straight up past the top edge (tiny hand-painted wobble on the edges)
@@ -193,8 +194,8 @@
     ctx.restore();
   }
 
-  // ----- Cached sprites (built once per canvas size): hanging branches, canopy, mist puff, ferns and tufts -----
-  const SPR = { key: '', branch: [], plant: [], tuft: [], canopy: null, puff: null };
+  // ----- Cached sprites (built once per canvas size): hanging branches, canopy, mist puff, ferns -----
+  const SPR = { key: '', branch: [], plant: [], canopy: null, puff: null };
   const LEAF = ['#123f57', '#18566d', '#1e6479', '#287386', '#0f364d'];
   function buildBranch(w, h, k, seed) {
     const cv = mk(w * k, h * k), c = cv.getContext('2d'), r = rng(seed); c.scale(k, k);
@@ -236,7 +237,6 @@
     return cv;
   }
   const PLANT_TEAL = ['#0c4a5c', '#126a74', '#0a3a50', '#1b8587', '#0f5766'];
-  const PLANT_GREEN = ['#2c7455', '#3d9166', '#5aae78', '#22604b', '#4a9b6c'];
   // kind 0 = spiky fern, 1 = broad leaves, 2 = mixed. accent = add a couple of amber leaves (as in the preview).
   function buildPlant(w, h, k, seed, kind, cols, accent) {
     const cv = mk(w * k, h * k), c = cv.getContext('2d'), r = rng(seed); c.scale(k, k);
@@ -264,8 +264,6 @@
     SPR.canopy = buildCanopy(Math.round(W * 1.25), Math.round(H * 0.2), k);
     SPR.plant = [buildPlant(Math.round(H * 0.27), Math.round(H * 0.14), k, 5, 0, PLANT_TEAL, true), buildPlant(Math.round(H * 0.26), Math.round(H * 0.135), k, 9, 2, PLANT_TEAL, true),
       buildPlant(Math.round(H * 0.24), Math.round(H * 0.13), k, 14, 1, PLANT_TEAL, true)];
-    SPR.tuft = [buildPlant(Math.round(H * 0.075), Math.round(H * 0.055), k, 21, 0, PLANT_GREEN, false), buildPlant(Math.round(H * 0.07), Math.round(H * 0.05), k, 26, 2, PLANT_TEAL, false),
-      buildPlant(Math.round(H * 0.06), Math.round(H * 0.045), k, 31, 0, PLANT_GREEN, false)];
     const pc = mk(256 * k, 128 * k), p = pc.getContext('2d'); p.scale(k, k);
     const g = p.createRadialGradient(128, 64, 4, 128, 64, 128); g.addColorStop(0, 'rgba(226,243,250,.85)'); g.addColorStop(1, 'rgba(226,243,250,0)');
     p.save(); p.scale(1, 0.5); p.fillStyle = g; p.fillRect(0, 0, 256, 256); p.restore(); SPR.puff = pc;
@@ -292,29 +290,15 @@
     for (let i = 0; i < n; i++) { const x = mod(i * L.W * 0.53 + dist * 0.05 * (1 + i * 0.25), L.W + pw) - pw; ctx.drawImage(S.puff, x, y - ph * 0.5 + (i % 2) * ph * 0.25, pw, ph); }
     ctx.globalAlpha = 1;
   }
-  // ----- Path edge: dark green hedge, two moss layers, dry grass blades. Every layer is attached to the ORIGINAL surface line (surfY). -----
-  function mossStrip(ctx, L, dist, up, down, ph, color) {
-    const step = 10, x0 = -step, x1 = L.W + step;
-    ctx.beginPath();
-    for (let x = x0; x <= x1; x += step) { const y = surfY(L, x) - up * (1 + 0.3 * wave((x + dist) / L.cs, ph)); x === x0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
-    for (let x = x1; x >= x0; x -= step) ctx.lineTo(x, surfY(L, x) + down * (1 + 0.25 * wave((x + dist) / L.cs, ph + 2)));
-    ctx.closePath(); ctx.fillStyle = color; ctx.fill();
-  }
-  function drawBlades(ctx, L, dist) {
-    const cols = ['#c7c985', '#a9bc6a', '#6fae78'], cw = 64;
-    for (let ci = 0; ci < 3; ci++) {
-      ctx.beginPath();
-      for (let c = Math.floor((dist - cw) / cw); c <= Math.ceil((dist + L.W + cw) / cw); c++) {
-        const r = rng(c * 977 + 3);
-        for (let i = 0; i < 9; i++) {
-          const xw = c * cw + r() * cw, h = (7 + r() * 17) * L.gs, lean = (r() - 0.5) * 9 * L.gs;
-          if (i % 3 !== ci) continue;
-          const xs = xw - dist, yb = surfY(L, xs) - 11 * L.gs * (1 + 0.3 * wave(xw / L.cs, 3)) + 2 * L.gs;
-          ctx.moveTo(xs - 1.5 * L.gs, yb); ctx.lineTo(xs + lean, yb - h); ctx.lineTo(xs + 1.5 * L.gs, yb);
-        }
-      }
-      ctx.fillStyle = cols[ci]; ctx.fill();
-    }
+  // ----- Path edge: one straight grass band of constant thickness, parallel to the surface line (surfY). -----
+  // No wave and no tufts: both edges are straight lines on the existing slope.
+  function grassStrip(ctx, L, gs) {
+    ctx.save();
+    ctx.transform(1, -L.S, 0, 1, 0, L.ysc + L.S * L.xc); // local y = 0 is the surface line
+    const g = ctx.createLinearGradient(0, -18 * gs, 0, 10 * gs);
+    g.addColorStop(0, '#2c7650'); g.addColorStop(1, '#5fb364');
+    ctx.fillStyle = g; ctx.fillRect(-10, -18 * gs, L.W + 20, 28 * gs);
+    ctx.restore();
   }
   // Cream snow slope. Its top edge is exactly the old surface line (surfY), so the traveller and props keep their coordinates.
   function drawGround(ctx, L, dist) {
@@ -343,28 +327,7 @@
     for (let c = c0; c <= c1; c++) { const r = rng(c * 53 + 11); if (r() < 0.45) continue; const x = c * chunk + r() * chunk - dist, d = (150 + r() * 90) * gs, rw = (120 + r() * 150) * L.cs; ctx.moveTo(x + rw, d); ctx.ellipse(x, d, rw, rw * 0.13, 0, 0, 6.2832); }
     ctx.fillStyle = 'rgba(214,150,82,.2)'; ctx.fill();
     ctx.restore();
-    mossStrip(ctx, L, dist, 30 * gs, 3 * gs, 0.4, '#2a6a69');       // dark teal-green hedge behind the path edge
-    mossStrip(ctx, L, dist, 16 * gs, 9 * gs, 2.1, '#2f7a62');       // moss
-    mossStrip(ctx, L, dist, 7 * gs, 15 * gs, 4.3, '#4f9d72');       // light moss, falls onto the snow
-    ctx.beginPath(); // thin pale edge where the moss meets the snow
-    for (let x = -10; x <= W + 10; x += 10) { const y = surfY(L, x) + 13 * gs * (1 + 0.25 * wave((x + dist) / L.cs, 6.3)); x === -10 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); }
-    ctx.strokeStyle = 'rgba(255,252,240,.55)'; ctx.lineWidth = Math.max(1, 1.5 * gs); ctx.stroke();
-    drawBlades(ctx, L, dist);
-  }
-  // Small undergrowth tufts that sit on the path edge (move exactly with the ground).
-  function drawUndergrowth(ctx, L, dist, S) {
-    const k = ctx.getTransform().a || 1, chunk = 330, c0 = Math.floor((dist - 200) / chunk) - 1, c1 = Math.ceil((dist + L.W + 200) / chunk) + 1;
-    for (let c = c0; c <= c1; c++) {
-      const r = rng(c * 6151 + 31);
-      for (let i = 0; i < 2; i++) {
-        const keep = r() < 0.65, s = S.tuft[Math.floor(r() * 3)], x = c * chunk + r() * chunk - dist, d = (8 + r() * 26) * L.gs, flip = r() < 0.5, sc = 0.75 + r() * 0.5;
-        if (!keep) continue;
-        const w = s.width / k * sc, h = s.height / k * sc;
-        if (x + w < 0 || x - w > L.W) continue;
-        const y = surfY(L, x) + d;
-        if (flip) { ctx.save(); ctx.translate(x + w / 2, 0); ctx.scale(-1, 1); ctx.drawImage(s, 0, y - h, w, h); ctx.restore(); } else ctx.drawImage(s, x - w / 2, y - h, w, h);
-      }
-    }
+    grassStrip(ctx, L, gs);
   }
   function drawSky(ctx, L, dist) {
     const g = ctx.createLinearGradient(0, 0, 0, L.ysc);
@@ -401,19 +364,18 @@
     if (!o.noTrees) drawTrunks(ctx, L, dist, TRUNKS[1]);
     if (!o.noTrees) drawBranches(ctx, L, dist, S);
     drawGround(ctx, L, dist);
-    drawUndergrowth(ctx, L, dist, S);
     if (o.dusk) { ctx.fillStyle = 'rgba(16,36,72,.36)'; ctx.fillRect(0, 0, L.W, L.H); }
   }
   // In front of the traveller: big teal ferns and leaves at the bottom edge, plus a little low mist. They stay below the feet.
   function drawFrontProps(ctx, L, dist) {
-    const k = ctx.getTransform().a || 1, S = sprites(L, k), chunk = L.W * 0.5, off = dist * 1.35;
+    const k = ctx.getTransform().a || 1, S = sprites(L, k), chunk = L.W * 0.5, off = dist; // same world scroll as the ground
     const c0 = Math.floor((off - L.W * 0.5) / chunk) - 1, c1 = Math.ceil((off + L.W * 1.2) / chunk) + 1;
     for (let c = c0; c <= c1; c++) {
       const r = rng(c * 8123 + 59);
       if (r() > 0.88) continue;
       const s = S.plant[Math.floor(r() * 3)], flip = r() < 0.5, sc = 0.85 + r() * 0.22, x = c * chunk + r() * chunk - off, w = s.width / k * sc, h = s.height / k * sc;
       if (x + w < 0 || x - w > L.W) continue;
-      const y = L.H + L.H * 0.012;
+      const y = surfY(L, x) + L.H * 1.012 - L.ysc; // rooted: a fixed depth below the sloped surface line
       if (flip) { ctx.save(); ctx.translate(x + w / 2, 0); ctx.scale(-1, 1); ctx.drawImage(s, 0, y - h, w, h); ctx.restore(); } else ctx.drawImage(s, x - w / 2, y - h, w, h);
     }
   }

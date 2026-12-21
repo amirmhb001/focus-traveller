@@ -15,7 +15,7 @@ Screens: **Dashboard → Journey Map → Focus Scene → Camp**, plus **Focus Hi
 | `pages.js` | Settings page (Language, Music, System) and Focus History page (days, weeks, months) |
 | `ui.js` | Router, language buttons, Dashboard, journey details (history in Jalali dates, Tehran time; delete lives here), dialogs, backup/restore, service-worker registration |
 | `journey.js` | Journey Map (SVG mountain, winding trail, traveller placed by real progress) |
-| `scene.js` | Focus Scene: canvas-drawn V12 forest parallax (blue night-teal sky, moon, layered mountains and misty pines, slim navy trunks, hanging branches, canopy, moss, ferns, cream snowy slope), calm 1.4 s walk cycle (8 frames cross-faded, plus soft body/backpack sway), snow, minimal HUD (timer, music, Pause/Resume, hold-to-finish) |
+| `scene.js` | Focus Scene: canvas-drawn forest parallax (blue night-teal sky, moon, layered mountains and misty pines, thick navy trunks, hanging branches, canopy, a soft-edged grass strip, ground-anchored ferns, cream snowy slope), calm 1.4 s walk cycle (8 frames cross-faded, plus soft body/backpack sway), snow, minimal HUD (timer, music, Pause/Resume, hold-to-finish) |
 | `camp.js` | Camp: tent, campfire, session summary, typewriter text |
 | `sw.js`, `manifest.webmanifest` | Offline + install to Home Screen. One cache per `VERSION`, all-or-nothing install, old caches deleted on activation |
 | `assets/` | Web-ready artwork (flat folder, WebP + icons) built from the delivered ZIP, plus `tracks.json` (the music list, empty until a licensed file is added) |
@@ -27,7 +27,7 @@ Screens: **Dashboard → Journey Map → Focus Scene → Camp**, plus **Focus Hi
 3. **Settings → Pages**: "Deploy from a branch", `main`, `/ (root)`.
 4. After a minute or two open `https://USERNAME.github.io/REPOSITORY/`.
 
-After every later upload, change `VERSION` in `sw.js` (it is `v12` now; next `v13`), then run `python3 extras/tools/lock_version.py` so installed copies refresh.
+After every later upload, change `VERSION` in `sw.js` (it is `v14` now; next `v15`), then run `python3 extras/tools/lock_version.py` so installed copies refresh.
 
 ## Architecture (`app.js`)
 
@@ -122,3 +122,12 @@ The Focus scene reads `FTSettings.get('traveller')` (`'boy'` default, or `'girl'
 - Unchanged: `surfY`/`GROUND` slope geometry, `layout`, `CHARACTERS`, `drawShadow`, `drawTraveller`, `drawSheet`, `drawWalker` and everything after them, the HUD, all other files and assets. The old bush/tuft/rock WebP props are still loaded and cached but no longer drawn.
 - The Camp uses the same `drawWorld`, so it shows the new environment with its evening tint.
 - `sw.js` VERSION `v12`; `extras/version-lock.json` re-locked.
+
+## V13: thicker trunks and even grass strip
+- Tree trunks about 1.7x wider than V12; same style, texture and colours.
+- The wavy moss layers and dry blades along the path were replaced by one even grass strip.
+
+## V14: V13 plus two small corrections
+- Foreground plants scroll at the ground's speed (was 1.35x) and follow the 6-degree slope, so they stay rooted.
+- Grass strip edges are softer, with a very shallow curve that scrolls with the ground; thickness is unchanged.
+- `sw.js` VERSION `v14`; `extras/version-lock.json` re-locked.
