@@ -431,6 +431,8 @@
       const before = Math.max(0, Math.min(100, (progress.completedSeconds - rec.durationSeconds) / target * 100));
       campInfo = { record: rec, project, progress, before }; stash(campInfo);
       go('camp');
+      // Only the session that crosses the target celebrates.
+      if (progress.isComplete && progress.completedSeconds - rec.durationSeconds < progress.targetSeconds) global.FTSummit.show(project.name);
     };
     global.FTCamp.onContinue = () => {
       const id = campInfo && campInfo.project.id; journeyFrom = campInfo ? campInfo.before : null;

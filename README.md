@@ -135,3 +135,9 @@ The Focus scene reads `FTSettings.get('traveller')` (`'boy'` default, or `'girl'
 
 ## V16 - Pause scene
 Pause dissolves (0.7 s) into the approved seated traveller with the backpack set down behind; only the timer digits blink; Resume dissolves back and the timer continues from the paused second. See `INTEGRATION_REPORT.md`. Rebuild the art with `python3 extras/tools/build_v16_rest.py`.
+
+## V20.7.1
+Version lock brought in line with `sw.js`; tapping a quote restarts its 9 s countdown; summit screen respects iPhone safe areas.
+
+## V20.7
+Rotating paraphrased quotes on Home (`quotes.js`); summit celebration (`summit.js`, `summit.css`), shown when a session crosses the target.

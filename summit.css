@@ -1,0 +1,15 @@
+.home-quote{min-height:6em;cursor:pointer;transition:opacity .45s,transform .45s}
+.home-quote.out{opacity:0;transform:translateY(6px)}
+.home-quote small{display:block;margin-top:5px;font-size:12px;font-weight:600;color:var(--teal-deep)}
+.summit-win{position:fixed;inset:0;z-index:9999;overflow:auto;display:flex;padding:calc(24px + env(safe-area-inset-top,0px)) 18px calc(24px + env(safe-area-inset-bottom,0px));background:linear-gradient(#2a5a8f,#1f9088 55%,#f2b233);animation:sw-in .8s both}
+.sw-rays{position:fixed;inset:-50%;background:repeating-conic-gradient(#fff3 0 7deg,transparent 7deg 20deg);animation:sw-spin 60s linear infinite;pointer-events:none}
+.sw-card{position:relative;margin:auto;max-width:360px;width:100%;padding:18px;text-align:center;background:var(--paper);color:var(--ink);border:3px solid var(--saffron);border-radius:180px 180px 24px 24px;animation:sw-rise 1.1s .2s both cubic-bezier(.2,.8,.3,1.2)}
+.sw-art{position:relative}.sw-art img{display:block;width:100%;max-height:38vh;object-fit:cover;object-position:top;border-radius:160px 160px 14px 14px}
+.sw-card h2{margin:14px 0 4px;font-size:25px}.sw-name{font-weight:800;color:var(--teal-deep);margin:0;overflow-wrap:anywhere}
+.sw-card button{margin-top:14px;width:100%;padding:14px;border:0;border-radius:16px;background:var(--pomegranate);color:#fff;font-family:inherit;font-weight:800;font-size:17px;cursor:pointer}
+.sw-bits{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:1}
+.sw-bits i{position:absolute;top:-20px;width:9px;height:15px;border-radius:80% 0;background:#f2b233;animation:sw-fall linear infinite both}
+.sw-bits i:nth-child(3n){background:#b3263e}.sw-bits i:nth-child(3n+1){background:#2fb5aa}
+@keyframes sw-in{from{opacity:0}}@keyframes sw-rise{from{opacity:0;transform:translateY(50px)}}@keyframes sw-spin{to{transform:rotate(360deg)}}
+@keyframes sw-fall{to{transform:translate(40px,105vh) rotate(540deg)}}
+@media (prefers-reduced-motion:reduce){.summit-win,.summit-win *,.summit-win *::after,.home-quote{animation:none!important;transition:none}.sw-bits{display:none}}
