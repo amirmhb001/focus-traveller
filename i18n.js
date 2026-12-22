@@ -208,7 +208,7 @@
     return lang === 'fa' ? faDigits(s.replace(/(\d)\.(?=\d)/g, '$1٫')) : s;
   }
   const pad = v => String(v).padStart(2, '0');
-  const clock = s => n(`${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`);
+  const clock = s => n(`${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}`);
   const pctSym = () => (lang === 'fa' ? '٪' : '%');
   // Isolates "۱۲٫۳۴٪" as its own left-to-right run so the neighbouring Persian words cannot reorder it.
   const wrapPct = x => (lang === 'fa' ? '\u2066' + x + '\u2069' : x);
@@ -216,14 +216,13 @@
   const pctInt = v => wrapPct(n(Math.round(v)) + pctSym());
   function faDur(s) {
     const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
-    if (s > 0 && s < 60) return n(Math.floor(s)) + ' ثانیه';
     if (h > 0 && m > 0) return `${n(h)} ساعت و ${n(m)} دقیقه`;
     if (h > 0) return `${n(h)} ساعت`;
     return `${n(m)} دقیقه`;
   }
   const human = s => (lang === 'fa' ? faDur(s) : `${Math.floor(s / 3600)}h ${pad(Math.floor(s / 60) % 60)}m`);
   const long = s => (lang === 'fa' ? faDur(s)
-    : s < 60 ? Math.floor(s) + ' sec' : (s >= 3600 ? Math.floor(s / 3600) + ' h ' : '') + Math.floor(s / 60) % 60 + ' min');
+    : (s >= 3600 ? Math.floor(s / 3600) + ' h ' : '') + Math.floor(s / 60) % 60 + ' min');
   const count = c => (lang === 'fa' ? `${n(c)} جلسه` : `${c} session${c === 1 ? '' : 's'}`);
   function err(e) {
     const m = e && e.message != null ? String(e.message) : String(e);

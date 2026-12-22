@@ -66,7 +66,7 @@
     };
   }
   const L = (fa, en) => (I.lang() === 'fa' ? fa : en);
-  let period = 'week';
+  let period = 'today';
   const num = v => +String(v).replace(/[۰-۹]/g, c => c.charCodeAt(0) - 1776);
   function dayNumOf(y, m, d) {
     const base = S.get('calendar') === 'gregorian' ? Date.UTC(y, m - 1, d) : Date.UTC(y + 621, 2, 21) + ((m - 1) * 30.4 + d - 1) * 86400000;
@@ -100,13 +100,13 @@
     const dateText = el('span'), showDate = () => { dateText.textContent = ymd({ jy: +y.value, jm: +m.value, jd: +d.value }); };
     [y, m, d].forEach(e => e.addEventListener('change', showDate)); showDate();
     const field = (label, ...c) => el('div', { class: 'hx-field' }, el('span', { text: label }), ...c);
-    const boxes = () => [[h, L('ساعت', 'Hours')], [mi, L('دقیقه', 'Minutes')], [sec, L('ثانیه', 'Seconds')]].map(([e, name]) => {
+    const boxes = () => [[h, L('ساعت', 'Hours')], [mi, L('دقیقه', 'Minutes')]].map(([e, name]) => {
       e.type = 'text'; e.value = fa(e.value); e.setAttribute('aria-label', name); return el('label', { class: 'hx-box' }, el('span', { text: name }), e); });
     const addLayout = () => [el('h3', { text: L('افزودن دستی', 'Add manually') }), field(L('تسک', 'Task'), proj),
       field(L('تاریخ', 'Date'), el('button', { type: 'button', class: 'hx-date', onclick: () => { if (global.FTMotion) global.FTMotion.fold(pick); else pick.hidden = !pick.hidden; } }, dateText, ic('cal')), pick),
       field(L('مدت', 'Duration'), el('div', { class: 'hx-boxes' }, ...boxes())), field(L('یادداشت', 'Notes'), note)];
     dialog(!s ? addLayout() : [s ? null : row(L('سفر', 'Journey'), proj), row(L('تاریخ (سال، ماه، روز)', 'Date (year, month, day)'), y, m, d), row(L('ساعت شروع', 'Start time'), tm),
-      row(L('مدت: ساعت، دقیقه، ثانیه', 'Duration: h, m, s'), h, mi, sec), row(L('یادداشت', 'Notes'), note)].filter(Boolean), L('ذخیره', 'Save'), () => {
+      row(L('مدت: ساعت، دقیقه', 'Duration: h, m'), h, mi), row(L('یادداشت', 'Notes'), note)].filter(Boolean), L('ذخیره', 'Save'), () => {
       const n = dayNumOf(+y.value, +m.value, +d.value), v = [h, mi, sec].map(e => num(e.value || 0));
       // New record: end it around the current clock time, never before midnight of the chosen date.
       if (!s) { const c = D.parts(Date.now()), start = Math.max(0, c.h * 60 + c.mi - Math.ceil((v[0] * 3600 + v[1] * 60 + v[2]) / 60)); tm.value = `${String(Math.floor(start / 60)).padStart(2, '0')}:${String(start % 60).padStart(2, '0')}`; }
@@ -123,9 +123,9 @@
   const fa = v => I.lang() === 'fa' ? String(v).replace(/\d/g, c => '۰۱۲۳۴۵۶۷۸۹'[c]) : String(v);
   
   const ymd = p => fa(`${p.jy}/${String(p.jm).padStart(2, '0')}/${String(p.jd).padStart(2, '0')}`);
-  // Exact duration: seconds are never rounded away.
+  // Display only: hours and minutes. Stored values keep their seconds.
   function exact(v) {
-    const parts = [[Math.floor(v / 3600), 'ساعت', 'h'], [Math.floor(v / 60) % 60, 'دقیقه', 'm'], [v % 60, 'ثانیه', 's']].filter(x => x[0]);
+    const parts = [[Math.floor(v / 3600), 'ساعت', 'h'], [Math.floor(v / 60) % 60, 'دقیقه', 'm']].filter(x => x[0]);
     if (!parts.length) parts.push([0, 'دقیقه', 'm']);
     return parts.map(x => fa(x[0]) + ' ' + L(x[1], x[2])).join(L(' و ', ' '));
   }
@@ -145,7 +145,7 @@
     const lines = (list, bars) => { const max = Math.max(1, ...list.map(x => x.v)); return list.length ? list.map(x => el('div', { class: 'hx-line', dir: I.dir() },
       el('em', { style: 'background:' + color(x.id) }), el('bdi', { text: x.name }), el('b', { text: exact(x.v) }),
       // the dot above marks the task even when its bar is too short to see; the bar width stays exact
-      bars ? el('span', {}, el('i', { style: `width:${x.v / max * 100}%;background:${color(x.id)}` })) : null)) : [el('p', { text: t('h.empty') })]; };
+      bars ? el('span', {}, el('i', { style: `width:${x.v / max * 100}%;background:${color(x.id)}` })) : null)) : [el('p', { class: 'hx-empty', text: L('هنوز جلسه‌ای تمام نشده است.', 'No finished sessions yet.') })]; };
     const max = Math.max(1, ...span.map(n => (byDay.get(n) || {}).total || 0));
     const columns = () => el('div', { class: 'hx-cols ' + mode, dir: 'ltr' }, ...span.map(n => {
       const list = perTask(n), total = (byDay.get(n) || {}).total || 0, p = D.fromDayNum(n);
@@ -169,12 +169,12 @@
     const body = $('h-body'); if (!body) return;
     let data;
     try { data = collect(); } catch (e) { body.replaceChildren(el('p', { class: 'form-error', role: 'alert', text: I.err(e) })); return; }
-    const names = { today: L('امروز', 'Today'), week: L('هفته جاری', 'This week'), month: L('این ماه', 'This month'), all: L('همه', 'All') };
+    const names = { today: L('امروز', 'Today'), week: L('هفتگی', 'Weekly'), month: L('ماهانه', 'Monthly'), all: L('همه', 'All') };
     const totals = { today: data.todayTotal, week: data.weekTotal, month: data.monthTotal, all: data.days.reduce((x, d) => x + d.total, 0) };
     const cal = $('h-all'); cal.setAttribute('aria-pressed', String(period === 'all')); cal.setAttribute('aria-label', L('همه سابقه', 'All history'));
     cal.replaceChildren(ic('cal')); cal.onclick = () => { period = period === 'all' ? 'week' : 'all'; renderHistory(); };
     const tabs = el('div', { class: 'hx-tabs', dir: I.dir() }, ...[['today', 'clock'], ['week', 'cal'], ['month', 'bars']].map(x => el('button', { type: 'button', 'aria-pressed': String(period === x[0]), onclick: () => { period = x[0]; renderHistory(); } },
-      el('span', {}, ic(x[1]), names[x[0]]), el('b', { text: exact(totals[x[0]]) }))));
+      el('span', {}, ic(x[1]), names[x[0]]))));
     const days = data.days.filter(d => period === 'today' ? d.dayNum === data.today : period === 'week' ? d.dayNum - d.pt.wd === data.thisWeek : period === 'all' || d.pt.jy * 12 + d.pt.jm - 1 === data.thisMonth);
     const tasks = api.getProjects(), color = id => global.FTColors.of(tasks.find(p => p.id === id));
     const row = (d, sub, mid, onEdit, onDel) => el('div', { class: 'hx-item' },
@@ -195,14 +195,12 @@
         icon(CHEV, 'hx-ic chev'));
       return [head].concat(isOpen ? d.sessions.map(s => one(d, s)) : []);
     });
-    const card = el('div', { class: 'hx-card hx-list', dir: I.dir() }, el('div', { class: 'hx-head' },
-      el('button', { type: 'button', class: 'hx-add', onclick: () => edit(null) }, el('em', { text: '＋' }), L('افزودن دستی', 'Add manually')),
-      el('div', { class: 'hx-total' }, ic('clock'), el('div', {}, el('span', { text: L('مجموع ', 'Total, ') + names[period] }), el('b', { text: exact(totals[period]) })))),
-      ...(rows.length ? rows : [el('p', { text: t('h.empty') })]));
-    const charts = chart(data, tasks, color);
+    const add = el('button', { type: 'button', class: 'hx-card hx-add', dir: I.dir(), onclick: () => edit(null) }, el('em', { text: '+', 'aria-hidden': 'true' }), L('افزودن دستی', 'Add manually'));
     const sum = el('div', { class: 'hx-card hx-sum' }, el('img', { src: './assets/hx-trophy.webp', alt: '' }),
-      el('div', { dir: I.dir() }, el('span', { text: L('مجموع زمان تمرکز شما:', 'Your focus time:') }), el('b', { text: exact(data.weekTotal) }), el('span', { text: L('در این هفته', 'this week') })));
-    body.replaceChildren(tabs, card, charts, sum);
+      el('div', { dir: I.dir() }, el('span', { text: L('مجموع تمرکز شما:', 'Your total focus:') }), el('b', { text: exact(totals[period]) })));
+    // Saved sessions keep their edit / delete list, below the overview; nothing is shown when there are none.
+    const list = rows.length ? el('div', { class: 'hx-card hx-list', dir: I.dir() }, ...rows) : null;
+    body.replaceChildren(...[tabs, sum, add, chart(data, tasks, color), list].filter(Boolean));
   }
 
   // ================= Settings =================
