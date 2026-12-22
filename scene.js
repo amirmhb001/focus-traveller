@@ -519,6 +519,58 @@
     ctx.globalAlpha = 1;
   }
 
+  // ---------- V16.2: small campfire in front of the seated traveller, Pause only (drawn in code, no image files) ----------
+  const fireOn = () => !!(ctx && L && sess && sess.status === 'paused' && restOf(activeChar()));
+  function firePos(L, c) {
+    const r = restPlace(L, c, L.xc, L.yc), x = r.left + (r.g.charBox[2] - r.b.ox) * r.k + L.ch * 0.16;
+    return { x, y: L.yc - L.S * (x - L.xc) + L.ch * 0.004, u: L.ch };   // on the sloping ground, clear of the hands and boots
+  }
+  function fireGlow(ctx, f, t, a) {   // painted BEFORE the figure, so the character's own pixels never change
+    const k = 0.9 + 0.06 * Math.sin(t * 7.3) + 0.04 * Math.sin(t * 12.9 + 1);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    [[0.07, 0.3, 1, 0.17], [0.005, 0.25, 0.28, 0.2]].forEach(([up, rad, sq, al]) => {   // air, then ground
+      ctx.save(); ctx.translate(f.x, f.y - f.u * up); ctx.scale(1, sq);
+      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, f.u * rad);
+      g.addColorStop(0, 'rgba(255,150,60,' + al * k * a + ')'); g.addColorStop(1, 'rgba(255,120,40,0)');
+      ctx.fillStyle = g; ctx.fillRect(-f.u * rad, -f.u * rad, f.u * rad * 2, f.u * rad * 2); ctx.restore();
+    });
+    ctx.restore();
+  }
+  function fireBody(ctx, f, t, a) {
+    const u = f.u, wave = (p, q) => Math.sin(t * q + p) * 0.6 + Math.sin(t * q * 1.73 + p * 2.1) * 0.4;
+    const oval = (x, y, rx, ry, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(x * u, y * u, rx * u, ry * u, 0, 0, 6.2832); ctx.fill(); };
+    const stone = (x, y) => { oval(x, y, 0.022, 0.015, '#564c50'); oval(x - 0.004, y - 0.005, 0.014, 0.007, '#9a8580'); };
+    const flame = (x, w, h, p, c0, c1) => {
+      const hh = h * (1 + 0.2 * wave(p, 6.1)) * u, sway = w * 0.55 * wave(p + 3, 4.3) * u, ww = w * (1 + 0.1 * wave(p + 5, 8.2)) * u;
+      const bx = x * u, by = -0.018 * u, g = ctx.createLinearGradient(0, by, 0, by - hh);
+      g.addColorStop(0, c0); g.addColorStop(1, c1); ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(bx - ww, by);
+      ctx.bezierCurveTo(bx - ww * 1.15, by - hh * 0.38, bx + sway * 0.2 - ww * 0.1, by - hh * 0.6, bx + sway, by - hh);
+      ctx.bezierCurveTo(bx + sway * 0.3 + ww * 0.45, by - hh * 0.58, bx + ww * 1.2, by - hh * 0.36, bx + ww, by);
+      ctx.quadraticCurveTo(bx, by + ww * 0.55, bx - ww, by); ctx.fill();
+    };
+    ctx.save(); ctx.globalAlpha = a; ctx.translate(f.x, f.y);
+    softShadow(ctx, 0, 0, u * 0.13, u * 0.028, 0.28);
+    [[-0.07, -0.02], [-0.025, -0.033], [0.027, -0.033], [0.072, -0.02]].forEach(q => stone(q[0], q[1]));
+    flame(-0.032, 0.03, 0.105, 1.2, '#e8621f', 'rgba(196,52,28,.75)');
+    flame(0.033, 0.029, 0.095, 4.4, '#e8621f', 'rgba(196,52,28,.75)');
+    flame(0, 0.047, 0.165, 2.7, '#f4791f', 'rgba(214,64,28,.82)');
+    flame(-0.008, 0.031, 0.112, 5.9, '#ffb632', 'rgba(255,128,30,.85)');
+    flame(0.012, 0.018, 0.07, 0.4, '#fff0ae', 'rgba(255,200,70,.9)');
+    ctx.lineCap = 'round';
+    [[-1, '#6b4030'], [1, '#825038']].forEach(([d, col]) => {
+      ctx.strokeStyle = col; ctx.lineWidth = u * 0.022; ctx.beginPath(); ctx.moveTo(d * 0.066 * u, -0.006 * u); ctx.lineTo(-d * 0.038 * u, -0.031 * u); ctx.stroke();
+      oval(d * 0.066, -0.006, 0.009, 0.011, '#c08a5a');
+    });
+    [[-0.065, 0.001], [-0.022, 0.011], [0.026, 0.011], [0.069, 0.001]].forEach(q => stone(q[0], q[1]));
+    ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 7; i++) {   // sparks: each has its own life time, path and size
+      const life = 1.3 + mod(i * 0.377, 0.9), n = t / life + i * 0.618, p = mod(n, 1), seed = Math.floor(n) * 2.399 + i * 1.7;
+      const x = Math.sin(seed) * 0.03 + Math.sin(p * 5 + seed) * 0.018 * p, y = -0.09 - p * (0.15 + 0.07 * mod(seed, 1));
+      ctx.globalAlpha = a * (1 - p) * Math.min(1, p * 6);
+      oval(x, y, 0.0075, 0.0075, 'rgba(255,130,40,.3)'); oval(x, y, 0.003, 0.003, '#ffd27a');
+    }
+    ctx.restore();
+  }
   // ---------- Focus Scene controller ----------
   const still = global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const HOLD_MS = 1200;
@@ -568,7 +620,10 @@
       if (running || (m > 0 && !still)) drawWalker(ctx, L, t / g.seconds, L.xc, L.yc); else drawTraveller(ctx, L, ch.idle, L.xc, L.yc);
       ctx.globalAlpha = 1;
     }
+    const fire = m > 0 && fireOn() ? firePos(L, ch) : null, ft = still ? 1 : performance.now() / 1000;   // gone as soon as Resume is pressed
+    if (fire) fireGlow(ctx, fire, ft, m);
     if (m > 0) { ctx.globalAlpha = m; drawRest(ctx, L, ch, L.xc, L.yc); ctx.globalAlpha = 1; }
+    if (fire) fireBody(ctx, fire, ft, m);
     drawFrontProps(ctx, L, dist);
     drawSnow(ctx, L, t, dist);
     restPainted = v;
@@ -592,13 +647,13 @@
   function frame(now) {
     raf = 0;
     if (!active || doc.hidden) return;
-    if (now - last >= 14) { last = now; draw(); }
-    if ((sess && sess.status === 'running' && !still) || restPending()) raf = global.requestAnimationFrame(frame);
+    if (now - last >= (fireOn() && !restPending() ? 30 : 14)) { last = now; draw(); }   // the settled campfire needs only about 30 fps
+    if ((sess && sess.status === 'running' && !still) || restPending() || (fireOn() && !still)) raf = global.requestAnimationFrame(frame);
   }
   function kick() {
     if (!active) return;
     draw();
-    if (!raf && !doc.hidden && ((sess && sess.status === 'running' && !still) || restPending())) raf = global.requestAnimationFrame(frame);
+    if (!raf && !doc.hidden && ((sess && sess.status === 'running' && !still) || restPending() || (fireOn() && !still))) raf = global.requestAnimationFrame(frame);
     if (still && sess && sess.status === 'running' && !kick.timer) kick.timer = global.setInterval(() => { if (active && !doc.hidden) draw(); }, 500);
   }
   function refresh() {
