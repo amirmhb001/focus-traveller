@@ -18,10 +18,10 @@
     const mm = num(r, fa) + (fa ? ' دقیقه' : ' min'), hh = num(h, fa) + (fa ? ' ساعت' : ' h');
     return !h ? mm : !r ? hh : hh + (fa ? ' و ' : ' ') + mm;
   }
-  // "Today" = sessions that ended on the same local date as the one just finished.
+  // Same day rule as Focus History: the day a session STARTED, in Tehran time.
   function totals(record) {
-    const day = new Date(record.endedAt).toDateString();
-    const list = api.getSessionHistory().filter(s => new Date(s.endedAt).toDateString() === day);
+    const dayOf = s => g.FTDate.parts(s.startedAt).dayNum, day = dayOf(record);
+    const list = api.getSessionHistory().filter(s => dayOf(s) === day);
     return {
       count: list.length,
       focus: list.reduce((a, s) => a + s.durationSeconds, 0),

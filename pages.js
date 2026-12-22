@@ -109,6 +109,49 @@
   const ic = n => icon(PATHS[n], 'hx-ic');
   const fa = v => I.lang() === 'fa' ? String(v).replace(/\d/g, c => '۰۱۲۳۴۵۶۷۸۹'[c]) : String(v);
   
+  const ymd = p => fa(`${p.jy}/${String(p.jm).padStart(2, '0')}/${String(p.jd).padStart(2, '0')}`);
+  // Exact duration: seconds are never rounded away.
+  function exact(v) {
+    const parts = [[Math.floor(v / 3600), 'ساعت', 'h'], [Math.floor(v / 60) % 60, 'دقیقه', 'm'], [v % 60, 'ثانیه', 's']].filter(x => x[0]);
+    if (!parts.length) parts.push([0, 'دقیقه', 'm']);
+    return parts.map(x => fa(x[0]) + ' ' + L(x[1], x[2])).join(L(' و ', ' '));
+  }
+  let mode = 'day', sel = null; // chart view and the day it is looking at
+  function chart(data, tasks, color) {
+    if (sel === null) sel = data.today;
+    const byDay = new Map(data.days.map(d => [d.dayNum, d]));
+    const perTask = n => { const m = new Map(); ((byDay.get(n) || {}).sessions || []).forEach(s => m.set(s.pid, (m.get(s.pid) || 0) + s.dur)); return tasks.filter(p => m.has(p.id)).map(p => ({ id: p.id, name: p.name, v: m.get(p.id) })); };
+    const sameMonth = (x, y) => { const a = D.fromDayNum(x), b = D.fromDayNum(y); return a.jy === b.jy && a.jm === b.jm; };
+    const monthDays = () => { let n = sel; while (sameMonth(n - 1, sel)) n--; const out = []; while (sameMonth(n, sel)) out.push(n++); return out; };
+    const weekStart = sel - D.parts(sel * 86400000 + 43200000).wd;
+    const span = mode === 'day' ? [sel] : mode === 'week' ? [0, 1, 2, 3, 4, 5, 6].map(i => weekStart + i) : monthDays();
+    const step = k => { if (mode === 'month') { const m = monthDays(); sel = k < 0 ? m[0] - 1 : m[m.length - 1] + 1; } else sel += k * (mode === 'week' ? 7 : 1); renderHistory(); };
+    const sp = D.fromDayNum(sel);
+    const title = mode === 'month' ? D.month(sp.jy, sp.jm) : mode === 'week' ? ymd(D.fromDayNum(span[0])) + ' – ' + ymd(D.fromDayNum(span[6])) : ymd(sp);
+    const names = () => perTask(sel);
+    const lines = (list, bars) => { const max = Math.max(1, ...list.map(x => x.v)); return list.length ? list.map(x => el('div', { class: 'hx-line', dir: I.dir() },
+      el('em', { style: 'background:' + color(x.id) }), el('bdi', { text: x.name }), el('b', { text: exact(x.v) }),
+      // the dot above marks the task even when its bar is too short to see; the bar width stays exact
+      bars ? el('span', {}, el('i', { style: `width:${x.v / max * 100}%;background:${color(x.id)}` })) : null)) : [el('p', { text: t('h.empty') })]; };
+    const max = Math.max(1, ...span.map(n => (byDay.get(n) || {}).total || 0));
+    const columns = () => el('div', { class: 'hx-cols ' + mode, dir: 'ltr' }, ...span.map(n => {
+      const list = perTask(n), total = (byDay.get(n) || {}).total || 0, p = D.fromDayNum(n);
+      return el('button', { type: 'button', 'aria-pressed': String(n === sel), 'aria-label': ymd(p) + ' ' + exact(total), onclick: () => { sel = n; renderHistory(); } },
+        el('span', { class: 'stack' }, ...list.map(x => el('u', { style: `height:${x.v / max * 90}px;background:${color(x.id)}` }))),
+        el('span', { class: 'marks' }, ...list.map(x => el('em', { style: 'background:' + color(x.id) }))),
+        el('small', { text: mode === 'week' ? D.weekday((n - weekStart)).slice(0, I.lang() === 'fa' ? 1 : 2) : (p.jd === 1 || p.jd % 5 === 0 ? fa(p.jd) : '') }));
+    }));
+    const inSpan = new Set(span.flatMap(n => perTask(n).map(x => x.id)));
+    const total = span.reduce((a, n) => a + ((byDay.get(n) || {}).total || 0), 0);
+    return el('div', { class: 'hx-card hx-charts', dir: I.dir() },
+      el('h3', {}, ic('bars'), L('نمای کلی', 'Overview')),
+      el('div', { class: 'hx-mode' }, ...[['day', 'روزانه', 'Daily'], ['week', 'هفتگی', 'Weekly'], ['month', 'ماهانه', 'Monthly']].map(x => el('button', { type: 'button', 'aria-pressed': String(mode === x[0]), text: L(x[1], x[2]), onclick: () => { mode = x[0]; renderHistory(); } }))),
+      el('div', { class: 'hx-nav', dir: 'ltr' }, el('button', { type: 'button', text: '‹', 'aria-label': L('قبلی', 'Previous'), onclick: () => step(-1) }), el('b', { dir: I.dir(), text: title }), el('button', { type: 'button', text: '›', 'aria-label': L('بعدی', 'Next'), onclick: () => step(1) })),
+      el('p', { class: 'hx-sumline', text: L('مجموع: ', 'Total: ') + exact(total) }),
+      ...(mode === 'day' ? lines(names(), true) : [columns(),
+        el('ul', { class: 'hx-legend' }, ...tasks.filter(p => inSpan.has(p.id)).map(p => el('li', {}, el('em', { style: 'background:' + color(p.id) }), el('bdi', { text: p.name })))),
+        el('div', { class: 'hx-detail', 'aria-live': 'polite' }, el('b', { text: ymd(sp) + ' · ' + exact((byDay.get(sel) || {}).total || 0) }), ...lines(names(), false))]));
+  }
   function renderHistory() {
     const body = $('h-body'); if (!body) return;
     let data;
@@ -118,48 +161,34 @@
     const cal = $('h-all'); cal.setAttribute('aria-pressed', String(period === 'all')); cal.setAttribute('aria-label', L('همه سابقه', 'All history'));
     cal.replaceChildren(ic('cal')); cal.onclick = () => { period = period === 'all' ? 'week' : 'all'; renderHistory(); };
     const tabs = el('div', { class: 'hx-tabs', dir: I.dir() }, ...[['today', 'clock'], ['week', 'cal'], ['month', 'bars']].map(x => el('button', { type: 'button', 'aria-pressed': String(period === x[0]), onclick: () => { period = x[0]; renderHistory(); } },
-      el('span', {}, ic(x[1]), names[x[0]]), el('b', { text: I.long(totals[x[0]]) }))));
+      el('span', {}, ic(x[1]), names[x[0]]), el('b', { text: exact(totals[x[0]]) }))));
     const days = data.days.filter(d => period === 'today' ? d.dayNum === data.today : period === 'week' ? d.dayNum - d.pt.wd === data.thisWeek : period === 'all' || d.pt.jy * 12 + d.pt.jm - 1 === data.thisMonth);
     const tasks = api.getProjects(), color = id => global.FTColors.of(tasks.find(p => p.id === id));
     const row = (d, sub, mid, onEdit, onDel) => el('div', { class: 'hx-item' },
       el('i', { class: 'dot', style: 'background:' + color(sub[1]), title: (tasks.find(p => p.id === sub[1]) || {}).name }), ic('cal'),
-      el('div', { class: 'when' }, el('b', { text: fa(`${d.pt.jy}/${String(d.pt.jm).padStart(2, '0')}/${String(d.pt.jd).padStart(2, '0')}`) }), el('small', { text: sub[0] })),
+      el('div', { class: 'when' }, el('b', { text: ymd(d.pt) }), el('small', { text: sub[0] })),
       el('div', { class: 'mid' }, ...mid),
       el('button', { type: 'button', 'aria-label': L('ویرایش', 'Edit'), onclick: onEdit }, ic('pen')),
       el('button', { type: 'button', class: 'del', 'aria-label': L('حذف', 'Delete'), onclick: onDel }, ic('trash')));
     const confirm = (text, list) => dialog([el('p', { text })], L('حذف', 'Delete'), () => list.forEach(s => api.deleteSession(s.pid, s.id)));
-    const one = (d, s) => row(d, [D.time(s.start) + (s.note ? ' · ' + s.note : ''), s.pid], [el('strong', { text: I.long(s.dur) })], () => edit(s), () => confirm(L('این جلسه حذف شود؟', 'Delete this session?'), [s]));
+    const one = (d, s) => row(d, [D.time(s.start) + (s.note ? ' · ' + s.note : ''), s.pid], [el('strong', { text: exact(s.dur) })], () => edit(s), () => confirm(L('این جلسه حذف شود؟', 'Delete this session?'), [s]));
     // A day with several sessions is one summary row; the pencil opens its sessions.
-    const rows = days.flatMap((d, di) => di > 0 || d.sessions.length < 2 ? d.sessions.map(s => one(d, s)) : [
-      row(d, [I.count(d.sessions.length), d.sessions.every(s => s.pid === d.sessions[0].pid) ? d.sessions[0].pid : null], [el('small', { text: L('مجموع تمرکز:', 'Total focus:') }), el('strong', { text: I.long(d.total) })],
-        () => { if (!open.delete(d.dayNum)) open.add(d.dayNum); renderHistory(); },
-        () => confirm(L(`هر ${fa(d.sessions.length)} جلسه این روز حذف شود؟`, `Delete all ${d.sessions.length} sessions of this day?`), d.sessions)),
-      ...(open.has(d.dayNum) ? d.sessions.map(s => one(d, s)) : [])]);
+    // Each date: a read-only summary with one arrow; its sessions (with edit / delete) open underneath.
+    const rows = days.flatMap(d => {
+      const isOpen = open.has(d.dayNum);
+      const head = el('button', { type: 'button', class: 'hx-item hx-day', 'aria-expanded': String(isOpen), onclick: () => { if (!open.delete(d.dayNum)) open.add(d.dayNum); renderHistory(); } },
+        el('span', { class: 'when' }, el('b', { text: ymd(d.pt) }), el('small', { text: I.count(d.sessions.length) })),
+        el('span', { class: 'mid' }, el('small', { text: L('مجموع تمرکز:', 'Total focus:') }), el('strong', { text: exact(d.total) })),
+        icon(CHEV, 'hx-ic chev'));
+      return [head].concat(isOpen ? d.sessions.map(s => one(d, s)) : []);
+    });
     const card = el('div', { class: 'hx-card hx-list', dir: I.dir() }, el('div', { class: 'hx-head' },
       el('button', { type: 'button', class: 'hx-add', onclick: () => edit(null) }, el('em', { text: '＋' }), L('افزودن دستی', 'Add manually')),
-      el('div', { class: 'hx-total' }, ic('clock'), el('div', {}, el('span', { text: L('مجموع ', 'Total, ') + names[period] }), el('b', { text: I.long(totals[period]) })))),
+      el('div', { class: 'hx-total' }, ic('clock'), el('div', {}, el('span', { text: L('مجموع ', 'Total, ') + names[period] }), el('b', { text: exact(totals[period]) })))),
       ...(rows.length ? rows : [el('p', { text: t('h.empty') })]));
-    const week = [0, 1, 2, 3, 4, 5, 6].map(i => { const d = data.days.find(x => x.dayNum === data.thisWeek + i); return d ? d.total : 0; });
-    const max = Math.max(...week, 1), total = data.weekTotal;
-    // Per-task seconds of this week, day by day.
-    const thisWeek = data.days.filter(d => d.dayNum - d.pt.wd === data.thisWeek);
-    const sumBy = list => list.reduce((m, s) => m.set(s.pid, (m.get(s.pid) || 0) + s.dur), new Map());
-    const byTask = Array.from(sumBy(thisWeek.flatMap(d => d.sessions))).sort((x, y) => y[1] - x[1]);
-    let acc = 0; const stops = total ? byTask.map(([id, v]) => `${color(id)} ${acc}% ${acc += v / total * 100}%`).join() : '#e9e4de 0 100%';
-    const segments = i => { const d = thisWeek.find(x => x.dayNum === data.thisWeek + i); return d ? byTask.map(([id]) => [id, sumBy(d.sessions).get(id)]).filter(x => x[1]).map(([id, v]) => el('u', { style: `flex:${v};background:${color(id)}` })) : []; };
-    const shown = new Set(byTask.map(x => x[0]).concat(days.flatMap(d => d.sessions.map(s => s.pid))));
-    const legend = el('ul', { class: 'hx-legend', dir: I.dir() }, ...tasks.filter(p => shown.has(p.id)).map(p => {
-      const v = (byTask.find(x => x[0] === p.id) || [0, 0])[1];
-      return el('li', {}, el('em', { style: 'background:' + color(p.id) }), el('bdi', { text: p.name }), total && v ? ' ' + I.pctInt(v / total * 100) : '');
-    }));
-    const hm = v => fa(`${Math.floor(v / 3600)}:${String(Math.floor(v / 60) % 60).padStart(2, '0')}`);
-    const charts = el('div', { class: 'hx-card hx-charts' }, el('h3', { dir: I.dir() }, ic('bars'), L('نمای کلی', 'Overview')),
-      el('div', { class: 'hx-donut', role: 'img', 'aria-label': week.map((v, i) => `${D.weekday(i)}: ${I.long(v)}`).concat(byTask.map(([id, v]) => `${(tasks.find(p => p.id === id) || {}).name}: ${I.long(v)}`)).join('، '), style: `background:conic-gradient(${stops})` },
-        el('span', {}, el('b', { text: total ? I.pctInt(byTask[0][1] / total * 100) : fa(0) + '%' }), el('small', { text: L('سهم تسک اول', 'Top task') }))),
-      el('div', { class: 'hx-bars' }, ...week.map((v, i) => el('div', { class: data.thisWeek + i === data.today ? 'now' : '' },
-        data.thisWeek + i === data.today ? el('small', { text: hm(v) }) : null, el('i', { style: `height:${v / max * 58}px` }, ...segments(i)), el('span', { text: D.weekday(i).slice(0, I.lang() === 'fa' ? 1 : 2) })))), legend);
+    const charts = chart(data, tasks, color);
     const sum = el('div', { class: 'hx-card hx-sum' }, el('img', { src: './assets/hx-trophy.webp', alt: '' }),
-      el('div', { dir: I.dir() }, el('span', { text: L('مجموع زمان تمرکز شما:', 'Your focus time:') }), el('b', { text: I.long(total) }), el('span', { text: L('در این هفته', 'this week') })));
+      el('div', { dir: I.dir() }, el('span', { text: L('مجموع زمان تمرکز شما:', 'Your focus time:') }), el('b', { text: exact(data.weekTotal) }), el('span', { text: L('در این هفته', 'this week') })));
     body.replaceChildren(tabs, card, charts, sum);
   }
 
@@ -228,7 +257,7 @@
     if (global.FTArt) global.FTArt.onCharacterReady(() => { const n = $('nj-trav'); if (n) n.setAttribute('href', './assets/' + global.FTArt.poseName() + '.webp'); });
   }
   Object.assign(FTPages, {
-    showHistory() { active = 'history'; renderHistory(); },
+    showHistory() { active = 'history'; mode = 'day'; sel = null; renderHistory(); },
     showSettings() { active = 'settings'; renderSettings(); },
     hide() { active = null; },
     _collect: collect
