@@ -74,9 +74,9 @@
     return null;
   }
   const date = p => I.n ? `${I.n(p.jy).replace(/[,٬]/g, '')}/${I.n(p.jm)}/${I.n(p.jd)}` : '';
-  function dialog(children, okText, onOk) {
+  function dialog(children, okText, onOk, cls) {
     const err = el('p', { class: 'form-error', role: 'alert' });
-    const dlg = el('dialog', { class: 'hx-dlg', dir: I.dir() }, ...children, err, el('div', { class: 'hx-row' },
+    const dlg = el('dialog', { class: 'hx-dlg' + (cls ? ' ' + cls : ''), dir: I.dir() }, ...children, err, el('div', { class: 'hx-row hx-actions' },
       el('button', { type: 'button', text: t('common.cancel'), onclick: () => dlg.close() }),
       el('button', { type: 'button', class: 'ok', text: okText, onclick: () => {
         try { onOk(); dlg.close(); } catch (e) { err.textContent = L('تاریخ، ساعت یا مدت معتبر نیست.', 'Check the date, time and duration.'); }
@@ -95,15 +95,28 @@
     const proj = el('select', {}, ...projects.map(x => el('option', { value: x.id, text: x.name })));
     const note = el('textarea', { rows: 2 }); note.value = s ? s.note : '';
     const row = (label, ...c) => el('label', {}, label, el('span', { class: 'hx-row' }, ...c));
-    dialog([s ? null : row(L('سفر', 'Journey'), proj), row(L('تاریخ (سال، ماه، روز)', 'Date (year, month, day)'), y, m, d), row(L('ساعت شروع (تهران)', 'Start time (Tehran)'), tm),
+    // Manual entry has its own compact layout; the start time is not asked there.
+    const pick = el('div', { class: 'hx-row hx-picks', hidden: true }, y, m, d);
+    const dateText = el('span'), showDate = () => { dateText.textContent = ymd({ jy: +y.value, jm: +m.value, jd: +d.value }); };
+    [y, m, d].forEach(e => e.addEventListener('change', showDate)); showDate();
+    const field = (label, ...c) => el('div', { class: 'hx-field' }, el('span', { text: label }), ...c);
+    const boxes = () => [[h, L('ساعت', 'Hours')], [mi, L('دقیقه', 'Minutes')], [sec, L('ثانیه', 'Seconds')]].map(([e, name]) => {
+      e.type = 'text'; e.value = fa(e.value); e.setAttribute('aria-label', name); return el('label', { class: 'hx-box' }, el('span', { text: name }), e); });
+    const addLayout = () => [el('h3', { text: L('افزودن دستی', 'Add manually') }), field(L('تسک', 'Task'), proj),
+      field(L('تاریخ', 'Date'), el('button', { type: 'button', class: 'hx-date', onclick: () => { pick.hidden = !pick.hidden; } }, dateText, ic('cal')), pick),
+      field(L('مدت', 'Duration'), el('div', { class: 'hx-boxes' }, ...boxes())), field(L('یادداشت', 'Notes'), note)];
+    dialog(!s ? addLayout() : [s ? null : row(L('سفر', 'Journey'), proj), row(L('تاریخ (سال، ماه، روز)', 'Date (year, month, day)'), y, m, d), row(L('ساعت شروع', 'Start time'), tm),
       row(L('مدت: ساعت، دقیقه، ثانیه', 'Duration: h, m, s'), h, mi, sec), row(L('یادداشت', 'Notes'), note)].filter(Boolean), L('ذخیره', 'Save'), () => {
-      const n = dayNumOf(+y.value, +m.value, +d.value), [a, b] = tm.value.split(':').map(Number), v = [h, mi, sec].map(e => num(e.value || 0));
+      const n = dayNumOf(+y.value, +m.value, +d.value), v = [h, mi, sec].map(e => num(e.value || 0));
+      // New record: end it around the current clock time, never before midnight of the chosen date.
+      if (!s) { const c = D.parts(Date.now()), start = Math.max(0, c.h * 60 + c.mi - Math.ceil((v[0] * 3600 + v[1] * 60 + v[2]) / 60)); tm.value = `${String(Math.floor(start / 60)).padStart(2, '0')}:${String(start % 60).padStart(2, '0')}`; }
+      const [a, b] = tm.value.split(':').map(Number);
       if (n === null || !tm.value || v.some(x => !(x >= 0)) || v[1] > 59 || v[2] > 59) throw new Error('invalid');
       let at = n * 86400000 + (a * 60 + b) * 60000 - 12600000;
       const q = D.parts(at); at += ((n - q.dayNum) * 1440 + (a - q.h) * 60 + b - q.mi) * 60000; // old DST dates
       const same = s && q.dayNum === D.parts(s.start).dayNum && tm.value === `${String(p.h).padStart(2, '0')}:${String(p.mi).padStart(2, '0')}` && n === p.dayNum;
       api.saveSession(s ? s.pid : proj.value, s && s.id, { startedAt: same ? s.start : at, durationSeconds: v[0] * 3600 + v[1] * 60 + v[2], note: note.value });
-    });
+    }, s ? '' : 'hx-new');
   }
   const PATHS = { cal: 'M5 5h14v15H5zM5 10h14M9 3v4M15 3v4', clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5h4', bars: 'M6 20v-7M12 20V4M18 20V9', pen: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3', trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5' };
   const ic = n => icon(PATHS[n], 'hx-ic');
