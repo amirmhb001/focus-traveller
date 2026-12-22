@@ -511,3 +511,15 @@ html[lang="fa"] .switch[aria-checked="true"]::after { transform: translateX(-22p
 #h-body .hx-charts,#h-body .hx-list{background:#fcf6e9}
 #h-body .hx-list{padding:0 8px}
 .hx-empty{text-align:center;margin:6px 0}
+
+/* History: approved watercolor reference */
+#view-history .backdrop{background:url(assets/hx-landscape.webp) bottom center/min(100%,520px) auto no-repeat,url(assets/hx-paper.webp),linear-gradient(#9fd0e4 0,#fbf0d9 190px)}
+#view-history .subhead{aspect-ratio:941/320;background-image:url(assets/hx-candle.webp);margin-bottom:0}
+#view-history .subhead h2{bottom:8%}
+#h-body .hx-card,#h-body .hx-tabs{background:url(assets/hx-paper.webp),#fcf3df;border:1px solid #e2d3b4;box-shadow:0 3px 9px rgba(120,95,50,.14)}
+#h-body .hx-tabs button+button{position:relative}
+#h-body .hx-tabs button+button:before{content:'';position:absolute;inset-inline-start:0;top:6px;bottom:6px;width:1px;background:#e2d3b4}
+#h-body .hx-sum{height:68px}
+#h-body .hx-sum img{width:84px;height:58px;border-radius:0;object-fit:contain}
+#h-body .hx-list{background:none;border:0;box-shadow:none;padding:0}
+#h-body .hx-item{background:url(assets/hx-paper.webp),#fcf3df;border:1px solid #e2d3b4;border-radius:18px;margin-top:8px;padding:6px 14px;box-shadow:0 3px 9px rgba(120,95,50,.14)}

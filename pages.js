@@ -196,7 +196,7 @@
       return [head].concat(isOpen ? d.sessions.map(s => one(d, s)) : []);
     });
     const add = el('button', { type: 'button', class: 'hx-card hx-add', dir: I.dir(), onclick: () => edit(null) }, el('em', { text: '+', 'aria-hidden': 'true' }), L('افزودن دستی', 'Add manually'));
-    const sum = el('div', { class: 'hx-card hx-sum' }, el('img', { src: './assets/hx-trophy.webp', alt: '' }),
+    const sum = el('div', { class: 'hx-card hx-sum' }, el('img', { src: './assets/hx-trophy-laurel.webp', alt: '' }),
       el('div', { dir: I.dir() }, el('span', { text: L('مجموع تمرکز شما:', 'Your total focus:') }), el('b', { text: exact(totals[period]) })));
     // Saved sessions keep their edit / delete list, below the overview; nothing is shown when there are none.
     const list = rows.length ? el('div', { class: 'hx-card hx-list', dir: I.dir() }, ...rows) : null;
