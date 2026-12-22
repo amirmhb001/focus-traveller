@@ -234,7 +234,8 @@ html[lang="fa"] .br-skip { translate: 50% 0; }
 .hud.top > * { pointer-events: none; }
 .hud.top > .f-music { pointer-events: auto; }
 .f-time { margin-top: 4px; font-size: clamp(22px, 7vw, 30px); font-weight: 700; letter-spacing: .1em; line-height: 1.2; font-variant-numeric: tabular-nums; color: rgba(255, 255, 255, .96); text-shadow: 0 1px 10px rgba(4, 30, 48, .75), 0 0 2px rgba(4, 30, 48, .6); transition: opacity .4s; }
-#view-focus[data-state="paused"] .f-time { opacity: .72; }
+#view-focus[data-state="paused"] .f-time { opacity: .72; animation: f-blink 1.6s ease-in-out infinite; } /* V16: only the timer digits blink while paused */
+@keyframes f-blink { 0%, 100% { opacity: .95; } 50% { opacity: .36; } }
 .hud.bottom { bottom: 0; flex-direction: row; justify-content: center; align-items: flex-start; gap: 24px; padding: 48px 16px calc(var(--sab) + 24px); background: linear-gradient(0deg, rgba(10, 44, 66, .55), rgba(10, 44, 66, 0)); pointer-events: none; }
 .glass-btn { min-width: 144px; height: 62px; border-radius: 31px; font-size: 18px; font-weight: 900; color: #fff; background: rgba(255, 255, 255, .2); border: 1.5px solid rgba(255, 255, 255, .5); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 10px 24px -12px rgba(4, 30, 48, .7); }
 .end-wrap { display: grid; justify-items: center; gap: 5px; }

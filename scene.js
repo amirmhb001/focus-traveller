@@ -1,6 +1,7 @@
 /* Focus Traveller - Focus Scene.
    Illustrated forest parallax drawn on one canvas (blue night-teal sky, moon, layered mountains and misty pines, thick navy trunks, hanging branches, moss, ferns, cream snowy slope), the traveller walking with 8 separate frames, and a timer that
    reads the real session timestamps from app.js (never counts ticks). Public: window.FTArt, window.FTScene. */
+/* V16: Pause shows the approved seated traveller with the backpack set down beside them (cross-dissolve, 0.7 s); Resume dissolves back. */
 (function (global) {
   'use strict';
   const api = global.FocusTraveller;
@@ -17,9 +18,9 @@
   const CHARACTERS = {
     // boy walk = the approved V3 animation: one atlas of 40 unmodified 320x560 frames (8 columns, 30 fps).
     // cycleSrc = cell px travelled per cycle (matches the planted foot), ax/base = ground contact point inside a cell.
-    boy: { idle: 'idle', sheet: { name: 'boy-walk', cols: 8, frames: 40, seconds: 40 / 30, cycleSrc: 230, ax: 147, base: 539 } },
+    boy: { idle: 'idle', rest: { seated: 'seated-boy', pack: 'pack-boy', charBox: [53, 169, 1023, 1322], packBox: [-527, 575, 22, 1322], packScale: 0.615321, packX: -591.609, packY: 498.7, standH: 1991 }, sheet: { name: 'boy-walk', cols: 8, frames: 40, seconds: 40 / 30, cycleSrc: 230, ax: 147, base: 539 } },
     // girl walk = the approved V6 animation: same atlas contract as the boy (40 unmodified 320x560 frames, 8 columns, 30 fps), measured from check.json.
-    girl: { idle: 'girl-idle', sheet: { name: 'girl-walk', cols: 8, frames: 40, seconds: 40 / 30, cycleSrc: 230.6, ax: 150, base: 539 } }
+    girl: { idle: 'girl-idle', rest: { seated: 'seated-girl', pack: 'pack-girl', charBox: [29, 187, 1027, 1378], packBox: [-441, 628, 82, 1378], packScale: 0.587314, packX: -505.017, packY: 576.904, standH: 2001 }, sheet: { name: 'girl-walk', cols: 8, frames: 40, seconds: 40 / 30, cycleSrc: 230.6, ax: 150, base: 539 } }
   };
   const charNames = c => Array.from(new Set([c.idle, ...(c.sheet ? [c.sheet.name] : c.walk)]));
   const ALL_CHAR_ART = Array.from(new Set(Object.keys(CHARACTERS).reduce((a, k) => a.concat(charNames(CHARACTERS[k])), [])));
@@ -56,6 +57,15 @@
       return p.then(ok => (ok.every(Boolean) ? activeChar() : settle(ALL_CHAR_ART).then(activeChar))); // selected one failed: wait for a fallback
     },
     loadCharacters: () => settle(ALL_CHAR_ART),
+    // V16 Pause art (seated figure + set-down backpack): the selected traveller first, the other one afterwards. Never rejects; if a file is
+    // missing the Pause falls back to the V15 standing pose, so the timer and the walk never depend on it.
+    loadRest: () => {
+      const names = k => [CHARACTERS[k].rest.seated, CHARACTERS[k].rest.pack], first = charKey(), other = Object.keys(CHARACTERS).filter(k => k !== first);
+      const notify = () => changeFns.forEach(f => { try { f(); } catch (e) { /* ignore */ } });
+      const p = settle(names(first));
+      p.then(notify).then(() => settle(other.reduce((a, k) => a.concat(names(k)), []))).then(notify);
+      return p;
+    },
     onCharacterReady: fn => { changeFns.push(fn); },
     get: name => (ART[name] && ART[name].img.complete && ART[name].img.naturalWidth ? ART[name].img : null),
     // File name (without extension) of the pose to show for the selected traveller; falls back to any traveller that did load.
@@ -77,7 +87,7 @@
     let lastKey = charKey();
     global.FTSettings.subscribe(() => {
       const k = charKey(); if (k === lastKey) return; lastKey = k;
-      FTArt.loadTraveller();
+      FTArt.loadTraveller(); FTArt.loadRest();
     });
   }
 
@@ -432,6 +442,73 @@
     }
     ctx.restore();
   }
+
+  // ---------- V16 Pause: the approved seated traveller with the backpack set down behind them ----------
+  // Both pictures are used exactly as approved (lossless 1086x1448 files). Their relative placement is the approved composition
+  // (REST numbers come from extras/tools/build_v16_rest.py): figure at the art origin, pack scaled by packScale and placed at packX/packY,
+  // pack and figure on the same ground row, nearest pixels about 36 art-px apart. The art was drawn at the standing-figure scale,
+  // so one art pixel = (figure height in a walk cell / original standing height) cell pixels.
+  const REST_MS = 700;       // Pause and Resume dissolve
+  const CELL_FIG = 525;      // standing figure height (source px) inside a walk/idle cell
+  let restFrom = 0, restTo = 0, restT0 = 0, restDur = 0, restCache = null;
+  let restPainted = 0;       // dissolve value of the frame that is actually on the canvas
+  const restOf = c => (c && c.rest && img(c.rest.seated) && img(c.rest.pack)) ? c.rest : null;
+  const restBusy = now => restDur > 0 && now - restT0 < restDur;
+  // Once the time is up this returns restTo itself (not from + difference), so the settled value is exact.
+  const restValue = now => (restBusy(now) ? restFrom + (restTo - restFrom) * smooth(clamp((now - restT0) / restDur, 0, 1)) : restTo);
+  // Frames are needed until the exact final state has been PAINTED; elapsed time alone would leave a half-faded figure on screen.
+  const restPending = () => !!(ctx && L) && restPainted !== restTo;
+  // Moves the dissolve toward 1 (seated) or 0 (standing/walking). A reversal mid-way continues from where it is, so it never jumps.
+  function restSet(target, instant) {
+    if (target === restTo && !instant) return;
+    const now = performance.now(), from = instant ? target : restValue(now);
+    restFrom = from; restTo = target; restT0 = now;
+    restDur = (instant || still) ? 0 : REST_MS * Math.abs(target - from);
+  }
+  // High-quality downscale in steps of at most 2x (a single 9x drawImage would alias the fabric texture).
+  function shrink(im, w, h) {
+    let src = im, sw = im.naturalWidth || im.width, sh = im.naturalHeight || im.height;
+    w = Math.max(1, Math.round(w)); h = Math.max(1, Math.round(h));
+    while (sw / 2 >= w && sh / 2 >= h) {
+      const c = mk(Math.max(w, Math.ceil(sw / 2)), Math.max(h, Math.ceil(sh / 2))), x = c.getContext('2d');
+      x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, c.width, c.height); src = c; sw = c.width; sh = c.height;
+    }
+    if (sw === w && sh === h) return src;
+    const out = mk(w, h), x = out.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, w, h); return out;
+  }
+  // The whole composition as one sprite. sc = output pixels per art pixel. Returns { cv, ox, oy } (ox/oy = art coordinates of the sprite's top-left).
+  function buildRest(c, sc) {
+    const g = restOf(c); if (!g) return null;
+    const x0 = Math.min(g.charBox[0], g.packBox[0]) - 2, y0 = Math.min(g.charBox[1], g.packBox[1]) - 2, x1 = Math.max(g.charBox[2], g.packBox[2]) + 3, y1 = Math.max(g.charBox[3], g.packBox[3]) + 3;
+    const cv = mk((x1 - x0) * sc, (y1 - y0) * sc), x = cv.getContext('2d');
+    x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+    const put = (name, ax, ay, k) => { const im = img(name), w = im.naturalWidth * k * sc, h = im.naturalHeight * k * sc; x.drawImage(shrink(im, w, h), (ax - x0) * sc, (ay - y0) * sc, w, h); };
+    put(g.pack, g.packX, g.packY, g.packScale);   // behind
+    put(g.seated, 0, 0, 1);                        // in front
+    return { cv, ox: x0, oy: y0 };
+  }
+  function softShadow(ctx, x, y, rx, ry, a) {
+    ctx.save(); ctx.translate(x, y); ctx.scale(1, ry / rx);
+    const sh = ctx.createRadialGradient(0, 0, 1, 0, 0, rx); sh.addColorStop(0, 'rgba(6,12,28,' + a + ')'); sh.addColorStop(1, 'rgba(6,12,28,0)');
+    ctx.fillStyle = sh; ctx.fillRect(-rx, -rx, rx * 2, rx * 2); ctx.restore();
+  }
+  // Where the seated composition goes on screen: its ground row (the lowest boot / pack pixel) sits on y, the composition is centred on x.
+  function restPlace(L, c, x, y) {
+    const g = restOf(c); if (!g) return null;
+    const k = L.cs * CELL_FIG / g.standH, key = restKeyOf(c.idle + '|' + k.toFixed(5) + '|' + dpr);
+    if (!restCache || restCache.key !== key) restCache = Object.assign({ key }, buildRest(c, k * dpr));
+    const b = restCache, bx0 = Math.min(g.charBox[0], g.packBox[0]), bx1 = Math.max(g.charBox[2], g.packBox[2]);
+    return { g, b, k, left: Math.round((x - ((bx0 + bx1) / 2 - b.ox) * k) * dpr) / dpr, top: Math.round((y + (b.oy - g.charBox[3]) * k) * dpr) / dpr };
+  }
+  function drawRest(ctx, L, c, x, y) {
+    const r = restPlace(L, c, x, y); if (!r) return;
+    const { g, b, k, left, top } = r, art = ax => left + (ax - b.ox) * k;   // art(ax) = screen x of an art x
+    softShadow(ctx, art((g.packBox[0] + g.packBox[2]) / 2), y, (g.packBox[2] - g.packBox[0]) * k * 0.62, L.ch * 0.03, 0.3);
+    softShadow(ctx, art((g.charBox[0] + g.charBox[2]) / 2), y, (g.charBox[2] - g.charBox[0]) * k * 0.55, L.ch * 0.035, 0.3);
+    ctx.drawImage(b.cv, left, top, b.cv.width / dpr, b.cv.height / dpr);
+  }
+  function warmRest() { if (active && ctx && L) { try { restPlace(L, activeChar(), L.xc, L.yc); } catch (e) { /* the sprite is built on demand instead */ } } }
+  const restKeyOf = k => k + '|' + (restOf(activeChar()) ? 1 : 0);
   const FLAKES = (() => { const r = rng(5), a = []; for (let i = 0; i < 70; i++) a.push({ x: r(), y: r(), r: 0.7 + r() * 1.7, v: 0.35 + r() * 0.8, p: r() * 6.28 }); return a; })();
   function drawSnow(ctx, L, t, dist) {
     ctx.fillStyle = 'rgba(240,246,255,.8)';
@@ -476,6 +553,7 @@
     ctx = els.canvas.getContext('2d');
     L = layout(W, H);
     draw();
+    global.setTimeout(warmRest, 0);   // V16: build the seated sprite now (idle), so the first Pause never stalls the dissolve
   }
   function draw() {
     if (!ctx || !L) return;
@@ -483,14 +561,23 @@
     const running = !!sess && sess.status === 'running' && !still;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     drawWorld(ctx, L, dist);
-    if (running) drawWalker(ctx, L, t / g.seconds, L.xc, L.yc); else drawTraveller(ctx, L, activeChar().idle, L.xc, L.yc);
+    const ch = activeChar(), v = restValue(performance.now()), m = restOf(ch) ? v : 0;   // m: 0 = standing/walking, 1 = seated (V16)
+    if (m < 1) {
+      // Pause fades the traveller out from the exact frame they stopped on; Resume fades back into the same frame.
+      if (m > 0) ctx.globalAlpha = 1 - m;
+      if (running || (m > 0 && !still)) drawWalker(ctx, L, t / g.seconds, L.xc, L.yc); else drawTraveller(ctx, L, ch.idle, L.xc, L.yc);
+      ctx.globalAlpha = 1;
+    }
+    if (m > 0) { ctx.globalAlpha = m; drawRest(ctx, L, ch, L.xc, L.yc); ctx.globalAlpha = 1; }
     drawFrontProps(ctx, L, dist);
     drawSnow(ctx, L, t, dist);
+    restPainted = v;
     hud(t);
   }
   function status() {
     const running = sess && sess.status === 'running';
     els.view.dataset.state = sess ? sess.status : 'idle';
+    restSet(sess && sess.status === 'paused' ? 1 : 0, false);   // V16: Pause -> seated, Resume -> standing/walking
     els.toggle.textContent = running ? t('f.pause') : t('f.resume');
     els.toggle.setAttribute('aria-label', running ? t('f.pauseAria') : t('f.resumeAria'));
     hud.force = true;
@@ -506,12 +593,12 @@
     raf = 0;
     if (!active || doc.hidden) return;
     if (now - last >= 14) { last = now; draw(); }
-    if (sess && sess.status === 'running' && !still) raf = global.requestAnimationFrame(frame);
+    if ((sess && sess.status === 'running' && !still) || restPending()) raf = global.requestAnimationFrame(frame);
   }
   function kick() {
     if (!active) return;
     draw();
-    if (!raf && sess && sess.status === 'running' && !still && !doc.hidden) raf = global.requestAnimationFrame(frame);
+    if (!raf && !doc.hidden && ((sess && sess.status === 'running' && !still) || restPending())) raf = global.requestAnimationFrame(frame);
     if (still && sess && sess.status === 'running' && !kick.timer) kick.timer = global.setInterval(() => { if (active && !doc.hidden) draw(); }, 500);
   }
   function refresh() {
@@ -586,7 +673,7 @@
     global.addEventListener('pageshow', () => { if (active) refresh(); });
     global.addEventListener('storage', () => { if (active) refresh(); });
     api.subscribe(refresh);
-    FTArt.onCharacterReady(() => { if (active && els) draw(); }); // the traveller's art arrived (or the choice changed): repaint
+    FTArt.onCharacterReady(() => { if (active && els) { draw(); global.setTimeout(warmRest, 0); } }); // the traveller's art arrived (or the choice changed): repaint
     els.retry.addEventListener('click', enter);
     // Music icon: only talks to FTMusic / FTSettings. It never calls the session API, so the timer and the walk keep going.
     els.music.addEventListener('click', () => {
@@ -607,8 +694,10 @@
     els.error.hidden = true; els.retry.hidden = true;
     try { readSession(); } catch (e) { fail(e); return; }
     if (!sess) { active = false; doc.documentElement.classList.remove('focusing'); if (FTScene.onLeave) FTScene.onLeave(); return; }
+    restSet(sess.status === 'paused' ? 1 : 0, true);   // opening a paused session shows the seated pose straight away
     status(); musicIcon();
     if (global.FTMusic) global.FTMusic.attach();
+    FTArt.loadRest();
     const ready = Promise.all([FTArt.load(SCENE_ART), FTArt.loadTraveller()]);
     els.loading.hidden = false;
     ready.then(() => { els.loading.hidden = true; if (active) { resize(); kick(); } })
@@ -626,6 +715,7 @@
   // Language changed while the scene exists: rewrite texts only. Does not read or change the session.
   function relang() { if (!els) return; lastShown = -1; if (sess) status(); musicIcon(); if (active) draw(); }
   I.onChange(relang);
-  Object.assign(FTScene, { enter, leave, relang, layout, drawWorld, drawFrontProps, drawTraveller, drawWalker, character: activeChar, drawSnow, surfY, GROUND, CELL, rng });
+  Object.assign(FTScene, { enter, leave, relang, layout, drawWorld, drawFrontProps, drawTraveller, drawWalker, character: activeChar, drawSnow, surfY, GROUND, CELL, rng,
+    rest: { value: () => restValue(performance.now()), target: () => restTo, busy: () => restBusy(performance.now()), build: sc => buildRest(activeChar(), sc), place: () => restPlace(L, activeChar(), L.xc, L.yc), layout: () => L, ms: REST_MS } });
   global.FTScene = FTScene;
 })(window);

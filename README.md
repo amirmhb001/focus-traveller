@@ -27,7 +27,7 @@ Screens: **Dashboard → Journey Map → Focus Scene → Camp**, plus **Focus Hi
 3. **Settings → Pages**: "Deploy from a branch", `main`, `/ (root)`.
 4. After a minute or two open `https://USERNAME.github.io/REPOSITORY/`.
 
-After every later upload, change `VERSION` in `sw.js` (it is `v14` now; next `v15`), then run `python3 extras/tools/lock_version.py` so installed copies refresh.
+After every later upload, change `VERSION` in `sw.js` (it is `v16` now; next `v17`), then run `python3 extras/tools/lock_version.py` so installed copies refresh.
 
 ## Architecture (`app.js`)
 
@@ -131,3 +131,7 @@ The Focus scene reads `FTSettings.get('traveller')` (`'boy'` default, or `'girl'
 - Foreground plants scroll at the ground's speed (was 1.35x) and follow the 6-degree slope, so they stay rooted.
 - Grass strip edges are softer, with a very shallow curve that scrolls with the ground; thickness is unchanged.
 - `sw.js` VERSION `v14`; `extras/version-lock.json` re-locked.
+
+
+## V16 - Pause scene
+Pause dissolves (0.7 s) into the approved seated traveller with the backpack set down behind; only the timer digits blink; Resume dissolves back and the timer continues from the paused second. See `INTEGRATION_REPORT.md`. Rebuild the art with `python3 extras/tools/build_v16_rest.py`.
