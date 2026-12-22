@@ -1,0 +1,33 @@
+/* Daily report. Everything is scoped to #view-camp. */
+#view-camp { overflow-y: auto; -webkit-overflow-scrolling: touch; background: #0d3050; }
+.rp { max-width: 480px; margin: 0 auto; min-height: 100%; display: flex; flex-direction: column; padding: env(safe-area-inset-top, 0px) 0 calc(env(safe-area-inset-bottom, 0px) + 16px); animation: rp-in .7s ease both; }
+.rp-hero { position: relative; }
+.rp-hero img { display: block; width: 100%; height: auto; -webkit-mask-image: linear-gradient(#000 86%, transparent); mask-image: linear-gradient(#000 86%, transparent); }
+.rp h2 { position: absolute; top: 15%; inset-inline: 0; margin: 0; text-align: center; font-size: clamp(26px, 8vw, 36px); text-shadow: 0 3px 10px #0008; }
+.rp h2::before, .rp h2::after { content: ""; display: inline-block; width: 16px; height: 4px; border-radius: 4px; background: #ffd66b; margin: 0 12px; vertical-align: middle; transform: rotate(35deg); box-shadow: 0 -11px 0 -.5px #ffd66b; }
+.rp h2::after { transform: rotate(-35deg); }
+.rp-glow { position: absolute; border-radius: 50%; mix-blend-mode: screen; pointer-events: none; background: radial-gradient(#ffb445aa, #ff8a2000 70%); animation: rp-flicker 1.3s ease-in-out infinite alternate; }
+.rp-glow.fire { left: 65%; top: 68%; width: 23%; height: 28%; }
+.rp-glow.lamp { left: 49%; top: 66%; width: 13%; height: 18%; animation-duration: 2.6s; }
+.rp-spark { position: absolute; left: 76%; top: 72%; width: 3px; height: 3px; border-radius: 50%; background: #ffd27a; animation: rp-spark 2.4s ease-out infinite; }
+.rp-spark.s2 { left: 78%; animation-delay: .8s; } .rp-spark.s3 { left: 74.5%; animation-delay: 1.6s; }
+.rp-glass { background: linear-gradient(160deg, #6fa8d42b, #3c74a316); border: 1px solid #a9d4f238; border-radius: 18px; box-shadow: 0 10px 24px -14px #000a, inset 0 1px 0 #ffffff14; }
+.rp-card { margin: -10px 14px 0; padding: 10px; border-radius: 26px; position: relative; }
+.rp svg { fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; width: 34px; height: 34px; }
+.rp svg .gold { fill: #ffd66b; stroke: #ffd66b; } .rp svg .tick { stroke: #ffd66b; stroke-width: 4; }
+.rp-main { display: flex; align-items: center; justify-content: center; gap: 18px; direction: ltr; padding: 10px; text-align: center; }
+.rp-main > div { direction: inherit; } [lang="fa"] .rp-main { flex-direction: row-reverse; }
+.rp-main svg { stroke: #ffd66b; width: 42px; height: 42px; }
+.rp-main span { display: block; font-weight: 600; font-size: 17px; }
+.rp-main b { display: block; color: #ffd66b; font-size: 34px; line-height: 1.35; unicode-bidi: plaintext; }
+.rp-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+.rp-stat { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 12px 4px; text-align: center; }
+.rp-stat span { font-size: 12.5px; font-weight: 600; }
+.rp-stat b { color: #ffd66b; font-size: 16px; unicode-bidi: plaintext; }
+.rp-card p { margin: 14px 8px 6px; text-align: center; font-size: 14.5px; line-height: 1.9; }
+.rp button { margin: 14px 18px 0; min-height: 56px; flex: none; border: 0; border-radius: 99px; background: linear-gradient(#ffe083, #ffbc35); color: #3b2a00; font: 800 19px var(--font); box-shadow: 0 10px 22px -10px #f2b233cc; cursor: pointer; }
+.rp button:active { transform: scale(.98); } .rp button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+@keyframes rp-in { from { opacity: 0; transform: translateY(12px); } }
+@keyframes rp-flicker { from { opacity: .35; transform: scale(.93); } to { opacity: .9; transform: scale(1.06); } }
+@keyframes rp-spark { from { opacity: 1; } to { opacity: 0; transform: translate(8px, -55px); } }
+@media (prefers-reduced-motion: reduce) { .rp, .rp-glow, .rp-spark { animation: none; } .rp-spark { display: none; } }
