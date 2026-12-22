@@ -1,3 +1,15 @@
+# V16.2: campfire during Pause
+
+## Changes (service worker VERSION v16.1 -> v16.2)
+- `focus-traveller/scene.js`: small code-drawn campfire (stones, logs, flames, sparks, soft glow) in front of the seated traveller, only while paused. The frame loop keeps running while paused (about 30 fps). With Reduce Motion the fire is static.
+- `focus-traveller/sw.js`: VERSION only. `extras/version-lock.json`: regenerated. No asset changed.
+
+## Tested (Chromium via Playwright; NOT Safari, NOT a real iPhone)
+- Campfire comparison with V16.1, Boy and Girl: 12 of 14 checks pass; the 2 others used a too-tight vertical bound (changes end at ground level, above the buttons). Running view is pixel-identical to V16.1.
+- Ghost test (clock frozen while comparing): 54/54. `test_v16_pause.py`: 51/51.
+- `run_v3.sh`: 100 pass, 4 fail, 4 crashes. The extra failure (M8, cross-tab music) passed on two separate reruns; the rest match V16.1.
+- Older `run_legacy.py` tests were not rerun. Battery use on a phone was not measured.
+
 # V16.1: Pause/Resume ghost fix
 
 ## Cause
