@@ -325,7 +325,7 @@
     let name = (global.location.hash || '').replace('#', '');
     if (VIEWS.indexOf(name) < 0) name = 'dashboard';
     const sess = safe(() => api.getActiveSession(), null);
-    if (sess && name !== 'focus') return redirect('focus');       // only one session, and it lives in the scene
+    if (sess && name !== 'focus' && name !== 'journey') return redirect('focus'); // the session lives in the scene; the mountain may be viewed
     if (!sess && name === 'focus') return redirect('dashboard');
     if (name === 'camp' && !campInfo) campInfo = unstash();
     if (name === 'camp' && !campInfo) return redirect('dashboard');

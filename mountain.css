@@ -1,0 +1,23 @@
+/* Mountain journey screen, scoped to #view-journey (plus the small map button on the focus screen). */
+#view-journey { overflow-y: auto; background: linear-gradient(#24679f 0 30%, #0e3f6e 70%); }
+.mj { max-width: 480px; margin: 0 auto; min-height: 100%; display: flex; flex-direction: column; color: #fff; text-align: center; padding: env(safe-area-inset-top, 0px) 0 calc(env(safe-area-inset-bottom, 0px) + 16px); }
+.mj header { position: relative; padding-top: 10px; } .mj h2 { margin: 0; font-size: 24px; }
+.mj h2::before, .mj h2::after { content: "✦"; color: #ffd66b; font-size: 14px; margin: 0 12px; }
+#j-back { position: absolute; inset-inline-start: 12px; top: 8px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: #0003; color: #fff; font-size: 26px; }
+#j-name { margin: 2px 40px 0; font-size: 13px; opacity: .85; }
+.mj svg { display: block; width: 100%; height: auto; flex: none; -webkit-mask-image: linear-gradient(transparent, #000 4%, #000 90%, transparent); mask-image: linear-gradient(transparent, #000 4%, #000 90%, transparent); }
+#j-trail, #j-done, .mj .dots { fill: none; stroke-linecap: round; }
+#j-trail { stroke: none; } #j-done { stroke: #ffd66b; stroke-width: 22; opacity: .85; filter: drop-shadow(0 0 8px #ffc23d); }
+.mj .dots { stroke: #fff; stroke-width: 9; stroke-dasharray: .1 26; }
+.mj .halo { fill: #ffe9a8; opacity: .8; animation: mj-glow 1.4s ease-in-out infinite alternate; }
+.mj #j-trav rect { fill: #fff; } #j-tag { fill: #12355c; font: 800 34px var(--font); text-anchor: middle; direction: ltr; }
+.mj.climbing .body { animation: mj-step .7s ease-in-out infinite alternate; }
+.mj section { margin: -6px 14px 0; position: relative; padding: 16px 18px; border-radius: 26px; background: #1b4f86e6; border: 1.5px solid #8cc4ee66; }
+.mj h3 { margin: 0 0 6px; color: #ffe38c; font-size: 22px; } .mj section p { margin: 0; font-size: 14.5px; line-height: 1.9; }
+#j-go { margin: 14px 18px 0; flex: none; min-height: 56px; border: 0; border-radius: 99px; background: linear-gradient(#ffe083, #ffbc35); color: #3b2a00; font: 800 19px var(--font); }
+.mj .burst { stroke: #ffd66b; stroke-width: 9; stroke-linecap: round; opacity: 0; }
+.mj.done .burst { animation: mj-burst 1.8s ease-out infinite; }
+.hud.top > #f-map { pointer-events: auto; position: absolute; top: calc(env(safe-area-inset-top, 0px) + 14px); inset-inline-end: 14px; min-height: 42px; padding: 0 12px; border-radius: 99px; border: 1.5px solid #fff8; background: #0a2c4299; color: #fff; font: 800 13px var(--font); }
+@keyframes mj-glow { to { opacity: .35; } } @keyframes mj-step { to { transform: translateY(-7px); } }
+@keyframes mj-burst { 20% { opacity: 1; } 80%, 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .mj .halo, .mj .body, .mj.done .burst { animation: none !important; } }
