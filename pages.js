@@ -258,12 +258,12 @@
     // Home avatar and the little traveller on the new-journey picture follow the choice
     const applyTraveller = () => {
       const g = S.get('traveller') === 'girl', a = $('home-avatar'), n = $('nj-trav');
-      if (a) a.src = './assets/' + (g ? 'girl-avatar' : 'avatar') + '.webp';
+      if (a) a.src = './assets/' + (g ? 'girl-avatar' : 'home-boy') + '.webp';
       if (n) n.setAttribute('href', './assets/' + (g ? 'girl-idle' : 'idle') + '.webp');
     };
     // If the chosen traveller's picture cannot load, show the other one instead of a broken image.
     const ha = $('home-avatar');
-    if (ha) ha.addEventListener('error', () => { const f = './assets/' + (S.get('traveller') === 'girl' ? 'avatar' : 'girl-avatar') + '.webp'; if (!ha.src.endsWith(f.slice(1))) ha.src = f; });
+    if (ha) ha.addEventListener('error', () => { const f = './assets/' + (S.get('traveller') === 'girl' ? 'home-boy' : 'girl-avatar') + '.webp'; if (!ha.src.endsWith(f.slice(1))) ha.src = f; });
     applyTraveller(); S.subscribe(applyTraveller);
     if (global.FTArt) global.FTArt.onCharacterReady(() => { const n = $('nj-trav'); if (n) n.setAttribute('href', './assets/' + global.FTArt.poseName() + '.webp'); });
   }

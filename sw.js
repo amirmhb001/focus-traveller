@@ -4,11 +4,11 @@
      otherwise this version is NOT installed and the last complete version keeps working.
    - One version = one cache. Cached files are never overwritten behind your back, so the app can never run on a mix of old and new files.
    - Activation deletes the caches of older versions. */
-const VERSION = 'v20.8.3-r2';
+const VERSION = 'v20.8.5';
 const CACHE = 'focus-traveller-' + VERSION;
 const CORE = ['./', './index.html', './style.css', './report.css', './report.js', './mountain.css', './mountain.js', './quotes.js', './summit.js', './summit.css', './app.js', './i18n.js', './music.js', './scene.js', './camp.js', './journey.js', './pages.js', './ui.js', './motion.js', './motion.css',
   './manifest.webmanifest', './assets/tracks.json', './assets/hx-trophy.webp', './assets/hx-peak.webp', './assets/hx-leaves.webp', './assets/hx-candle.webp', './assets/hx-landscape.webp', './assets/hx-trophy-laurel.webp', './assets/hx-paper.webp'];
-const ART = ['sky', 'far', 'mid', 'trunks', 'front', 'ground', 'idle', 'boy-walk', 'girl-walk', 'girl-idle', 'avatar', 'girl-avatar', 'bush-1', 'bush-2', 'bush-3',
+const ART = ['home-scene', 'home-boy', 'home-clouds', 'sky', 'far', 'mid', 'trunks', 'front', 'ground', 'idle', 'boy-walk', 'girl-walk', 'girl-idle', 'avatar', 'girl-avatar', 'bush-1', 'bush-2', 'bush-3',
   'tuft-1', 'tuft-2', 'tuft-3', 'tuft-4', 'tuft-5', 'tuft-6', 'tuft-7', 'rock-1', 'rock-2', 'seated-boy', 'seated-girl', 'pack-boy', 'pack-girl', 'report-camp', 'journey-mountain'].map(n => './assets/' + n + '.webp')
   .concat(['./assets/icon-192.png', './assets/icon-512.png', './assets/icon-maskable-512.png', './assets/apple-touch-icon.png', './assets/favicon-32.png', './assets/favicon-48.png', './assets/favicon.ico']);
 

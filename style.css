@@ -523,3 +523,26 @@ html[lang="fa"] .switch[aria-checked="true"]::after { transform: translateX(-22p
 #h-body .hx-sum img{width:84px;height:58px;border-radius:0;object-fit:contain}
 #h-body .hx-list{background:none;border:0;box-shadow:none;padding:0}
 #h-body .hx-item{background:url(assets/hx-paper.webp),#fcf3df;border:1px solid #e2d3b4;border-radius:18px;margin-top:8px;padding:6px 14px;box-shadow:0 3px 9px rgba(120,95,50,.14)}
+
+/* V20.8.4 Home: watercolor storybook. V20.8.5 layout: avatar, quote, Focus + music, then the landscape, in one column.
+   The artwork is 941x1672 and its summit is 950 artwork px above the bottom edge (= 100.96cqw).
+   Tall screens: .home-cta takes the free space. Short screens: the landscape slides down and is clipped at the bottom. */
+#view-dashboard{background:#fbf3e2;color:#2a5a8c}#view-dashboard .backdrop{display:none}
+#view-dashboard .home-page{padding:0 0 calc(100px + var(--sab));max-width:480px;margin:0 auto;display:block;container-type:inline-size}
+#view-dashboard .hero{--top:calc(var(--sat,env(safe-area-inset-top,0px)) + 16px);display:flex;flex-direction:column;position:relative;height:100vh;height:100dvh;min-height:calc(var(--top) + 60cqw + 215px);padding-top:var(--top);margin-bottom:12px;overflow:hidden;overflow:clip;background:url(assets/home-clouds.webp) left -40% top 30%/55% auto no-repeat}
+.hero>*{position:relative;z-index:1;flex:none}
+.hero .home-welcome{margin:0 4.4cqw;direction:ltr}.hero .avatar{width:16cqw;height:16cqw;border-radius:50%;border:2px solid #fbf1dc;box-shadow:var(--shadow-s);object-fit:cover}
+/* min-height holds two lines + source, so the Focus button does not jump when the quote changes */
+.hero .home-quote{margin:2px 8cqw 0;min-height:calc(3.3em + 24px);color:#5a3522;font-size:clamp(16px,5cqw,23px);line-height:1.65;text-wrap:balance}.hero .home-quote small{color:#17706a}
+.hero .home-cta{flex:1 0 auto;display:grid;place-items:center;margin:0;padding:8px 0}
+.hero .home-music{position:absolute;top:50%;left:4cqw;width:14cqw;height:14cqw;min-width:44px;min-height:44px;margin-top:calc(10cqw - 7cqw);border-radius:50%;background:#fbf1dc}
+.hero .home-music svg{width:50%;height:50%}
+.hero .focus-btn{width:42cqw;height:42cqw;border-radius:50%;background:#f4ead2;box-shadow:0 8px 20px #3b4a2a40;padding:0;display:grid;place-items:center;animation:none}
+.hero .focus-core{width:83%;height:83%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#4f8cc4,#2d6aa6 70%,#285f97);box-shadow:inset 0 0 14px #1d4a7a80,0 2px 5px #2a507a66;display:grid;place-content:center;font-size:12cqw;color:#fff8e8;animation:none}
+.hero .focus-core [lang=en]{font-size:8.6cqw}
+.hero>.home-art{z-index:0;margin:0;padding:0;min-height:0;max-height:none;height:104cqw;display:block;pointer-events:none}
+.home-art:before{content:'';position:absolute;left:0;right:0;bottom:0;height:calc(100cqw * 1672 / 941);background:url(assets/home-scene.webp) bottom/100% auto no-repeat;-webkit-mask-image:linear-gradient(transparent 38%,#000 47%);mask-image:linear-gradient(transparent 38%,#000 47%)}
+.hero:after{content:'';position:absolute;top:11%;right:-8%;width:52%;aspect-ratio:221/160;background:url(assets/home-clouds.webp) center/contain no-repeat;pointer-events:none}
+#view-dashboard .home-journeys{margin:0 14px}
+#view-dashboard .bottom-nav{max-width:464px;margin-bottom:calc(8px + var(--sab));left:8px;right:8px;background:#fbf1dc;border-radius:30px;padding:8px;border:0;box-shadow:0 4px 16px #3b4a2a33}
+#view-dashboard .nav-item{color:#1f5188;border-radius:22px}#view-dashboard .nav-item[aria-current=page]{background:#dfe5df}#view-dashboard .nav-item[aria-current=page]:after{background:#eaa31a}

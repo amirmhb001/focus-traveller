@@ -77,18 +77,7 @@
     <div class="backdrop" aria-hidden="true"></div>
     <div class="page home-page">
 
-      <header class="brand home-top">
-        <div class="brand-text">
-          <h1>Focus Traveller</h1>
-          <p data-i18n="app.tagline">هر ساعت تمرکز، یک قدم تا قله.</p>
-        </div>
-        <!-- Language switch. Buttons only carry data-ft-lang; ui.js calls FTI18n.setLang and keeps aria-pressed in sync. -->
-        <div class="lang-switch" role="group" aria-label="زبان / Language">
-          <button type="button" class="lang-btn" data-ft-lang="fa" lang="fa" aria-pressed="true">فارسی</button>
-          <button type="button" class="lang-btn" data-ft-lang="en" lang="en" aria-pressed="false">English</button>
-        </div>
-      </header>
-
+      <div class="hero">
       <div id="d-alert" class="alert" role="alert" hidden>
         <p id="d-alert-text"></p>
         <button id="d-raw" class="btn ghost small" type="button" data-i18n="d.rawData">ذخیره یک نسخه از داده‌های خام</button>
@@ -96,66 +85,30 @@
 
       <!-- Welcome: traveller avatar with a speech bubble, then a short line of encouragement -->
       <div class="home-welcome">
-        <div class="welcome-bubble" id="home-bubble">
-          <p class="welcome-text">
-            <span data-l="fa" lang="fa">سلام مسافر! آماده‌ای همه‌چیز را کنار بگذاری و راهی شوی؟</span>
-            <span data-l="en" lang="en">Hello, traveller! Ready to put everything down and set out?</span>
-          </p>
-        </div>
-        <img class="avatar" id="home-avatar" src="./assets/avatar.webp" alt="" width="64" height="60">
+        <img class="avatar" id="home-avatar" src="./assets/home-boy.webp" alt="" width="64" height="64">
       </div>
       <p class="home-quote" id="home-quote">
         <span data-l="fa" lang="fa">آرام و پیوسته، قدم به قدم.</span>
         <span data-l="en" lang="en">Slow and steady, one step at a time.</span>
       </p>
 
-      <!-- Illustrated mountain: a distant Damavand-like cone, saffron sun, cypresses, a mudbrick village with one turquoise dome. -->
-      <div class="home-art" id="home-art">
-        <button id="home-music" class="home-music" type="button" data-state="na" aria-pressed="false" aria-label="">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5.5l11-2V16"/><circle cx="6.5" cy="18" r="2.6"/><circle cx="17.5" cy="16" r="2.6"/><line class="slash" x1="3.5" y1="3.5" x2="21" y2="21"/></svg>
-        </button>
-        <svg viewBox="0 0 360 260" role="img" aria-label="Mountain / کوهستان" preserveAspectRatio="xMidYMax meet">
-          <defs>
-            <linearGradient id="hm-cone" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4c93cf"/><stop offset="1" stop-color="#2a5f98"/></linearGradient>
-            <linearGradient id="hm-far" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fbfe0"/><stop offset="1" stop-color="#b9d9e6"/></linearGradient>
-          </defs>
-          <ellipse cx="180" cy="240" rx="168" ry="13" fill="#eadfc4" opacity=".7"/>
-          <circle cx="288" cy="70" r="19" fill="#f2b233"/><circle cx="288" cy="70" r="26" fill="#f2b233" opacity=".18"/>
-          <path d="M-6,236 L40,170 L66,196 L104,138 L146,200 L168,236Z" fill="url(#hm-far)" opacity=".8"/>
-          <path d="M34,236 C76,172 128,112 186,44 C230,104 282,172 330,236Z" fill="url(#hm-cone)"/>
-          <path d="M186,44 C230,104 282,172 330,236 L228,236 C226,160 208,100 186,44Z" fill="#1f4b7e" opacity=".5"/>
-          <path d="M186,44 C172,64 160,82 142,98 L158,94 L164,112 L180,92 L192,110 L204,92 L216,106 C206,84 196,64 186,44Z" fill="#f7f0de"/>
-          <path d="M120,150 C136,142 150,148 160,160 M214,150 C228,162 246,176 262,196" stroke="#8cbbe4" stroke-width="2.2" fill="none" stroke-linecap="round" opacity=".6"/>
-          <path d="M-4,236 C28,206 62,184 98,172 C124,196 150,218 176,236Z" fill="#2fa3a0"/>
-          <path d="M196,236 C236,208 276,194 318,188 C342,204 354,220 364,236Z" fill="#3b8f8c"/>
-          <!-- mudbrick village + one turquoise dome -->
-          <g transform="translate(226,206)">
-            <rect x="0" y="12" width="22" height="16" fill="#d8b07a"/><rect x="-1" y="10" width="24" height="3.5" fill="#c99a63"/><rect x="8" y="19" width="6" height="9" fill="#8f633a"/>
-            <rect x="25" y="5" width="20" height="23" fill="#cfa36b"/><rect x="24" y="3" width="22" height="3.5" fill="#c08f58"/><rect x="31" y="14" width="5" height="5" fill="#8f633a"/>
-            <rect x="49" y="10" width="26" height="18" fill="#e3c18c"/>
-            <path d="M52,10 A10,10 0 0 1 72,10Z" fill="#2fb5aa"/><path d="M52,10 A10,10 0 0 1 62,0 L62,10Z" fill="#5fd0c5" opacity=".6"/>
-            <line x1="62" y1="0" x2="62" y2="-5" stroke="#f2b233" stroke-width="1.6" stroke-linecap="round"/>
-            <path d="M58,28 L58,20 A4,4 0 0 1 66,20 L66,28Z" fill="#8f633a"/>
-          </g>
-          <use href="#ftx-cypress" transform="translate(50,236) scale(1.15)"/>
-          <use href="#ftx-cypress" transform="translate(72,238) scale(.8)"/>
-          <use href="#ftx-cypress" transform="translate(316,238) scale(1)"/>
-          <use href="#ftx-cypress" transform="translate(336,236) scale(1.2)"/>
-          <path d="M120,236 C122,224 126,220 130,214 M130,236 C130,226 136,222 142,220 M140,236 C142,228 146,226 150,224" stroke="#1d6b66" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-        </svg>
-      </div>
-
       <!-- The big circular Focus button. Today: starts the selected journey, or opens the create-journey form when none exists
            (small glue script below). Next developer: point data-ft-action="open-new-journey" at the New Journey screen. -->
       <div class="home-cta">
+        <button id="home-music" class="home-music" type="button" data-state="na" aria-pressed="false" aria-label="">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5.5l11-2V16"/><circle cx="6.5" cy="18" r="2.6"/><circle cx="17.5" cy="16" r="2.6"/><line class="slash" x1="3.5" y1="3.5" x2="21" y2="21"/></svg>
+        </button>
         <button id="d-focus" class="focus-btn" type="button" data-ft-action="open-new-journey">
-          <span class="focus-ring ring-3" aria-hidden="true"></span>
-          <span class="focus-ring ring-2" aria-hidden="true"></span>
           <span class="focus-core">
             <span data-l="fa" lang="fa">تمرکز</span>
             <span data-l="en" lang="en">Focus</span>
           </span>
         </button>
+      </div>
+
+      <!-- Watercolor landscape (style.css). Its box starts just above the summit, so nothing in the column above can cover the peak. -->
+      <div class="home-art" id="home-art" aria-hidden="true"></div>
+
       </div>
 
       <!-- Journeys: progress totals, history link, list of journeys, create button -->
