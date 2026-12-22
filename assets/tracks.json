@@ -1,1 +1,2 @@
-{ "tracks": [] }
+{ "home": { "file": "FocusTraveller_Home_sample_v1_loop.wav", "seconds": 30 },
+  "tracks": [ { "id": "journey-v2", "file": "FocusTraveller_Journey_sample_v2.mp3", "seconds": 30, "name": { "en": "Night forest", "fa": "جنگل شب" } } ] }
