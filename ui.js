@@ -50,6 +50,7 @@
     const onKey = e => { if (e.key === 'Escape') close(); };
     const opener = doc.activeElement;
     function close() {
+      if (global.FTMotion) safe(() => global.FTMotion.dismiss(back));
       host.hidden = true; host.replaceChildren(); doc.documentElement.classList.remove('sheet-open');
       doc.removeEventListener('keydown', onKey); closeSheet = null; if (opener && opener.focus) opener.focus();
     }
@@ -356,9 +357,11 @@
     if (current === 'camp') global.FTCamp.hide();
     if (current === 'breathe' && name !== 'breathe') { if (name !== 'focus') clearPrep(); stopBreathing(); }
     if (current === 'history' || current === 'settings') global.FTPages.hide();
+    const prev = current;
     current = name;
     VIEWS.forEach(v => { $('view-' + v).hidden = v !== name; });
     doc.body.dataset.view = name;
+    if (global.FTMotion) safe(() => global.FTMotion.go(prev, name));
     global.scrollTo(0, 0);
     if (name === 'dashboard') renderDashboard();
     else if (name === 'journey') { global.FTJourney.show(api.getSelectedProject(), { from: journeyFrom }); journeyFrom = null; }

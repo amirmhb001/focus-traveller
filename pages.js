@@ -103,7 +103,7 @@
     const boxes = () => [[h, L('ساعت', 'Hours')], [mi, L('دقیقه', 'Minutes')], [sec, L('ثانیه', 'Seconds')]].map(([e, name]) => {
       e.type = 'text'; e.value = fa(e.value); e.setAttribute('aria-label', name); return el('label', { class: 'hx-box' }, el('span', { text: name }), e); });
     const addLayout = () => [el('h3', { text: L('افزودن دستی', 'Add manually') }), field(L('تسک', 'Task'), proj),
-      field(L('تاریخ', 'Date'), el('button', { type: 'button', class: 'hx-date', onclick: () => { pick.hidden = !pick.hidden; } }, dateText, ic('cal')), pick),
+      field(L('تاریخ', 'Date'), el('button', { type: 'button', class: 'hx-date', onclick: () => { if (global.FTMotion) global.FTMotion.fold(pick); else pick.hidden = !pick.hidden; } }, dateText, ic('cal')), pick),
       field(L('مدت', 'Duration'), el('div', { class: 'hx-boxes' }, ...boxes())), field(L('یادداشت', 'Notes'), note)];
     dialog(!s ? addLayout() : [s ? null : row(L('سفر', 'Journey'), proj), row(L('تاریخ (سال، ماه، روز)', 'Date (year, month, day)'), y, m, d), row(L('ساعت شروع', 'Start time'), tm),
       row(L('مدت: ساعت، دقیقه، ثانیه', 'Duration: h, m, s'), h, mi, sec), row(L('یادداشت', 'Notes'), note)].filter(Boolean), L('ذخیره', 'Save'), () => {

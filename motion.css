@@ -1,0 +1,45 @@
+/* Focus Traveller motion language: one easing, soft travel, no bounce. */
+:root { --ftm-ease: cubic-bezier(.22,.8,.3,1); }
+/* Only page children move, never .view, so fixed bars and scene measurements stay put. */
+body[data-motion] .page > :not(.bottom-nav) { animation: ftm-forward .46s var(--ftm-ease) .1s backwards; }
+body[data-motion="back"] .page > :not(.bottom-nav) { animation-name: ftm-back; }
+body[data-motion] .page > :nth-child(2) { animation-delay: .13s; }
+body[data-motion] .page > :nth-child(n+3) { animation-delay: .16s; }
+@keyframes ftm-forward { from { opacity: 0; translate: 18px 4px; } }
+@keyframes ftm-back { from { opacity: 0; translate: -18px 0; } }
+.ftm-veil { position: fixed; inset: 0; z-index: 50; pointer-events: none; opacity: 0; animation: ftm-enter .7s var(--ftm-ease); }
+/* Journey: morning mist you walk through */
+.ftm-enter { background: radial-gradient(circle at 50% 62%, rgba(246,242,227,.55), #dfeaf0 75%); }
+/* Focus: the world closes in quietly, then opens */
+.ftm-immerse { background: radial-gradient(circle at 50% 45%, rgba(24,64,95,.55), #18405f 72%); animation-name: ftm-immerse; animation-duration: .85s; }
+/* Camp: warm dusk settling */
+.ftm-arrive { background: linear-gradient(#4a3b5c, #b97a55 65%, #f0c58a); animation-name: ftm-arrive; animation-duration: .95s; }
+.ftm-home { background: #f6f2e3; animation-duration: .4s; }
+@keyframes ftm-enter { 0% { opacity: 0; } 22% { opacity: .95; } to { opacity: 0; scale: 1.18; } }
+@keyframes ftm-immerse { 0% { opacity: 0; } 22% { opacity: .95; } to { opacity: 0; scale: 1.3; } }
+@keyframes ftm-arrive { 0% { opacity: 0; } 22% { opacity: .9; } to { opacity: 0; translate: 0 7%; } }
+/* Popups */
+html.ftm #sheet-host .sheet-back { animation: ftm-fade .24s ease backwards; }
+html.ftm #sheet-host .sheet { animation: ftm-sheet .34s var(--ftm-ease) backwards; }
+.ftm-ghost { position: fixed; inset: 0; z-index: 55; pointer-events: none; animation: ftm-out .22s ease-in forwards; }
+.ftm-ghost * { pointer-events: none !important; }
+.ftm-ghost .sheet { animation: ftm-drop .22s ease-in forwards; }
+@keyframes ftm-fade { from { opacity: 0; } }
+@keyframes ftm-sheet { from { translate: 0 28px; opacity: .4; } }
+@keyframes ftm-out { to { opacity: 0; } }
+@keyframes ftm-drop { to { translate: 0 22px; } }
+/* Fields and selectors */
+input, textarea, select { transition: border-color .2s ease, box-shadow .25s var(--ftm-ease), background-color .2s ease; }
+[aria-pressed] { transition: background-color .22s ease, color .22s ease, box-shadow .25s var(--ftm-ease); }
+html.ftm .btn:active { transform: none; }
+@media (prefers-reduced-motion: reduce) { .ftm-veil, .ftm-ghost { display: none; } }
+/* Outgoing screen */
+.view.ftm-leaving { position: fixed !important; left: 0; right: 0; bottom: 0; min-height: 0 !important; overflow: hidden; z-index: 40; animation: ftm-exit .24s ease-in forwards !important; }
+.view.ftm-leaving, .view.ftm-leaving * { pointer-events: none !important; }
+body[data-motion] .view.ftm-leaving .page > :not(.bottom-nav) { animation: none; }
+body[data-motion="back"] .view.ftm-leaving { animation-name: ftm-exit-back !important; }
+@keyframes ftm-exit { to { opacity: 0; translate: -18px 0; } }
+@keyframes ftm-exit-back { to { opacity: 0; translate: 18px 0; } }
+/* History date picker opening */
+html.ftm .hx-new .hx-picks:not([hidden]) { animation: ftm-pick .22s var(--ftm-ease); }
+@keyframes ftm-pick { from { opacity: 0; translate: 0 -8px; } }
