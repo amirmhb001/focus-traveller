@@ -368,6 +368,16 @@
     else if (name === 'camp') global.FTCamp.show(campInfo);
     else if (name === 'history') global.FTPages.showHistory();
     else if (name === 'settings') global.FTPages.showSettings();
+    if (global.FTMusic) safe(() => global.FTMusic.screen(name));   // Home music, Journey music or silence
+  }
+
+  // ---------- Home music button ----------
+  function homeMusicIcon() {
+    const b = $('home-music'), M = global.FTMusic; if (!b || !M) return;
+    const st = M.homeState();
+    b.dataset.state = st;
+    b.setAttribute('aria-pressed', st === 'on' ? 'true' : 'false');
+    b.setAttribute('aria-label', I.t(st === 'on' ? 'm.on' : st === 'off' ? 'm.off' : st === 'err' ? 'm.err' : st === 'na' ? 'm.na' : 'm.tap'));
   }
 
   // ---------- wiring ----------
@@ -379,6 +389,14 @@
     const syncLang = () => { const l = I.lang(); doc.querySelectorAll('[data-ft-lang]').forEach(b => b.setAttribute('aria-pressed', b.getAttribute('data-ft-lang') === l ? 'true' : 'false')); };
     doc.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-ft-lang]'); if (b) I.setLang(b.getAttribute('data-ft-lang')); });
     I.onChange(syncLang); syncLang();
+    if (global.FTMusic) {
+      $('home-music').addEventListener('click', () => {
+        const M = global.FTMusic, before = M.homeState();
+        if (before === 'na' || before === 'err') toast(I.t(before === 'na' ? 'm.na' : 'm.err'));
+        M.toggleHome(); homeMusicIcon();
+      });
+      global.FTMusic.subscribe(homeMusicIcon); I.onChange(homeMusicIcon); homeMusicIcon();
+    }
     $('d-settings').addEventListener('click', () => go('settings'));
     $('d-history').addEventListener('click', () => go('history'));
     global.FTPages.onBack = () => go('dashboard');

@@ -479,3 +479,14 @@ html[lang="fa"] .switch[aria-checked="true"]::after { transform: translateX(-22p
 .hx-new .hx-boxes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.hx-new .hx-box{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;text-align:center;background:#fff}.hx-new .hx-box span{display:block;background:#f1ece2;font-size:12px;padding:3px}.hx-new .hx-box input{border:0;border-radius:0;text-align:center;background:#fff;color:var(--ink)}
 .hx-new textarea{height:58px;resize:none}
 .hx-new .hx-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:14px}.hx-new .hx-actions button{width:100%;min-width:0;height:42px;margin:0;border-radius:13px;background:#f1efed;color:var(--ink)}.hx-new .hx-actions .ok{order:-1;background:var(--blue);border-color:var(--blue);color:#fff}
+
+/* V20.6 Home music button: sits in the free corner beside the mountain, so nothing else moves */
+.home-art { position: relative; }
+.home-music { position: absolute; top: 0; left: 0; z-index: 2; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 1.5px solid var(--line); background: var(--paper); color: var(--blue); box-shadow: var(--shadow-s); cursor: pointer; touch-action: manipulation; }
+.home-music:active { transform: scale(.92); }
+.home-music svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.home-art .home-music svg { width: 22px; height: 22px; filter: none; }
+.home-music .slash { display: none; }
+.home-music[data-state="off"], .home-music[data-state="na"], .home-music[data-state="err"] { color: var(--ink2); }
+.home-music[data-state="off"] .slash, .home-music[data-state="na"] .slash, .home-music[data-state="err"] .slash { display: block; }
+.home-music:focus-visible { outline: 3px solid rgba(47, 181, 170, .65); outline-offset: 2px; }

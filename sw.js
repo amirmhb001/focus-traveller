@@ -4,7 +4,7 @@
      otherwise this version is NOT installed and the last complete version keeps working.
    - One version = one cache. Cached files are never overwritten behind your back, so the app can never run on a mix of old and new files.
    - Activation deletes the caches of older versions. */
-const VERSION = 'v20.5';
+const VERSION = 'v20.6';
 const CACHE = 'focus-traveller-' + VERSION;
 const CORE = ['./', './index.html', './style.css', './report.css', './report.js', './mountain.css', './mountain.js', './app.js', './i18n.js', './music.js', './scene.js', './camp.js', './journey.js', './pages.js', './ui.js',
   './manifest.webmanifest', './assets/tracks.json', './assets/hx-trophy.webp', './assets/hx-peak.webp', './assets/hx-leaves.webp'];
@@ -30,7 +30,7 @@ async function precache() {
   // Best effort: a missing music file must not block the app itself (the player reports it honestly).
   try {
     const list = await (await cache.match('./assets/tracks.json')).json();
-    await Promise.all(((list && list.tracks) || []).filter(t => t && /^[\w.-]+$/.test(t.file || '')).map(async t => {
+    await Promise.all(((list && list.tracks) || []).concat((list && list.home) || []).filter(t => t && /^[\w.-]+$/.test(t.file || '')).map(async t => {
       try { const r = await fresh('./assets/' + t.file); if (r.ok && r.status === 200) await cache.put('./assets/' + t.file, r); } catch (e) { /* played from the network instead */ }
     }));
   } catch (e) { /* no music list */ }

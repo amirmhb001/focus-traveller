@@ -11,7 +11,7 @@ Screens: **Dashboard → Journey Map → Focus Scene → Camp**, plus **Focus Hi
 | `index.html`, `style.css` | Six screens, one visual language (layout always LTR; Persian text is RTL) |
 | `app.js` | Core only: storage, migrations, timer state machine, public API `window.FocusTraveller` (logic unchanged) |
 | `i18n.js` | Settings store (`focusTravellerSettings`), fa/en dictionary, Persian digits, durations, Jalali dates in Asia/Tehran (`FTSettings`, `FTI18n`, `FTDate`) |
-| `music.js` | Focus music: one looping `<audio>`, started only from a tap, reads `assets/tracks.json`; the UI state always comes from what the audio really does (`FTMusic`) |
+| `music.js` | Music (V20.6): Web Audio, one playing source at most; Home track on menu screens, Journey track from breathing through focus, seamless loops, separate saved switches; files listed in `assets/tracks.json` (`FTMusic`) |
 | `pages.js` | Settings page (Language, Music, System) and Focus History page (days, weeks, months) |
 | `ui.js` | Router, language buttons, Dashboard, journey details (history in Jalali dates, Tehran time; delete lives here), dialogs, backup/restore, service-worker registration |
 | `journey.js` | Journey Map (SVG mountain, winding trail, traveller placed by real progress) |
@@ -23,7 +23,7 @@ Screens: **Dashboard → Journey Map → Focus Scene → Camp**, plus **Focus Hi
 ## Publish from an iPhone
 
 1. github.com in Safari → the repository → **Add file → Upload files**. Select all 13 files from the repository root (the files in the table above, `README.md` included) and commit.
-2. Create the assets folder: **Add file → Create new file**, type `assets/README.txt` as the name (the slash makes the folder), put any text in it, commit. Open the `assets` folder → **Add file → Upload files** → select all 33 files from the `assets` folder of this package (32 images/icons + `tracks.json`) → commit.
+2. Create the assets folder: **Add file → Create new file**, type `assets/README.txt` as the name (the slash makes the folder), put any text in it, commit. Open the `assets` folder → **Add file → Upload files** → select all 33 files from the `assets` folder of this package (the images/icons, `tracks.json` and, since V20.6, the two music files) → commit.
 3. **Settings → Pages**: "Deploy from a branch", `main`, `/ (root)`.
 4. After a minute or two open `https://USERNAME.github.io/REPOSITORY/`.
 
