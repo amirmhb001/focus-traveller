@@ -18,6 +18,7 @@
       musicOn: typeof o.musicOn === 'boolean' ? o.musicOn : DEFAULTS.musicOn,
       track: typeof o.track === 'string' && o.track ? o.track : null,
       volume: Number.isFinite(v) && v >= 0 && v <= 1 ? v : DEFAULTS.volume,
+      calendar: o.calendar === 'gregorian' ? 'gregorian' : 'jalali',
       traveller: TRAVELLERS.indexOf(o.traveller) >= 0 ? o.traveller : DEFAULTS.traveller
     };
   }
@@ -286,15 +287,17 @@
       return { y: d.getUTCFullYear(), m: d.getUTCMonth() + 1, d: d.getUTCDate(), h: d.getUTCHours(), mi: d.getUTCMinutes() };
     }
   }
-  const monthName = (jm, l) => ((l || lang) === 'fa' ? FA_MONTHS : EN_MONTHS)[jm - 1];
+  const greg = () => state.calendar === 'gregorian';
+  const G_MONTHS = { fa: 'ژانویه فوریه مارس آوریل مه ژوئن ژوئیه اوت سپتامبر اکتبر نوامبر دسامبر'.split(' '), en: 'January February March April May June July August September October November December'.split(' ') };
+  const monthName = (jm, l) => greg() ? G_MONTHS[l || lang][jm - 1] : ((l || lang) === 'fa' ? FA_MONTHS : EN_MONTHS)[jm - 1];
   // Everything about one moment as seen in Tehran: Jalali y/m/d, clock, day number and Saturday-based weekday.
   function parts(ms) {
-    const g = tehranParts(ms), j = toJalali(g.y, g.m, g.d);
+    const g = tehranParts(ms), j = greg() ? [g.y, g.m, g.d] : toJalali(g.y, g.m, g.d);
     const dayNum = Math.floor(Date.UTC(g.y, g.m - 1, g.d) / 86400000);
     return { jy: j[0], jm: j[1], jd: j[2], h: g.h, mi: g.mi, dayNum, wd: ((dayNum + 5) % 7 + 7) % 7 };
   }
   function fromDayNum(dn) {
-    const d = new Date(dn * 86400000), j = toJalali(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
+    const d = new Date(dn * 86400000), g = [d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()], j = greg() ? g : toJalali(...g);
     return { jy: j[0], jm: j[1], jd: j[2] };
   }
   const L = l => l || lang;

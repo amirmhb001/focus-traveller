@@ -70,6 +70,11 @@
     return s.accumulatedSeconds + running;
   }
 
+  // Task colours. A project without a valid colour is shown in neutral grey.
+  const PALETTE = [['#a9c8f0','آبی','Blue'],['#b5dcae','سبز','Green'],['#c9b6ec','بنفش','Purple'],['#f4b8cf','صورتی','Pink'],['#f7df8f','زرد','Yellow'],['#f8c4a4','هلویی','Peach'],['#98d8d8','فیروزه‌ای','Turquoise'],['#c4ecd4','نعنایی','Mint'],['#ddd0f6','اسطوخودوسی','Lavender']];
+  const isColor = c => PALETTE.some(x => x[0] === c);
+  global.FTColors = Object.freeze({ list: PALETTE.slice(0, 7), of: p => (p && isColor(p.color) ? p.color : '#cfcac2') });
+
   const api = {
     getProjects: () => copy(load().projects),
     getProject: id => copy(load().projects.find(p => p.id === id) || null),
@@ -77,11 +82,11 @@
       const d = load();
       return copy(d.projects.find(p => p.id === d.selectedProjectId) || null);
     },
-    createProject({ name, description = '', targetHours }) {
+    createProject({ name, description = '', targetHours, color }) {
       return mutate(d => {
         const p = {
           id: newId(), name: cleanName(name), description: String(description).trim(),
-          targetHours: cleanHours(targetHours), totalFocusSeconds: 0,
+          targetHours: cleanHours(targetHours), totalFocusSeconds: 0, ...(isColor(color) ? { color } : {}),
           createdAt: new Date().toISOString(), sessions: [], status: 'active'
         };
         d.projects.push(p);
@@ -95,6 +100,7 @@
         if ('name' in changes) p.name = cleanName(changes.name);
         if ('description' in changes) p.description = String(changes.description).trim();
         if ('targetHours' in changes) p.targetHours = cleanHours(changes.targetHours);
+        if (isColor(changes.color)) p.color = changes.color;
         setStatus(p);
         return p;
       });
@@ -183,6 +189,30 @@
       const d = load();
       const list = id ? find(d, id).sessions : d.projects.flatMap(p => p.sessions);
       return copy(list).sort((a, b) => b.endedAt - a.endedAt);
+    },
+    // id null = new manual record. The project total moves by the difference only.
+    saveSession(projectId, id, { startedAt, durationSeconds, note = '' }) {
+      return mutate(d => {
+        const p = find(d, projectId), dur = Math.floor(durationSeconds);
+        if (!Number.isFinite(startedAt) || !(dur > 0) || dur > 86400 || startedAt + dur * 1000 > Date.now()) throw new Error('invalid');
+        let s = p.sessions.find(x => x.id === id);
+        if (id && !s) throw new Error('Session not found.');
+        const old = s ? s.durationSeconds : 0;
+        if (!s) { s = { id: newId(), projectId: p.id, manual: true }; p.sessions.push(s); }
+        if (s.startedAt !== startedAt || old !== dur) Object.assign(s, { startedAt, endedAt: startedAt + dur * 1000, durationSeconds: dur });
+        s.note = String(note).trim();
+        p.totalFocusSeconds = Math.max(0, p.totalFocusSeconds + dur - old);
+        setStatus(p); return s;
+      });
+    },
+    deleteSession(projectId, id) {
+      return mutate(d => {
+        const p = find(d, projectId), s = p.sessions.find(x => x.id === id);
+        if (!s) return false;
+        p.sessions = p.sessions.filter(x => x !== s);
+        p.totalFocusSeconds = Math.max(0, p.totalFocusSeconds - s.durationSeconds);
+        setStatus(p); return true;
+      });
     },
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); }
   };

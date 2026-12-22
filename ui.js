@@ -80,19 +80,20 @@
     const name = el('input', { id: 'pf-name', maxlength: '80', autocomplete: 'off', dir: 'auto', placeholder: t('p.namePh'), required: true });
     const desc = el('textarea', { id: 'pf-desc', rows: '2', maxlength: '300', dir: 'auto', placeholder: t('p.descPh') });
     const hours = el('input', { id: 'pf-hours', inputmode: 'decimal', autocomplete: 'off', placeholder: t('p.hoursPh') });
+    const colors = colorPicker(p ? p.color : global.FTColors.list[0][0]);
     if (p) { name.value = p.name; desc.value = p.description; hours.value = p.targetHours; }
     const form = el('form', { class: 'form', novalidate: true },
       el('h3', { text: p ? t('p.edit') : t('p.new') }),
       el('label', { for: 'pf-name', text: t('p.name') }), name,
       el('label', { for: 'pf-desc', text: t('p.desc') }), desc,
-      el('label', { for: 'pf-hours', text: t('p.hours') }), hours, err,
+      el('label', { for: 'pf-hours', text: t('p.hours') }), hours, colors.node, err,
       el('div', { class: 'row' },
         el('button', { class: 'btn ghost', type: 'button', text: t('common.cancel'), onclick: () => closeSheet && closeSheet() }),
         el('button', { class: 'btn primary', type: 'submit', text: p ? t('p.save') : t('p.create') })));
     form.addEventListener('submit', e => {
       e.preventDefault();
       try {
-        const values = { name: name.value, description: desc.value, targetHours: normDigits(hours.value) };
+        const values = { name: name.value, description: desc.value, targetHours: normDigits(hours.value), color: colors.value() };
         if (p) api.updateProject(p.id, values); else api.createProject(values);
         closeSheet();
         if (global.navigator.storage && global.navigator.storage.persist) global.navigator.storage.persist().catch(() => {});
@@ -116,10 +117,10 @@
     $('d-list').replaceChildren(...projects.map(p => {
       const g = api.getProjectProgress(p.id), isSel = selected && selected.id === p.id;
       return el('article', { class: 'card' + (isSel ? ' selected' : '') + (g.isComplete ? ' done' : ''), 'data-id': p.id },
-        el('header', {}, el('h3', { text: p.name, dir: 'auto' }), g.isComplete ? el('span', { class: 'badge', text: t('card.summit') }) : null),
+        el('header', {}, el('em', { class: 'tc-dot', style: 'background:' + global.FTColors.of(p) }), el('h3', { text: p.name, dir: 'auto' }), g.isComplete ? el('span', { class: 'badge', text: t('card.summit') }) : null),
         p.description ? el('p', { class: 'desc', text: p.description, dir: 'auto' }) : null,
         el('div', { class: 'meter', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(Math.floor(g.percent)), 'aria-label': t('card.progress') },
-          el('i', { style: `width:${g.percent}%` })),
+          el('i', { style: `width:${g.percent}%` + tint(p) })),
         el('div', { class: 'meta' }, el('span', { text: t('card.of', { done: human(g.completedSeconds), target: I.n(p.targetHours) }) }), el('b', { text: pct(g.percent) })),
         el('div', { class: 'actions' },
           el('button', { class: 'btn primary grow', type: 'button', text: t('card.start'), onclick: () => { try { api.selectProject(p.id); go('journey'); } catch (e) { toast(I.err(e)); } } }),
@@ -145,7 +146,7 @@
       el('h3', { text: p.name, dir: 'auto' }),
       p.description ? el('p', { class: 'hint', text: p.description, dir: 'auto' }) : null,
       el('div', { class: 'j-row' }, el('b', { text: pct(g.percent) }), el('span', { text: t('dt.summary', { done: human(g.completedSeconds), target: I.n(p.targetHours), n: I.count(p.sessions.length) }) })),
-      el('div', { class: 'meter' }, el('i', { style: `width:${g.percent}%` })),
+      el('div', { class: 'meter' }, el('i', { style: `width:${g.percent}%` + tint(p) })),
       el('h4', { text: t('dt.history') }),
       el('ul', { class: 'hist' }, ...rows),
       hist.length > 200 ? el('p', { class: 'hint', text: t('dt.latest') }) : null,
@@ -236,6 +237,20 @@
   const BREATH_IN = 4000, BREATH_OUT = 4000, VEIL = 900;
   const calm = !!(global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches);
   let prep = null, starting = false, prepFor = null;
+  // Compact colour choice; an uncoloured task keeps the default bar until a colour is picked.
+  const tint = p => (p.color ? ';background:' + global.FTColors.of(p) : '');
+  function colorPicker(current) {
+    let value = current;
+    const fa = I.lang() === 'fa', title = fa ? 'رنگ تسک' : 'Task colour';
+    const hint = el('p', { class: 'tc-name', 'aria-live': 'polite' });
+    const name = () => { const c = global.FTColors.list.find(x => x[0] === value); hint.textContent = title + ': ' + (c ? (fa ? c[1] + ' پاستلی' : 'Pastel ' + c[2]) : (fa ? 'رنگ قبلی' : 'current colour')); };
+    name();
+    const node = el('div', { class: 'tc-pick', role: 'radiogroup', 'aria-label': title }, ...global.FTColors.list.map(c => el('button', {
+      type: 'button', role: 'radio', title: c[fa ? 1 : 2], 'aria-label': c[fa ? 1 : 2], 'aria-checked': String(c[0] === value), style: 'background:' + c[0],
+      onclick: e => { value = c[0]; node.querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b === e.currentTarget))); name(); } })));
+    return { node: el('div', {}, node, hint), value: () => value };
+  }
+  let njColor = null;
   const njEls = () => ({ form: $('nj-form'), topic: $('nj-topic'), hours: $('nj-hours'), err: $('nj-error'), go: $('nj-go'), recent: $('nj-recent'), list: $('nj-recent-list') });
 
   function renderNewJourney() {
@@ -259,7 +274,7 @@
     try {
       const hoursText = normDigits(e.hours.value);
       // Blank hours use the value shown as the placeholder (100), so a topic alone is enough to set off.
-      project = api.createProject({ name: e.topic.value, targetHours: hoursText === '' ? normDigits(t('p.hoursPh')) : hoursText });
+      project = api.createProject({ color: njColor && njColor.value(), name: e.topic.value, targetHours: hoursText === '' ? normDigits(t('p.hoursPh')) : hoursText });
     } catch (x) { e.err.textContent = I.err(x); e.err.hidden = false; return; }
     e.topic.value = ''; e.hours.value = '';
     if (global.navigator.storage && global.navigator.storage.persist) global.navigator.storage.persist().catch(() => {});
@@ -381,6 +396,8 @@
       e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
       go('new-journey');
     }, true);
+    const slot = el('div'), mount = () => { njColor = colorPicker(njColor ? njColor.value() : global.FTColors.list[0][0]); slot.replaceChildren(njColor.node); };
+    $('nj-error').before(slot); mount(); I.onChange(mount);
     $('nj-form').addEventListener('submit', submitNewJourney);
     $('nj-back').addEventListener('click', () => go('dashboard'));
     $('br-skip').addEventListener('click', skipBreathing);

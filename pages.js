@@ -45,7 +45,7 @@
       if (!Number.isFinite(st)) return;
       const pt = D.parts(st); count++;
       let d = days.get(pt.dayNum); if (!d) { d = { dayNum: pt.dayNum, pt, total: 0, sessions: [] }; days.set(pt.dayNum, d); }
-      d.total += dur; d.sessions.push({ id: s.id, name: p.name, start: st, dur });
+      d.total += dur; d.sessions.push({ id: s.id, name: p.name, pid: p.id, note: s.note || '', start: st, dur });
       const ws = pt.dayNum - pt.wd; let w = weeks.get(ws); if (!w) { w = { start: ws, total: 0, n: 0 }; weeks.set(ws, w); }
       w.total += dur; w.n++;
       const mk = pt.jy * 12 + pt.jm - 1; let m = months.get(mk); if (!m) { m = { key: mk, jy: pt.jy, jm: pt.jm, total: 0, n: 0 }; months.set(mk, m); }
@@ -65,54 +65,102 @@
       monthTotal: months.has(now.jy * 12 + now.jm - 1) ? months.get(now.jy * 12 + now.jm - 1).total : 0
     };
   }
-  function dayItem(d, data) {
-    const isOpen = open.has(d.dayNum), id = 'day-' + d.dayNum;
-    const tag = [D.weekday(d.pt.wd), d.dayNum === data.today ? t('h.todayTag') : null].filter(Boolean).join(' · ');
-    const list = el('ul', { class: 'day-list', id, hidden: !isOpen },
-      ...d.sessions.map(s => el('li', {},
-        el('span', { class: 'tm', text: D.time(s.start) }),
-        el('span', { class: 'pn', dir: 'auto', text: s.name }),
-        el('span', { class: 'du', text: I.long(s.dur) }))));
-    const head = el('button', { class: 'day-head', type: 'button', 'aria-expanded': String(isOpen), 'aria-controls': id },
-      el('span', { class: 'l' },
-        el('span', { class: 'd1' }, D.day(d.pt), el('small', { text: tag })),
-        el('span', { class: 'd2' }, t('h.total') + ': ', el('b', { text: I.long(d.total) })),
-        el('span', { class: 'd3', text: I.count(d.sessions.length) })),
-      icon(CHEV, 'chev'));
-    head.addEventListener('click', () => {
-      const now = !open.has(d.dayNum);
-      if (now) open.add(d.dayNum); else open.delete(d.dayNum);
-      head.setAttribute('aria-expanded', String(now)); list.hidden = !now;
+  const L = (fa, en) => (I.lang() === 'fa' ? fa : en);
+  let period = 'week';
+  const num = v => +String(v).replace(/[۰-۹]/g, c => c.charCodeAt(0) - 1776);
+  function dayNumOf(y, m, d) {
+    const base = S.get('calendar') === 'gregorian' ? Date.UTC(y, m - 1, d) : Date.UTC(y + 621, 2, 21) + ((m - 1) * 30.4 + d - 1) * 86400000;
+    for (let n = Math.floor(base / 86400000) - 5, end = n + 11; n < end; n++) { const p = D.fromDayNum(n); if (p.jy === y && p.jm === m && p.jd === d) return n; }
+    return null;
+  }
+  const date = p => I.n ? `${I.n(p.jy).replace(/[,٬]/g, '')}/${I.n(p.jm)}/${I.n(p.jd)}` : '';
+  function dialog(children, okText, onOk) {
+    const err = el('p', { class: 'form-error', role: 'alert' });
+    const dlg = el('dialog', { class: 'hx-dlg', dir: I.dir() }, ...children, err, el('div', { class: 'hx-row' },
+      el('button', { type: 'button', text: t('common.cancel'), onclick: () => dlg.close() }),
+      el('button', { type: 'button', class: 'ok', text: okText, onclick: () => {
+        try { onOk(); dlg.close(); } catch (e) { err.textContent = L('تاریخ، ساعت یا مدت معتبر نیست.', 'Check the date, time and duration.'); }
+      } })));
+    dlg.addEventListener('close', () => dlg.remove()); doc.body.append(dlg); dlg.showModal();
+  }
+  function edit(s) {
+    const projects = api.getProjects();
+    if (!projects.length) return dialog([el('p', { text: L('اول یک سفر بسازید.', 'Create a journey first.') })], 'OK', () => {});
+    const st = s ? s.start : Date.now() - 3600000, p = D.parts(st);
+    const sel = (from, to, v, label) => { const e = el('select', { 'aria-label': label }); for (let i = from; i <= to; i++) e.append(el('option', { value: i, text: label === 'month' ? D.monthName(i) : String(i), selected: i === v })); return e; };
+    const y = sel(p.jy - 5, D.parts(Date.now()).jy, p.jy, 'year'), m = sel(1, 12, p.jm, 'month'), d = sel(1, 31, p.jd, 'day');
+    const tm = el('input', { type: 'time', value: `${String(p.h).padStart(2, '0')}:${String(p.mi).padStart(2, '0')}` });
+    const dur = s ? s.dur : 1500;
+    const [h, mi, sec] = [Math.floor(dur / 3600), Math.floor(dur / 60) % 60, dur % 60].map(v => el('input', { type: 'number', min: 0, inputmode: 'numeric', value: v }));
+    const proj = el('select', {}, ...projects.map(x => el('option', { value: x.id, text: x.name })));
+    const note = el('textarea', { rows: 2 }); note.value = s ? s.note : '';
+    const row = (label, ...c) => el('label', {}, label, el('span', { class: 'hx-row' }, ...c));
+    dialog([s ? null : row(L('سفر', 'Journey'), proj), row(L('تاریخ (سال، ماه، روز)', 'Date (year, month, day)'), y, m, d), row(L('ساعت شروع (تهران)', 'Start time (Tehran)'), tm),
+      row(L('مدت: ساعت، دقیقه، ثانیه', 'Duration: h, m, s'), h, mi, sec), row(L('یادداشت', 'Notes'), note)].filter(Boolean), L('ذخیره', 'Save'), () => {
+      const n = dayNumOf(+y.value, +m.value, +d.value), [a, b] = tm.value.split(':').map(Number), v = [h, mi, sec].map(e => num(e.value || 0));
+      if (n === null || !tm.value || v.some(x => !(x >= 0)) || v[1] > 59 || v[2] > 59) throw new Error('invalid');
+      let at = n * 86400000 + (a * 60 + b) * 60000 - 12600000;
+      const q = D.parts(at); at += ((n - q.dayNum) * 1440 + (a - q.h) * 60 + b - q.mi) * 60000; // old DST dates
+      const same = s && q.dayNum === D.parts(s.start).dayNum && tm.value === `${String(p.h).padStart(2, '0')}:${String(p.mi).padStart(2, '0')}` && n === p.dayNum;
+      api.saveSession(s ? s.pid : proj.value, s && s.id, { startedAt: same ? s.start : at, durationSeconds: v[0] * 3600 + v[1] * 60 + v[2], note: note.value });
     });
-    return el('article', { class: 'day' }, head, list);
   }
-  function aggItem(title, tag, total, n) {
-    return el('div', { class: 'agg' },
-      el('span', { class: 'l' }, el('span', { class: 'd1' }, title, tag ? el('small', { text: ' · ' + tag }) : null), el('span', { class: 'd3', text: I.count(n) })),
-      el('span', { class: 'tot', text: I.long(total) }));
-  }
+  const PATHS = { cal: 'M5 5h14v15H5zM5 10h14M9 3v4M15 3v4', clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5h4', bars: 'M6 20v-7M12 20V4M18 20V9', pen: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3', trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5' };
+  const ic = n => icon(PATHS[n], 'hx-ic');
+  const fa = v => I.lang() === 'fa' ? String(v).replace(/\d/g, c => '۰۱۲۳۴۵۶۷۸۹'[c]) : String(v);
+  
   function renderHistory() {
     const body = $('h-body'); if (!body) return;
     let data;
     try { data = collect(); } catch (e) { body.replaceChildren(el('p', { class: 'form-error', role: 'alert', text: I.err(e) })); return; }
-    if (!data.count) { body.replaceChildren(el('div', { class: 'glass empty' }, el('p', { text: t('h.empty') }))); return; }
-    const sum = el('div', { class: 'stats h-sum' },
-      el('div', {}, el('b', { text: I.long(data.todayTotal) }), el('span', { text: t('h.today') })),
-      el('div', {}, el('b', { text: I.long(data.weekTotal) }), el('span', { text: t('h.week') })),
-      el('div', {}, el('b', { text: I.long(data.monthTotal) }), el('span', { text: t('h.month') })));
-    const tabs = el('div', { class: 'seg', role: 'tablist', 'aria-label': t('h.tabs') },
-      ...[['days', 'h.days'], ['weeks', 'h.weeks'], ['months', 'h.months']].map(x => el('button', {
-        type: 'button', role: 'tab', 'aria-selected': String(tab === x[0]), text: t(x[1]),
-        onclick: () => { tab = x[0]; renderHistory(); }
-      })));
-    let rows;
-    if (tab === 'weeks') {
-      rows = data.weeks.map(w => aggItem(t('h.range', { from: D.day(D.fromDayNum(w.start)), to: D.day(D.fromDayNum(w.start + 6)) }),
-        w.start === data.thisWeek ? t('h.week') : '', w.total, w.n));
-    } else if (tab === 'months') {
-      rows = data.months.map(m => aggItem(D.month(m.jy, m.jm), m.key === data.thisMonth ? t('h.month') : '', m.total, m.n));
-    } else rows = data.days.map(d => dayItem(d, data));
-    body.replaceChildren(sum, tabs, ...rows, el('p', { class: 'h-note', text: t('h.note') }));
+    const names = { today: L('امروز', 'Today'), week: L('هفته جاری', 'This week'), month: L('این ماه', 'This month'), all: L('همه', 'All') };
+    const totals = { today: data.todayTotal, week: data.weekTotal, month: data.monthTotal, all: data.days.reduce((x, d) => x + d.total, 0) };
+    const cal = $('h-all'); cal.setAttribute('aria-pressed', String(period === 'all')); cal.setAttribute('aria-label', L('همه سابقه', 'All history'));
+    cal.replaceChildren(ic('cal')); cal.onclick = () => { period = period === 'all' ? 'week' : 'all'; renderHistory(); };
+    const tabs = el('div', { class: 'hx-tabs', dir: I.dir() }, ...[['today', 'clock'], ['week', 'cal'], ['month', 'bars']].map(x => el('button', { type: 'button', 'aria-pressed': String(period === x[0]), onclick: () => { period = x[0]; renderHistory(); } },
+      el('span', {}, ic(x[1]), names[x[0]]), el('b', { text: I.long(totals[x[0]]) }))));
+    const days = data.days.filter(d => period === 'today' ? d.dayNum === data.today : period === 'week' ? d.dayNum - d.pt.wd === data.thisWeek : period === 'all' || d.pt.jy * 12 + d.pt.jm - 1 === data.thisMonth);
+    const tasks = api.getProjects(), color = id => global.FTColors.of(tasks.find(p => p.id === id));
+    const row = (d, sub, mid, onEdit, onDel) => el('div', { class: 'hx-item' },
+      el('i', { class: 'dot', style: 'background:' + color(sub[1]), title: (tasks.find(p => p.id === sub[1]) || {}).name }), ic('cal'),
+      el('div', { class: 'when' }, el('b', { text: fa(`${d.pt.jy}/${String(d.pt.jm).padStart(2, '0')}/${String(d.pt.jd).padStart(2, '0')}`) }), el('small', { text: sub[0] })),
+      el('div', { class: 'mid' }, ...mid),
+      el('button', { type: 'button', 'aria-label': L('ویرایش', 'Edit'), onclick: onEdit }, ic('pen')),
+      el('button', { type: 'button', class: 'del', 'aria-label': L('حذف', 'Delete'), onclick: onDel }, ic('trash')));
+    const confirm = (text, list) => dialog([el('p', { text })], L('حذف', 'Delete'), () => list.forEach(s => api.deleteSession(s.pid, s.id)));
+    const one = (d, s) => row(d, [D.time(s.start) + (s.note ? ' · ' + s.note : ''), s.pid], [el('strong', { text: I.long(s.dur) })], () => edit(s), () => confirm(L('این جلسه حذف شود؟', 'Delete this session?'), [s]));
+    // A day with several sessions is one summary row; the pencil opens its sessions.
+    const rows = days.flatMap((d, di) => di > 0 || d.sessions.length < 2 ? d.sessions.map(s => one(d, s)) : [
+      row(d, [I.count(d.sessions.length), d.sessions.every(s => s.pid === d.sessions[0].pid) ? d.sessions[0].pid : null], [el('small', { text: L('مجموع تمرکز:', 'Total focus:') }), el('strong', { text: I.long(d.total) })],
+        () => { if (!open.delete(d.dayNum)) open.add(d.dayNum); renderHistory(); },
+        () => confirm(L(`هر ${fa(d.sessions.length)} جلسه این روز حذف شود؟`, `Delete all ${d.sessions.length} sessions of this day?`), d.sessions)),
+      ...(open.has(d.dayNum) ? d.sessions.map(s => one(d, s)) : [])]);
+    const card = el('div', { class: 'hx-card hx-list', dir: I.dir() }, el('div', { class: 'hx-head' },
+      el('button', { type: 'button', class: 'hx-add', onclick: () => edit(null) }, el('em', { text: '＋' }), L('افزودن دستی', 'Add manually')),
+      el('div', { class: 'hx-total' }, ic('clock'), el('div', {}, el('span', { text: L('مجموع ', 'Total, ') + names[period] }), el('b', { text: I.long(totals[period]) })))),
+      ...(rows.length ? rows : [el('p', { text: t('h.empty') })]));
+    const week = [0, 1, 2, 3, 4, 5, 6].map(i => { const d = data.days.find(x => x.dayNum === data.thisWeek + i); return d ? d.total : 0; });
+    const max = Math.max(...week, 1), total = data.weekTotal;
+    // Per-task seconds of this week, day by day.
+    const thisWeek = data.days.filter(d => d.dayNum - d.pt.wd === data.thisWeek);
+    const sumBy = list => list.reduce((m, s) => m.set(s.pid, (m.get(s.pid) || 0) + s.dur), new Map());
+    const byTask = Array.from(sumBy(thisWeek.flatMap(d => d.sessions))).sort((x, y) => y[1] - x[1]);
+    let acc = 0; const stops = total ? byTask.map(([id, v]) => `${color(id)} ${acc}% ${acc += v / total * 100}%`).join() : '#e9e4de 0 100%';
+    const segments = i => { const d = thisWeek.find(x => x.dayNum === data.thisWeek + i); return d ? byTask.map(([id]) => [id, sumBy(d.sessions).get(id)]).filter(x => x[1]).map(([id, v]) => el('u', { style: `flex:${v};background:${color(id)}` })) : []; };
+    const shown = new Set(byTask.map(x => x[0]).concat(days.flatMap(d => d.sessions.map(s => s.pid))));
+    const legend = el('ul', { class: 'hx-legend', dir: I.dir() }, ...tasks.filter(p => shown.has(p.id)).map(p => {
+      const v = (byTask.find(x => x[0] === p.id) || [0, 0])[1];
+      return el('li', {}, el('em', { style: 'background:' + color(p.id) }), el('bdi', { text: p.name }), total && v ? ' ' + I.pctInt(v / total * 100) : '');
+    }));
+    const hm = v => fa(`${Math.floor(v / 3600)}:${String(Math.floor(v / 60) % 60).padStart(2, '0')}`);
+    const charts = el('div', { class: 'hx-card hx-charts' }, el('h3', { dir: I.dir() }, ic('bars'), L('نمای کلی', 'Overview')),
+      el('div', { class: 'hx-donut', role: 'img', 'aria-label': week.map((v, i) => `${D.weekday(i)}: ${I.long(v)}`).concat(byTask.map(([id, v]) => `${(tasks.find(p => p.id === id) || {}).name}: ${I.long(v)}`)).join('، '), style: `background:conic-gradient(${stops})` },
+        el('span', {}, el('b', { text: total ? I.pctInt(byTask[0][1] / total * 100) : fa(0) + '%' }), el('small', { text: L('سهم تسک اول', 'Top task') }))),
+      el('div', { class: 'hx-bars' }, ...week.map((v, i) => el('div', { class: data.thisWeek + i === data.today ? 'now' : '' },
+        data.thisWeek + i === data.today ? el('small', { text: hm(v) }) : null, el('i', { style: `height:${v / max * 58}px` }, ...segments(i)), el('span', { text: D.weekday(i).slice(0, I.lang() === 'fa' ? 1 : 2) })))), legend);
+    const sum = el('div', { class: 'hx-card hx-sum' }, el('img', { src: './assets/hx-trophy.webp', alt: '' }),
+      el('div', { dir: I.dir() }, el('span', { text: L('مجموع زمان تمرکز شما:', 'Your focus time:') }), el('b', { text: I.long(total) }), el('span', { text: L('در این هفته', 'this week') })));
+    body.replaceChildren(tabs, card, charts, sum);
   }
 
   // ================= Settings =================
@@ -149,7 +197,9 @@
     const backup = el('button', { class: 's-item s-btn', type: 'button', onclick: () => { if (FTPages.onBackup) FTPages.onBackup(); } },
       el('div', { class: 'txt' }, el('span', { class: 't', text: t('s.backup') }), el('span', { class: 'sub', text: t('s.backupSub') })),
       icon(ARROW, 's-chev'));
+    const calSeg = el('div', { class: 'seg', role: 'radiogroup' }, ...[['jalali', lang === 'fa' ? 'شمسی' : 'Jalali'], ['gregorian', lang === 'fa' ? 'میلادی' : 'Gregorian']].map(x => el('button', { type: 'button', role: 'radio', 'aria-checked': String(S.get('calendar') === x[0]), text: x[1], onclick: () => { S.set({ calendar: x[0] }); renderSettings(); } })));
     body.replaceChildren(
+      el('section', { class: 's-section' }, el('h3', { text: lang === 'fa' ? 'تقویم' : 'Calendar' }), el('div', { class: 's-card' }, calSeg)),
       el('section', { class: 's-section' }, el('h3', { text: t('s.language') }), el('div', { class: 's-card' }, seg)),
       el('section', { class: 's-section' }, el('h3', { text: t('s.traveller') }), el('div', { class: 's-card' }, pick)),
       el('section', { class: 's-section' }, el('h3', { text: t('s.music') }), el('div', { class: 's-card' }, ...musicRows)),
