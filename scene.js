@@ -578,7 +578,7 @@
   let sess = null, project = null, raf = 0, last = 0, active = false, finishing = false, lastShown = -1, wake = null;
   let hold = null;
   const I = global.FTI18n, t = I.t;
-  const clock = s => I.clock(s), human = s => I.human(s);
+  const clock = s => I.timer(s), human = s => I.human(s);
   const FTScene = { onFinish: null, onLeave: null };
 
   function runSeconds(now) {
@@ -644,6 +644,13 @@
     lastShown = s; hud.force = false;
     els.time.textContent = clock(s);
   }
+  // The digits have their own tick, so a slow or failing canvas cannot freeze them. Time always comes from timestamps.
+  function tick() {
+    const on = active && !!sess && sess.status === 'running';
+    if (on && !tick.id) tick.id = global.setInterval(() => { if (!doc.hidden) hud(runSeconds()); }, 200);
+    else if (!on && tick.id) { global.clearInterval(tick.id); tick.id = 0; }
+    if (active) hud(runSeconds());
+  }
   function frame(now) {
     raf = 0;
     if (!active || doc.hidden) return;
@@ -652,6 +659,7 @@
   }
   function kick() {
     if (!active) return;
+    tick();   // before draw(): the timer must not depend on it
     draw();
     if (!raf && !doc.hidden && ((sess && sess.status === 'running' && !still) || restPending() || (fireOn() && !still))) raf = global.requestAnimationFrame(frame);
     if (still && sess && sess.status === 'running' && !kick.timer) kick.timer = global.setInterval(() => { if (active && !doc.hidden) draw(); }, 500);
@@ -761,7 +769,7 @@
     resize(); kick();
   }
   function leave() {
-    active = false; holdCancel(); wakeLock(false);
+    active = false; tick(); holdCancel(); wakeLock(false);
     if (global.FTMusic) global.FTMusic.detach();
     if (raf) global.cancelAnimationFrame(raf); raf = 0;
     if (kick.timer) { global.clearInterval(kick.timer); kick.timer = 0; }

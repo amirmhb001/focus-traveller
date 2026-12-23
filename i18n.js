@@ -209,6 +209,8 @@
   }
   const pad = v => String(v).padStart(2, '0');
   const clock = s => n(`${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}`);
+  // Live session timer (focus scene, camp): HH:MM:SS. clock() stays HH:MM for history.
+  const timer = s => n([s / 3600, s / 60 % 60, s % 60].map(v => pad(Math.floor(v))).join(':'));
   const pctSym = () => (lang === 'fa' ? '٪' : '%');
   // Isolates "۱۲٫۳۴٪" as its own left-to-right run so the neighbouring Persian words cannot reorder it.
   const wrapPct = x => (lang === 'fa' ? '\u2066' + x + '\u2069' : x);
@@ -253,7 +255,7 @@
     listeners.forEach(f => { try { f(lang); } catch (e) { /* ignore */ } });
   });
   global.FTI18n = {
-    t, n, clock, pct, pctInt, human, long, count, err, apply, setLang,
+    t, n, clock, timer, pct, pctInt, human, long, count, err, apply, setLang,
     lang: () => lang, dir: () => (lang === 'fa' ? 'rtl' : 'ltr'), langs: LANGS.slice(),
     onChange(f) { listeners.add(f); return () => listeners.delete(f); },
     keys: () => ({ en: Object.keys(DICT.en), fa: Object.keys(DICT.fa) })
