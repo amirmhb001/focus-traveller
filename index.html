@@ -39,6 +39,7 @@
   document.documentElement.dir = 'ltr';</script>
 <link rel="stylesheet" href="./summit.css">
 <link rel="stylesheet" href="./motion.css">
+  <link rel="stylesheet" href="./breathe.css">
 </head>
 <body data-view="dashboard">
 
@@ -202,30 +203,12 @@
 
   <!-- ===================================================================================================
        SCREEN 3 - BREATHING / PREPARATION. NEW SECTION, hidden. Shown after Go, before the real session starts.
-       #view-breathe[data-state] = idle | breathing | done ; #br-circle[data-phase] = in | out
+       #view-breathe[data-state] = idle | breathing | done ; #br-stage = breathe.js
        =================================================================================================== -->
   <section id="view-breathe" class="view" hidden data-screen="breathe" data-state="idle">
-    <div class="br-art" aria-hidden="true">
-      <svg viewBox="0 0 400 160" preserveAspectRatio="xMidYMax slice" focusable="false">
-        <rect width="400" height="160" fill="url(#ftx-star)" style="color:#2d7d79" opacity=".08"/>
-        <g fill="#2d7d79" opacity=".22">
-          <rect x="268" y="112" width="26" height="48"/><rect x="298" y="124" width="22" height="36"/><rect x="324" y="106" width="34" height="54"/>
-          <path d="M327,106 A14,14 0 0 1 355,106Z"/><rect x="340" y="90" width="2" height="9"/>
-        </g>
-        <use href="#ftx-cypress" transform="translate(36,160) scale(1.9)" opacity=".28"/>
-        <use href="#ftx-cypress" transform="translate(64,160) scale(1.3)" opacity=".24"/>
-        <use href="#ftx-cypress" transform="translate(376,160) scale(1.6)" opacity=".26"/>
-      </svg>
-    </div>
-
     <p id="br-project" class="br-project" dir="auto"></p>
 
-    <div id="br-circle" class="br-circle" data-phase="in" aria-hidden="true">
-      <span class="br-ring r3"></span>
-      <span class="br-ring r2"></span>
-      <span class="br-ring r1"></span>
-      <span class="br-core"></span>
-    </div>
+    <div id="br-stage" class="br-stage" aria-hidden="true"></div>
 
     <div class="br-copy" aria-live="polite">
       <p id="br-text" class="br-text">
@@ -233,8 +216,9 @@
         <span data-l="en" lang="en">Take a deep breath… and focus</span>
       </p>
       <p id="br-phase" class="br-phase">
-        <span id="br-in" class="br-in"><span data-l="fa" lang="fa">نفس بگیر</span><span data-l="en" lang="en">Breathe in</span></span>
-        <span id="br-out" class="br-out" hidden><span data-l="fa" lang="fa">نفس بده</span><span data-l="en" lang="en">Breathe out</span></span>
+        <span id="br-in" class="br-in"><span data-l="fa" lang="fa" dir="rtl">دم بگیر</span><span data-l="en" lang="en">Breathe in</span></span>
+        <span id="br-hold" class="br-hold" hidden><span data-l="fa" lang="fa" dir="rtl">کمی مکث کن…</span><span data-l="en" lang="en">Hold…</span></span>
+        <span id="br-out" class="br-out" hidden><span data-l="fa" lang="fa" dir="rtl">بازدم کن</span><span data-l="en" lang="en">Breathe out</span></span>
       </p>
       <p id="br-begin" class="br-begin" hidden>
         <span data-l="fa" lang="fa">سفرت شروع می‌شود…</span>
@@ -350,6 +334,7 @@
 <script src="./quotes.js"></script>
 <script src="./summit.js"></script>
 <script src="./motion.js"></script>
+  <script src="./breathe.js"></script>
 <script src="./ui.js"></script>
 
 <noscript><p style="padding:24px;color:#fff;background:#07111f">Focus Traveller needs JavaScript to run. · Focus Traveller برای اجرا به JavaScript نیاز دارد.</p></noscript>

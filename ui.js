@@ -235,7 +235,7 @@
   // The real session (and its timer) starts only ONCE, when the breathing ends or is skipped: api.startSession is guarded by
   // `starting` and by a check of api.getActiveSession(), so no second session can ever be created from this screen.
   const PREP_KEY = 'ftPrep';              // sessionStorage only: which journey the breathing screen is preparing (never the data schema)
-  const BREATH_IN = 4000, BREATH_OUT = 4000, VEIL = 900;
+  const BREATH_IN = 4000, BREATH_HOLD = 2000, BREATH_OUT = 4000, VEIL = 900;
   const calm = !!(global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches);
   let prep = null, starting = false, prepFor = null;
   // Compact colour choice; an uncoloured task keeps the default bar until a colour is picked.
@@ -294,18 +294,20 @@
 
   function startBreathing(projectId) {
     stopBreathing();
-    const view = $('view-breathe'), circle = $('br-circle'), inL = $('br-in'), outL = $('br-out'), txt = $('br-text'), phase = $('br-phase'), begin = $('br-begin');
+    const view = $('view-breathe'), holdL = $('br-hold'), inL = $('br-in'), outL = $('br-out'), txt = $('br-text'), phase = $('br-phase'), begin = $('br-begin');
     const p = safe(() => api.getProject(projectId), null);
     if (!p) { clearPrep(); return redirect('dashboard'); }
     $('br-project').textContent = p.name;
     safe(() => api.selectProject(projectId));
     txt.hidden = false; phase.hidden = false; begin.hidden = true; inL.hidden = false; outL.hidden = true;
-    circle.dataset.phase = 'in'; view.dataset.state = 'breathing';
+    holdL.hidden = true; view.dataset.state = 'breathing';
     const timers = [];
     const at = (ms, fn) => timers.push(global.setTimeout(fn, ms));
-    const inMs = calm ? 1200 : BREATH_IN, outMs = calm ? 1200 : BREATH_OUT;
-    at(inMs, () => { circle.dataset.phase = 'out'; inL.hidden = true; outL.hidden = false; });
-    at(inMs + outMs, () => {
+    const inMs = BREATH_IN, holdMs = BREATH_HOLD, outMs = BREATH_OUT;
+    global.FTBreathe.start(global.FTSettings.get('traveller'), inMs, holdMs, outMs);
+    at(inMs, () => { inL.hidden = true; holdL.hidden = false; });
+    at(inMs + holdMs, () => { holdL.hidden = true; outL.hidden = false; });
+    at(inMs + holdMs + outMs, () => {
       view.dataset.state = 'done'; txt.hidden = true; phase.hidden = true; begin.hidden = false;
       at(calm ? 300 : VEIL, () => commitStart(projectId));
     });
@@ -314,6 +316,7 @@
   function stopBreathing() {
     if (prep) prep.timers.forEach(global.clearTimeout);
     prep = null;
+    if (global.FTBreathe) global.FTBreathe.stop();
     const v = $('view-breathe'); if (v) v.dataset.state = 'idle';
   }
   // The only place a session is created from the preparation flow.
