@@ -209,8 +209,8 @@
   }
   const pad = v => String(v).padStart(2, '0');
   const clock = s => n(`${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}`);
-  // Live session timer (focus scene, camp): HH:MM:SS. clock() stays HH:MM for history.
-  const timer = s => n([s / 3600, s / 60 % 60, s % 60].map(v => pad(Math.floor(v))).join(':'));
+  // Live session timer: MM:SS, minutes keep counting past 59. clock() stays HH:MM for history.
+  const timer = s => n(`${pad(Math.floor(s / 60))}:${pad(Math.floor(s % 60))}`);
   const pctSym = () => (lang === 'fa' ? '٪' : '%');
   // Isolates "۱۲٫۳۴٪" as its own left-to-right run so the neighbouring Persian words cannot reorder it.
   const wrapPct = x => (lang === 'fa' ? '\u2066' + x + '\u2069' : x);
