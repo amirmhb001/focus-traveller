@@ -74,6 +74,7 @@
     keep: ['پشتیبان‌ها خودکار پاک نمی‌شوند و فقط روی همین مرورگر هستند. بازیابی چیزی را از ابر حذف نمی‌کند.', 'Backups are never removed automatically and exist only in this browser. Restoring deletes nothing from the cloud.'],
     badlogin: ['ورود ناموفق. ایمیل، رمز و تأیید ایمیل را بررسی کنید.', 'Could not log in. Check email, password and email confirmation.'],
     badlink: ['لینک نامعتبر یا منقضی است. لینک تازه بخواهید.', 'This link is invalid or expired. Request a new one.'],
+    enter: ['ورود یا ثبت‌نام با ایمیل', 'Continue with Email'],
     short: ['رمز باید حداقل ۸ نویسه باشد.', 'Password must be at least 8 characters.'],
     generic: ['انجام نشد. اتصال را بررسی و کمی بعد دوباره تلاش کنید.', 'That did not work. Check your connection and try again shortly.'],
     confirmed: ['ایمیل تأیید شد.', 'Email confirmed.'],
@@ -86,7 +87,7 @@
   const t = k => T[k][g.FTI18n.lang() === 'fa' ? 0 : 1];
 
   // ---- sync ----
-  let client = null, user = null, busy = false, again = false, timer = 0, ask = '', conflicts = [], recovering = false, status = ['', ''], view = 'main', saved = [];
+  let client = null, user = null, busy = false, again = false, timer = 0, ask = '', conflicts = [], recovering = false, status = ['', ''], view = 'main', saved = [], mode = 'login', prompted = false;
   let choices = {};   // answers belong to one signed-in account; replaced whenever it changes
   const say = (key, detail) => { status = [key, detail || '']; const m = doc.querySelector('#ft-cloud .msg'); if (m) { m.textContent = key ? t(key) + status[1] : ''; m.className = 'msg' + (key === 'fail' || key === 'conflicts' ? ' err' : ''); } };
   const unwrap = r => { if (r.error) throw r.error; return r.data; };
@@ -135,7 +136,7 @@
       const local = json(DKEY, EMPTY), prefs = json(SKEY, {});
       const hasLocal = local.projects.length > 0 || !!local.activeSession;
       if (meta.userId !== uid) {
-        if (meta.userId || hasLocal) { ask = meta.userId ? 'other' : 'unowned'; say(''); render(); return; }
+        if (meta.userId || hasLocal) { ask = meta.userId ? 'other' : 'unowned'; say(''); render(); attention(); return; }
         meta = { userId: uid, adopt: true };
       }
       ask = '';
@@ -153,7 +154,7 @@
         await backup(uid, 'conflict', local, prefs, 'device');
         await backup(uid, 'conflict', remote, cloudPrefs, 'cloud');
         if (moved(uid)) return;
-        say('conflicts'); render(); return;
+        say('conflicts'); render(); attention(); return;
       }
       const data = m.data, settings = st.data;
       // Recoverable copies first; if storing them fails we stop here.
@@ -172,6 +173,10 @@
     }
     throw new Error('Data keeps changing; will retry');
   }
+  const show = () => { view = 'main'; render(); if (!dlg.open) dlg.showModal(); };
+  // A choice only the person can make is brought to them once, but never over a focus session.
+  const attention = () => { if (!prompted && !/^#(focus|breathe)$/.test(g.location.hash)) { prompted = true; show(); } };
+  const announce = () => g.dispatchEvent(new Event('ft-auth'));
   async function sync(choice) {
     if (!client || !user || recovering || g.location.hash === '#breathe') return;
     if (!g.navigator.onLine) return say('offline');
@@ -205,7 +210,7 @@
   }
 
   // ---- panel ----
-  let dlg, btn;
+  let dlg;
   const el = (tag, text, cls) => { const e = doc.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
   const button = (label, fn, cls) => { const b = el('button', label, 'btn ' + (cls || 'ghost')); b.type = 'button'; b.addEventListener('click', fn); return b; };
   const num = v => g.FTI18n.n(v);
@@ -268,14 +273,13 @@
   }
   const ownerLabel = own => (own === null ? t('nobody') : user && own === user.id ? `${t('mine')}: ${user.email}` : `${t('lastacc')}: ${own.slice(0, 8)}`);
   function render() {
-    if (btn) btn.textContent = t('title') + (conflicts.length || ask ? ' ⚠️' : '');
     if (!dlg) return;
     // Keep what the person is typing when a background sync repaints the panel.
     const typed = [...dlg.querySelectorAll('input[id]')].map(i => [i.id, i.value]);
     dlg.textContent = ''; dlg.dir = g.FTI18n.lang() === 'fa' ? 'rtl' : 'ltr';
     const add = (...n) => dlg.append(...n), B = (k, cls) => button(t(k), () => act(k), cls);
     const field = (id, type, ph, auto) => { const i = el('input'); Object.assign(i, { id, type, placeholder: ph, autocomplete: auto }); i.setAttribute('aria-label', ph); return i; };
-    add(el('h2', t('title')));
+    add(el('h2', t(user || recovering || view === 'backups' ? 'title' : 'enter')));
     if (view === 'backups') add(backupList(), button(t('back'), () => { view = 'main'; render(); }));
     else {
       if (!client) add(el('p', t('nokey')));
@@ -285,7 +289,15 @@
         if (ask) add(el('p', t(ask)), ...(ask === 'other' ? [B('switch', 'primary')] : [B('merge', 'primary'), B('separate')]));
         else if (conflicts.length) add(conflictList());
         add(B('logout'));
-      } else add(field('ft-email', 'email', t('email'), 'email'), field('ft-pass', 'password', t('pass'), 'current-password'), B('login', 'primary'), B('signup'), B('forgot'));
+      } else {
+        const tabs = el('div', null, 'ft-tabs');
+        ['login', 'signup'].forEach(k => { const b = button(t(k), () => { mode = k; status = ['', '']; render(); }, ''); b.className = 'ft-tab'; b.dataset.mode = k; b.setAttribute('aria-pressed', String(mode === k)); tabs.append(b); });
+        const email = field('ft-email', 'email', t('email'), 'email'), pass = field('ft-pass', 'password', t('pass'), mode === 'signup' ? 'new-password' : 'current-password');
+        [email, pass].forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); act(mode); } }));
+        const go = B(mode, 'primary'); go.id = 'ft-submit';
+        add(tabs, email, pass, go);
+        if (mode === 'login') { const forgot = B('forgot', 'ghost ft-link'); add(forgot); }
+      }
       add(button(t('backups'), showBackups));
     }
     add(el('p', '', 'msg'), B('close'));
@@ -320,10 +332,6 @@
 
   function init() {
     dlg = doc.createElement('dialog'); dlg.id = 'ft-cloud'; doc.body.appendChild(dlg);
-    btn = doc.createElement('button'); btn.id = 'ft-cloud-btn'; btn.type = 'button'; btn.className = 'btn ghost wide';
-    doc.getElementById('d-new').after(btn);
-    const show = () => { view = 'main'; render(); if (!dlg.open) dlg.showModal(); };
-    btn.addEventListener('click', show);
     try { recover(); } catch (e) { status = ['generic', '']; }
     importOld().catch(() => {});
     g.FTI18n.onChange(render);
@@ -334,6 +342,8 @@
       client.auth.onAuthStateChange((event, session) => {
         const next = session ? session.user : null, changed = (next && next.id) !== (user && user.id);
         user = next;
+        announce();
+        if (changed) { prompted = false; if (dlg.open && !recovering) dlg.close(); }
         if (changed) { choices = {}; ask = ''; conflicts = []; saved = []; hidden = 0; view = 'main'; status = ['', '']; render(); if (user) g.setTimeout(sync, 0); }   // never await inside this callback
       });
       recovering = g.sessionStorage.getItem('ftRecovery') === '1';
@@ -352,6 +362,12 @@
     doc.addEventListener('visibilitychange', soon);
     g.setInterval(() => { if (!doc.hidden) sync(); }, 30000);   // picks up other devices; not used for timing
   }
-  g.FTCloud = { sync };
+  g.FTCloud = {
+    sync,
+    email: () => (user ? user.email : ''),
+    needsChoice: () => !!(ask || conflicts.length),
+    open: m => { if (!dlg) return; if (m) mode = m; status = ['', '']; show(); },
+    logout: async () => { if (!client) return; try { unwrap(await client.auth.signOut({ scope: 'local' })); recovering = false; g.sessionStorage.removeItem('ftRecovery'); } catch (e) { status = ['generic', '']; show(); } }
+  };
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init); else init();
 })(window);

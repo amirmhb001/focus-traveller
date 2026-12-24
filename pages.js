@@ -84,6 +84,7 @@
     dlg.addEventListener('close', () => dlg.remove()); doc.body.append(dlg); dlg.showModal();
   }
   function edit(s) {
+    if (global.FTGate && global.FTGate.need()) return;
     const projects = api.getProjects();
     if (!projects.length) return dialog([el('p', { text: L('اول یک سفر بسازید.', 'Create a journey first.') })], 'OK', () => {});
     const st = s ? s.start : Date.now() - 3600000, p = D.parts(st);
@@ -183,7 +184,7 @@
       el('div', { class: 'mid' }, ...mid),
       el('button', { type: 'button', 'aria-label': L('ویرایش', 'Edit'), onclick: onEdit }, ic('pen')),
       el('button', { type: 'button', class: 'del', 'aria-label': L('حذف', 'Delete'), onclick: onDel }, ic('trash')));
-    const confirm = (text, list) => dialog([el('p', { text })], L('حذف', 'Delete'), () => list.forEach(s => api.deleteSession(s.pid, s.id)));
+    const confirm = (text, list) => (global.FTGate && global.FTGate.need()) || dialog([el('p', { text })], L('حذف', 'Delete'), () => list.forEach(s => api.deleteSession(s.pid, s.id)));
     const one = (d, s) => row(d, [D.time(s.start) + (s.note ? ' · ' + s.note : ''), s.pid], [el('strong', { text: exact(s.dur) })], () => edit(s), () => confirm(L('این جلسه حذف شود؟', 'Delete this session?'), [s]));
     // A day with several sessions is one summary row; the pencil opens its sessions.
     // Each date: a read-only summary with one arrow; its sessions (with edit / delete) open underneath.
@@ -204,6 +205,7 @@
   }
 
   // ================= Settings =================
+  let musicSig = '';
   function renderSettings(refocus) {
     const body = $('s-body'); if (!body) return;
     const M = global.FTMusic, lang = I.lang();
@@ -238,7 +240,14 @@
       el('div', { class: 'txt' }, el('span', { class: 't', text: t('s.backup') }), el('span', { class: 'sub', text: t('s.backupSub') })),
       icon(ARROW, 's-chev'));
     const calSeg = el('div', { class: 'seg', role: 'radiogroup' }, ...[['jalali', lang === 'fa' ? 'شمسی' : 'Jalali'], ['gregorian', lang === 'fa' ? 'میلادی' : 'Gregorian']].map(x => el('button', { type: 'button', role: 'radio', 'aria-checked': String(S.get('calendar') === x[0]), text: x[1], onclick: () => { S.set({ calendar: x[0] }); renderSettings(); } })));
+    // Account (cloud.js owns authentication; this is only its entry point)
+    const C = global.FTCloud, fa = lang === 'fa', mail = C ? C.email() : '', signed = !!(global.FTGate && global.FTGate.signedIn());
+    const row = (text, sub, fn, id) => el('button', { id, class: 's-item s-btn', type: 'button', onclick: fn }, el('div', { class: 'txt' }, el('span', { class: 't', text }), sub ? el('span', { class: 'sub', text: sub, dir: 'auto' }) : null), icon(ARROW, 's-chev'));
+    const account = !C ? [] : signed
+      ? [row((fa ? 'حساب و همگام‌سازی' : 'Account & sync') + (C.needsChoice() ? ' ⚠️' : ''), mail, () => C.open(), 's-account'), row(fa ? 'خروج از حساب' : 'Sign out', '', () => C.logout(), 's-logout')]
+      : [row(fa ? 'ورود یا ثبت‌نام با ایمیل' : 'Continue with Email', fa ? 'حالت مهمان' : 'Guest mode', () => C.open(), 's-account')];
     body.replaceChildren(
+      el('section', { class: 's-section' }, el('h3', { text: fa ? 'حساب' : 'Account' }), el('div', { class: 's-card' }, ...account)),
       el('section', { class: 's-section' }, el('h3', { text: lang === 'fa' ? 'تقویم' : 'Calendar' }), el('div', { class: 's-card' }, calSeg)),
       el('section', { class: 's-section' }, el('h3', { text: t('s.language') }), el('div', { class: 's-card' }, seg)),
       el('section', { class: 's-section' }, el('h3', { text: t('s.traveller') }), el('div', { class: 's-card' }, pick)),
@@ -249,11 +258,13 @@
 
   // ================= wiring =================
   function init() {
+    global.addEventListener('ft-auth', () => { if (active === 'settings') renderSettings(); });
     $('h-back').addEventListener('click', () => { if (FTPages.onBack) FTPages.onBack(); });
     $('s-back').addEventListener('click', () => { if (FTPages.onBack) FTPages.onBack(); });
     I.onChange(() => { if (active === 'settings') renderSettings(true); else if (active === 'history') renderHistory(); });
     api.subscribe(() => { if (active === 'history') renderHistory(); });
-    if (global.FTMusic) global.FTMusic.subscribe(() => { if (active === 'settings') renderSettings(); });
+    // Re-render only when something the screen shows has changed: a repaint between press and release swallows the tap.
+    if (global.FTMusic) global.FTMusic.subscribe(() => { const M = global.FTMusic, sig = [M.available(), M.uiState() === 'err', (M.current() || {}).id, M.tracks().length].join(); if (sig !== musicSig) { const first = !musicSig; musicSig = sig; if (!first && active === 'settings') renderSettings(); } });
     S.subscribe(patch => { if (active === 'settings' && patch && patch.lang === undefined) renderSettings(patch && patch.traveller !== undefined); });
     // Home avatar and the little traveller on the new-journey picture follow the choice
     const applyTraveller = () => {
@@ -268,7 +279,7 @@
   }
   Object.assign(FTPages, {
     showHistory() { active = 'history'; mode = 'day'; sel = null; renderHistory(); },
-    showSettings() { active = 'settings'; renderSettings(); },
+    showSettings() { active = 'settings'; const M = global.FTMusic; if (M) musicSig = [M.available(), M.uiState() === 'err', (M.current() || {}).id, M.tracks().length].join(); renderSettings(); },
     hide() { active = null; },
     _collect: collect
   });

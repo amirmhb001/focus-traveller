@@ -1,4 +1,7 @@
-#ft-cloud-btn { margin-top: 10px; }
+#ft-cloud .ft-tabs { display: flex; gap: 4px; padding: 4px; margin-bottom: 14px; border-radius: 14px; background: var(--cream2); }
+#ft-cloud .ft-tab { margin: 0; min-height: 42px; border: 0; border-radius: 11px; background: transparent; cursor: pointer; font-weight: 800; }
+#ft-cloud .ft-tab[aria-pressed="true"] { background: var(--paper); box-shadow: var(--shadow-s); color: var(--blue-deep); }
+#ft-cloud .ft-link { border: 0; background: none; min-height: 40px; color: var(--blue-deep); }
 #ft-cloud { width: min(92vw, 360px); max-height: 90dvh; overflow: auto; border: 0; border-radius: 22px; padding: 20px; background: var(--paper); color: var(--ink); font-family: var(--font); }
 #ft-cloud::backdrop { background: rgba(10, 44, 66, .55); }
 #ft-cloud h2 { margin: 0 0 12px; font-size: 20px; }

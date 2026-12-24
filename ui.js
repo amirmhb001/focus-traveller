@@ -76,7 +76,9 @@
   }
 
   // ---------- project form ----------
+  const blocked = () => !!(global.FTGate && global.FTGate.need());
   function projectSheet(p) {
+    if (blocked()) return;
     const err = el('p', { class: 'form-error', role: 'alert', hidden: true });
     const name = el('input', { id: 'pf-name', maxlength: '80', autocomplete: 'off', dir: 'auto', placeholder: t('p.namePh'), required: true });
     const desc = el('textarea', { id: 'pf-desc', rows: '2', maxlength: '300', dir: 'auto', placeholder: t('p.descPh') });
@@ -130,6 +132,7 @@
   }
   // Deleting lives only inside a journey's details, and always asks first.
   function removeProject(p) {
+    if (blocked()) return;
     confirmDialog(t('del.title'), t('del.text', { name: p.name, n: I.count(p.sessions.length) }), t('del.ok'), true)
       .then(ok => {
         if (!ok) { detailsSheet(p.id); return; }
@@ -196,6 +199,7 @@
     });
   }
   async function importText(text) {
+    if (blocked()) return;
     let parsed; try { parsed = JSON.parse(text); } catch (e) { throw new Error(t('b.unreadable')); }
     const data = parsed && parsed.format === 'focus-traveller-backup' ? parsed.data : parsed;
     validate(data);
@@ -269,7 +273,7 @@
   }
   function submitNewJourney(ev) {
     ev.preventDefault();
-    const e = njEls(); if (starting || prep) return;
+    const e = njEls(); if (starting || prep || blocked()) return;
     e.err.hidden = true;
     let project;
     try {
@@ -285,6 +289,7 @@
   function beginPrep(projectId) {
     if (starting) return;
     if (safe(() => api.getActiveSession(), null)) return go('focus');     // a session already runs: never start another
+    if (blocked()) return;
     if (global.FTMusic) safe(() => global.FTMusic.primeFromGesture());
     try { global.sessionStorage.setItem(PREP_KEY, projectId); } catch (x) { /* optional */ }
     prepFor = projectId; go('breathe');

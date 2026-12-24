@@ -41,8 +41,30 @@
 <link rel="stylesheet" href="./motion.css">
   <link rel="stylesheet" href="./breathe.css">
 <link rel="stylesheet" href="./cloud.css">
+<link rel="stylesheet" href="./welcome.css">
 </head>
 <body data-view="dashboard">
+
+<!-- First screen for signed-out visitors (welcome.js). Authentication itself lives in cloud.js. -->
+<div id="ft-welcome" class="wl" hidden role="dialog" aria-modal="true" aria-label="Focus Traveller">
+  <div class="wl-langs" dir="ltr"><button type="button" data-ft-lang="fa" lang="fa">فارسی</button><button type="button" data-ft-lang="en" lang="en">English</button></div>
+  <header class="wl-brand" dir="ltr">
+    <svg viewBox="0 0 120 34" aria-hidden="true"><path d="M4 31 30 15l8 6L62 3l17 17 9-7 28 18M50 13l8 4 5-5 8 4"/></svg>
+    <h1>Focus Traveller</h1>
+  </header>
+  <div class="wl-art" aria-hidden="true">
+    <img class="wl-bg" src="./assets/welcome-bg.webp" alt="" width="900" height="860">
+    <img class="wl-boy" src="./assets/welcome-boy.webp" alt="" width="469" height="900">
+    <img class="wl-girl" src="./assets/welcome-girl.webp" alt="" width="497" height="900">
+  </div>
+  <div class="wl-copy">
+    <h2><span data-l="fa" lang="fa" dir="rtl">به دنیای تمرکز خوش آمدی!</span><span data-l="en" lang="en">Welcome to your focus journey</span></h2>
+    <p><span data-l="fa" lang="fa" dir="rtl">سفر خودت رو شروع کن و به قله اهداف برس.</span><span data-l="en" lang="en">Set out, and climb toward your goals.</span></p>
+    <button id="wl-email" class="wl-primary" type="button"><span data-l="fa" lang="fa" dir="rtl">ورود یا ثبت‌نام با ایمیل</span><span data-l="en" lang="en">Continue with Email</span></button>
+    <button id="wl-guest" class="wl-guest" type="button"><span data-l="fa" lang="fa" dir="rtl">فقط یه نگاه بنداز</span><span data-l="en" lang="en">Just take a look</span></button>
+  </div>
+</div>
+<script src="./welcome.js"></script>
 
 <!-- Shared SVG art used by several screens (one definition, referenced with <use>). Hidden, zero size. -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
