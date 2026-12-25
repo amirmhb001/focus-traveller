@@ -107,7 +107,7 @@
   // The paintings are not tileable, so while walking every second copy is mirrored.
   const V25 = { w: 1536, h: 864, feet: 732, follow: 0.46, zoom: 1.25, over: 768 / 744, x0: 667.6, forest: 0.12, charH: 0.27,
     files: { bg: 'v25-background.webp', forest: 'v25-forest.png', ground: 'v25-ground.png', occ: 'v25-occluder.png' },
-    base: { 'boy-walk': 533 } };   // V2.5 ground contact for the boy atlas
+    base: { 'boy-walk': 539 } };   // V2.5 ground contact for the boy atlas
   const v25 = { img: {}, state: 'idle', p: null };
   function v25Load() {
     if (v25.p && v25.state !== 'failed') return v25.p;
@@ -130,11 +130,12 @@
     return { v25: true, W, H, box: { x: bx, y: by, w: bw, h: bh }, zoom: portrait ? V25.zoom : 1, k, ox, oy, cs, ch: cs * FIG, S: 0,
       xc: ox + V25.x0 * k, yc: oy + V25.feet * k, ysc: oy + V25.feet * k };
   }
-  function v25Layer(ctx, L, im, shift) {
+  function v25Layer(ctx, L, im, shift, yShift = 0) {
     const tw = V25.w * L.k, th = V25.h * L.k, x0 = L.ox - shift, a = L.box.x, b = a + L.box.w;
+    const y = L.oy + yShift * L.k;
     for (let n = Math.floor((a - x0) / tw), x = x0 + n * tw; x < b; n++, x += tw) {
-      if (n % 2) { ctx.save(); ctx.translate(x + tw, 0); ctx.scale(-1, 1); ctx.drawImage(im, 0, L.oy, tw + 0.5, th); ctx.restore(); }
-      else ctx.drawImage(im, x, L.oy, tw + 0.5, th);
+      if (n % 2) { ctx.save(); ctx.translate(x + tw, 0); ctx.scale(-1, 1); ctx.drawImage(im, 0, y, tw + 0.5, th); ctx.restore(); }
+      else ctx.drawImage(im, x, y, tw + 0.5, th);
     }
   }
   // Runtime lighting from V2.5 (cool tint + moon rim from the upper right). The artwork files are never changed.
@@ -679,6 +680,8 @@
         ctx.drawImage(v25.img.bg, L.ox, L.oy, V25.w * L.k, V25.h * L.k);
         v25Layer(ctx, L, v25.img.forest, shift * V25.forest);
         v25Layer(ctx, L, v25.img.ground, shift);
+        // V25.3: foreground plants stay behind the traveller so shoes and lower legs are never clipped.
+        v25Layer(ctx, L, v25.img.occ, shift, 18);
       }
     } else drawWorld(ctx, L, dist);
     const ch = activeChar(), v = restValue(performance.now()), m = restOf(ch) ? v : 0;   // m: 0 = standing/walking, 1 = seated (V16)
@@ -692,7 +695,7 @@
     if (fire) fireGlow(ctx, fire, ft, m);
     if (m > 0) { ctx.globalAlpha = m; drawRest(ctx, L, ch, L.xc, L.yc); ctx.globalAlpha = 1; }
     if (fire) fireBody(ctx, fire, ft, m);
-    if (L.v25) { if (art) v25Layer(ctx, L, v25.img.occ, shift); ctx.restore(); }
+    if (L.v25) { ctx.restore(); }
     else { drawFrontProps(ctx, L, dist); drawSnow(ctx, L, t, dist); }
     restPainted = v;
     hud(t);
