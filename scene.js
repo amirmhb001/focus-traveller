@@ -106,7 +106,7 @@
   // Painted 1536x864 layers. Portrait: a 4:5 view, 1.25x zoom from the bottom, the traveller at 46% of the view width. Flat path, feet at y 732.
   // The paintings are not tileable, so while walking every second copy is mirrored.
   const V25 = { w: 1536, h: 864, feet: 732, follow: 0.46, zoom: 1.25, over: 768 / 744, x0: 667.6, forest: 0.12, charH: 0.27,
-    files: { bg: 'v25-background.webp', forest: 'v25-forest.png', ground: 'v25-ground.png' },
+    files: { bg: 'v25-background.webp', forest: 'v25-forest.png', ground: 'v25-ground.png', occ: 'v25-occluder.png' },
     base: { 'boy-walk': 539 } };   // V2.5 ground contact for the boy atlas
   const v25 = { img: {}, state: 'idle', p: null };
   function v25Load() {
@@ -117,35 +117,26 @@
     }))).then(() => { v25.state = 'ready'; }, () => { v25.state = 'failed'; });   // failed: the drawn forest is used instead
     return v25.p;
   }
-  // Option B: the painted V2.5 scenery behind the unchanged V20.8.15 road, green strip and ferns.
-  // `road` is the original V20.8.15 layout, so that artwork keeps its own scale; the traveller keeps the V2.5 size.
   function v25Layout(W, H) {
     const portrait = H > W;
-    const k = (portrait ? H * V25.zoom / V25.h : Math.max(W / V25.w, H / V25.h)) * V25.over;
+    // V25.1: use the entire viewport in portrait. The former centered 4:5
+    // matte exposed the navy canvas above and below on tall phones.
+    const bw = W, bh = H;
+    const bx = 0, by = 0;
+    const k0 = portrait ? bh * V25.zoom / V25.h : Math.max(bw / V25.w, bh / V25.h);
+    const left = bx + clamp(bw * V25.follow - V25.x0 * k0, bw - V25.w * k0, 0);
+    const k = k0 * V25.over, ox = left + V25.w / 2 * k0 - V25.w / 2 * k, oy = by + bh - V25.h * k;
     const cs = V25.charH * V25.h / FIG * k;
-    const road = layout(W, H, { xc: W * V25.follow });
-    const low = surfY(road, 0);   // lowest visible point of the road edge (left side)
-    return { v25: true, W, H, road, box: { x: 0, y: 0, w: W, h: H }, zoom: portrait ? V25.zoom : 1, k, cs, ch: cs * FIG, S: road.S,
-      xc: road.xc, yc: road.yc, ysc: road.ysc,
-      bgY: Math.min(0, Math.max(H * 0.15 - 198 * k, low + 4 - 664 * k)),   // mountain peak high up; the unpainted bottom rows stay under the road
-      treeY: low + 6 - 652 * k };                                         // tree roots and bushes start behind the green strip
+    return { v25: true, W, H, box: { x: bx, y: by, w: bw, h: bh }, zoom: portrait ? V25.zoom : 1, k, ox, oy, cs, ch: cs * FIG, S: 0,
+      xc: ox + V25.x0 * k, yc: oy + V25.feet * k, ysc: oy + V25.feet * k };
   }
-  // Mirrored (seamless) horizontal tiling of one source rectangle of a painting. x0 = screen x of the first copy.
-  function v25Tile(ctx, L, im, sx, sw, sh, x0, y) {
-    const tw = sw * L.k, th = sh * L.k;
-    for (let n = Math.floor(-x0 / tw), x = x0 + n * tw; x < L.W; n++, x += tw) {
-      if (mod(n, 2)) { ctx.save(); ctx.translate(x + tw, 0); ctx.scale(-1, 1); ctx.drawImage(im, sx, 0, sw, sh, 0, y, tw + 0.5, th); ctx.restore(); }
-      else ctx.drawImage(im, sx, 0, sw, sh, x, y, tw + 0.5, th);
+  function v25Layer(ctx, L, im, shift, yShift = 0) {
+    const tw = V25.w * L.k, th = V25.h * L.k, x0 = L.ox - shift, a = L.box.x, b = a + L.box.w;
+    const y = L.oy + yShift * L.k;
+    for (let n = Math.floor((a - x0) / tw), x = x0 + n * tw; x < b; n++, x += tw) {
+      if (n % 2) { ctx.save(); ctx.translate(x + tw, 0); ctx.scale(-1, 1); ctx.drawImage(im, 0, y, tw + 0.5, th); ctx.restore(); }
+      else ctx.drawImage(im, x, y, tw + 0.5, th);
     }
-  }
-  function v25World(ctx, L, dist) {
-    const sx = 610, sw = V25.w - sx;   // clean part of the sky painting (the left side has visible patch seams)
-    const at = f => L.W * 0.78 - (1086 - sx) * L.k - dist * f;
-    v25Tile(ctx, L, v25.img.bg, sx, sw, V25.h, at(0.03), L.bgY);
-    v25Tile(ctx, L, v25.img.forest, sx, sw, V25.h, at(V25.forest), L.bgY);
-    // tree, signpost and bushes move at road speed; the old painted path (below row 700) is never drawn
-    v25Tile(ctx, L, v25.img.ground, 0, V25.w, 700, 20 - 90 * L.k - dist, L.treeY);
-    drawGround(ctx, L.road, dist);   // original V20.8.15 road + green strip
   }
   // Runtime lighting from V2.5 (cool tint + moon rim from the upper right). The artwork files are never changed.
   const litCache = new Map();
@@ -685,8 +676,13 @@
     if (L.v25) {
       ctx.fillStyle = '#111c3d'; ctx.fillRect(0, 0, L.W, L.H);
       ctx.save(); ctx.beginPath(); ctx.rect(L.box.x, L.box.y, L.box.w, L.box.h); ctx.clip();
-      if (art) v25World(ctx, L, shift);
-      else drawGround(ctx, L.road, shift);
+      if (art) {
+        ctx.drawImage(v25.img.bg, L.ox, L.oy, V25.w * L.k, V25.h * L.k);
+        v25Layer(ctx, L, v25.img.forest, shift * V25.forest);
+        v25Layer(ctx, L, v25.img.ground, shift);
+        // V25.3: foreground plants stay behind the traveller so shoes and lower legs are never clipped.
+        v25Layer(ctx, L, v25.img.occ, shift, 18);
+      }
     } else drawWorld(ctx, L, dist);
     const ch = activeChar(), v = restValue(performance.now()), m = restOf(ch) ? v : 0;   // m: 0 = standing/walking, 1 = seated (V16)
     if (m < 1) {
@@ -699,7 +695,7 @@
     if (fire) fireGlow(ctx, fire, ft, m);
     if (m > 0) { ctx.globalAlpha = m; drawRest(ctx, L, ch, L.xc, L.yc); ctx.globalAlpha = 1; }
     if (fire) fireBody(ctx, fire, ft, m);
-    if (L.v25) { drawFrontProps(ctx, L.road, shift); ctx.restore(); }
+    if (L.v25) { ctx.restore(); }
     else { drawFrontProps(ctx, L, dist); drawSnow(ctx, L, t, dist); }
     restPainted = v;
     hud(t);
