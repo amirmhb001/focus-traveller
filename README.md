@@ -141,3 +141,7 @@ Version lock brought in line with `sw.js`; tapping a quote restarts its 9 s coun
 
 ## V20.7
 Rotating paraphrased quotes on Home (`quotes.js`); summit celebration (`summit.js`, `summit.css`), shown when a session crosses the target.
+
+## V20.8.16: Parallax V2.5 on the Focus screen
+
+The Focus screen draws the painted V2.5 layers (`assets/v25-*`): a 4:5 view at 1.25x on portrait screens, on a flat path. The drawn forest in `scene.js` is still used by the Camp, and by Focus if the V2.5 files fail to load. See `../FINAL-INTEGRATION-REPORT.md`.

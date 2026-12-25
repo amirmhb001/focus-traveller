@@ -102,6 +102,52 @@
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const mod = (n, m) => ((n % m) + m) % m;
 
+  // ---------- V20.8.16: approved Parallax V2.5 environment (Focus screen only; the Camp keeps the drawn forest) ----------
+  // Painted 1536x864 layers. Portrait: a 4:5 view, 1.25x zoom from the bottom, the traveller at 46% of the view width. Flat path, feet at y 732.
+  // The paintings are not tileable, so while walking every second copy is mirrored.
+  const V25 = { w: 1536, h: 864, feet: 732, follow: 0.46, zoom: 1.25, over: 768 / 744, x0: 667.6, forest: 0.12, charH: 0.27,
+    files: { bg: 'v25-background.webp', forest: 'v25-forest.png', ground: 'v25-ground.png', occ: 'v25-occluder.png' },
+    base: { 'boy-walk': 533 } };   // V2.5 ground contact for the boy atlas
+  const v25 = { img: {}, state: 'idle', p: null };
+  function v25Load() {
+    if (v25.p && v25.state !== 'failed') return v25.p;
+    v25.state = 'loading';
+    v25.p = Promise.all(Object.keys(V25.files).map(k => new Promise((res, rej) => {
+      const im = new Image(); im.onload = () => { v25.img[k] = im; res(); }; im.onerror = rej; im.src = BASE + V25.files[k];
+    }))).then(() => { v25.state = 'ready'; }, () => { v25.state = 'failed'; });   // failed: the drawn forest is used instead
+    return v25.p;
+  }
+  function v25Layout(W, H) {
+    const portrait = H > W;
+    const bw = portrait ? Math.min(W, H * 4 / 5) : W, bh = portrait ? bw * 5 / 4 : H;
+    const bx = (W - bw) / 2, by = (H - bh) / 2;
+    const k0 = portrait ? bh * V25.zoom / V25.h : Math.max(bw / V25.w, bh / V25.h);
+    const left = bx + clamp(bw * V25.follow - V25.x0 * k0, bw - V25.w * k0, 0);
+    const k = k0 * V25.over, ox = left + V25.w / 2 * k0 - V25.w / 2 * k, oy = by + bh - V25.h * k;
+    const cs = V25.charH * V25.h / FIG * k;
+    return { v25: true, W, H, box: { x: bx, y: by, w: bw, h: bh }, zoom: portrait ? V25.zoom : 1, k, ox, oy, cs, ch: cs * FIG, S: 0,
+      xc: ox + V25.x0 * k, yc: oy + V25.feet * k, ysc: oy + V25.feet * k };
+  }
+  function v25Layer(ctx, L, im, shift) {
+    const tw = V25.w * L.k, th = V25.h * L.k, x0 = L.ox - shift, a = L.box.x, b = a + L.box.w;
+    for (let n = Math.floor((a - x0) / tw), x = x0 + n * tw; x < b; n++, x += tw) {
+      if (n % 2) { ctx.save(); ctx.translate(x + tw, 0); ctx.scale(-1, 1); ctx.drawImage(im, 0, L.oy, tw + 0.5, th); ctx.restore(); }
+      else ctx.drawImage(im, x, L.oy, tw + 0.5, th);
+    }
+  }
+  // Runtime lighting from V2.5 (cool tint + moon rim from the upper right). The artwork files are never changed.
+  const litCache = new Map();
+  function lit(im, dx, dy) {
+    let c = litCache.get(im); if (c) return c;
+    const make = () => { const e = doc.createElement('canvas'); e.width = im.naturalWidth || im.width; e.height = im.naturalHeight || im.height; return e; };
+    c = make(); const rim = make(), x = c.getContext('2d'), y = rim.getContext('2d');
+    x.drawImage(im, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(48,58,130,.2)'; x.fillRect(0, 0, c.width, c.height);
+    y.drawImage(im, 0, 0); y.globalCompositeOperation = 'destination-out'; y.drawImage(im, dx, dy);
+    y.globalCompositeOperation = 'source-in'; y.fillStyle = 'rgba(214,220,255,.55)'; y.fillRect(0, 0, c.width, c.height);
+    x.drawImage(rim, 0, 0); litCache.set(im, c); return c;
+  }
+  const lightFor = (L, im) => (L.v25 ? lit(im, -4, 3) : im);
+
   // ---------- Deterministic randomness: terrain never changes between frames ----------
   const hash = n => { n = (n ^ 61) ^ (n >>> 16); n = (n + (n << 3)) | 0; n ^= n >>> 4; n = Math.imul(n, 0x27d4eb2d); n ^= n >>> 15; return n >>> 0; };
   function rng(seed) {
@@ -390,6 +436,14 @@
     }
   }
   function drawShadow(ctx, L, x, y) {
+    if (L.v25) {   // the two V2.5 shadows: a soft one cast to the left and a contact shadow
+      [[-30, 1, 90, 0.1, '36,26,60', 0.3], [0, 0, 62, 0.16, '30,22,40', 0.45]].forEach(([dx, dy, r, sq, col, a]) => {
+        ctx.save(); ctx.translate(x + dx * L.k, y + dy * L.k); ctx.scale(L.k, L.k * sq);
+        const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r); g.addColorStop(0, 'rgba(' + col + ',' + a + ')'); g.addColorStop(1, 'rgba(' + col + ',0)');
+        ctx.fillStyle = g; ctx.fillRect(-r, -r, 2 * r, 2 * r); ctx.restore();
+      });
+      return;
+    }
     const shade = ctx.createRadialGradient(x, y, 1, x, y, L.ch * 0.26);
     shade.addColorStop(0, 'rgba(6,12,28,.38)'); shade.addColorStop(1, 'rgba(6,12,28,0)');
     ctx.save(); ctx.translate(x, y); ctx.scale(1, 0.16); ctx.translate(-x, -y);
@@ -399,7 +453,7 @@
     const im = img(frameName); if (!im) return;
     const s = L.cs;
     drawShadow(ctx, L, x, y);
-    ctx.drawImage(im, x - CELL.anchor * s, y - CELL.base * s, CELL.w * s, CELL.h * s);
+    ctx.drawImage(lightFor(L, im), x - CELL.anchor * s, y - CELL.base * s, CELL.w * s, CELL.h * s);
   }
   // Walk period (s) and distance per cycle (source px) of the traveller on screen: the world scrolls at the feet's speed.
   const gait = () => { const g = activeChar().sheet; return g || { seconds: T_CYCLE, cycleSrc: CYCLE_SRC }; };
@@ -407,7 +461,7 @@
   function drawSheet(ctx, L, g, im, ph, x, y) {
     const i = Math.floor(mod(ph, 1) * g.frames + 1e-6) % g.frames, s = L.cs;
     drawShadow(ctx, L, x, y);
-    ctx.drawImage(im, (i % g.cols) * CELL.w, Math.floor(i / g.cols) * CELL.h, CELL.w, CELL.h, x - g.ax * s, y - g.base * s, CELL.w * s, CELL.h * s);
+    ctx.drawImage(lightFor(L, im), (i % g.cols) * CELL.w, Math.floor(i / g.cols) * CELL.h, CELL.w, CELL.h, x - g.ax * s, y - ((L.v25 && V25.base[g.name]) || g.base) * s, CELL.w * s, CELL.h * s);
   }
   // Smooth walk for travellers without a frame animation (the girl). The 8 slot frames are cross-faded (never swapped), and a soft, continuous sway is added on top:
   // the upper body and the backpack lean and lag a little behind the legs, and the body rises and settles twice per cycle.
@@ -505,7 +559,7 @@
     const { g, b, k, left, top } = r, art = ax => left + (ax - b.ox) * k;   // art(ax) = screen x of an art x
     softShadow(ctx, art((g.packBox[0] + g.packBox[2]) / 2), y, (g.packBox[2] - g.packBox[0]) * k * 0.62, L.ch * 0.03, 0.3);
     softShadow(ctx, art((g.charBox[0] + g.charBox[2]) / 2), y, (g.charBox[2] - g.charBox[0]) * k * 0.55, L.ch * 0.035, 0.3);
-    ctx.drawImage(b.cv, left, top, b.cv.width / dpr, b.cv.height / dpr);
+    ctx.drawImage(L.v25 ? lit(b.cv, -4 * L.cs * dpr, 3 * L.cs * dpr) : b.cv, left, top, b.cv.width / dpr, b.cv.height / dpr);
   }
   function warmRest() { if (active && ctx && L) { try { restPlace(L, activeChar(), L.xc, L.yc); } catch (e) { /* the sprite is built on demand instead */ } } }
   const restKeyOf = k => k + '|' + (restOf(activeChar()) ? 1 : 0);
@@ -603,7 +657,9 @@
     dpr = Math.min(global.devicePixelRatio || 1, 2, Math.sqrt(4.2e6 / (W * H)));
     els.canvas.width = Math.round(W * dpr); els.canvas.height = Math.round(H * dpr);
     ctx = els.canvas.getContext('2d');
-    L = layout(W, H);
+    L = v25.state === 'failed' ? layout(W, H) : v25Layout(W, H);
+    els.view.dataset.env = L.v25 ? 'v25' : 'drawn';
+    litCache.clear();
     draw();
     global.setTimeout(warmRest, 0);   // V16: build the seated sprite now (idle), so the first Pause never stalls the dissolve
   }
@@ -612,7 +668,17 @@
     const now = Date.now(), t = runSeconds(now), g = gait(), dist = t * (g.cycleSrc * L.cs / g.seconds);
     const running = !!sess && sess.status === 'running' && !still;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    drawWorld(ctx, L, dist);
+    const frameT = Math.floor(t * 30 + 1e-6) / 30;   // V2.5: the world advances only with the 30 fps walk frame, so the planted foot stays put
+    const shift = L.v25 ? frameT * (g.cycleSrc * L.cs / g.seconds) : 0, art = L.v25 && v25.state === 'ready';
+    if (L.v25) {
+      ctx.fillStyle = '#111c3d'; ctx.fillRect(0, 0, L.W, L.H);
+      ctx.save(); ctx.beginPath(); ctx.rect(L.box.x, L.box.y, L.box.w, L.box.h); ctx.clip();
+      if (art) {
+        ctx.drawImage(v25.img.bg, L.ox, L.oy, V25.w * L.k, V25.h * L.k);
+        v25Layer(ctx, L, v25.img.forest, shift * V25.forest);
+        v25Layer(ctx, L, v25.img.ground, shift);
+      }
+    } else drawWorld(ctx, L, dist);
     const ch = activeChar(), v = restValue(performance.now()), m = restOf(ch) ? v : 0;   // m: 0 = standing/walking, 1 = seated (V16)
     if (m < 1) {
       // Pause fades the traveller out from the exact frame they stopped on; Resume fades back into the same frame.
@@ -624,8 +690,8 @@
     if (fire) fireGlow(ctx, fire, ft, m);
     if (m > 0) { ctx.globalAlpha = m; drawRest(ctx, L, ch, L.xc, L.yc); ctx.globalAlpha = 1; }
     if (fire) fireBody(ctx, fire, ft, m);
-    drawFrontProps(ctx, L, dist);
-    drawSnow(ctx, L, t, dist);
+    if (L.v25) { if (art) v25Layer(ctx, L, v25.img.occ, shift); ctx.restore(); }
+    else { drawFrontProps(ctx, L, dist); drawSnow(ctx, L, t, dist); }
     restPainted = v;
     hud(t);
   }
@@ -761,7 +827,7 @@
     status(); musicIcon();
     if (global.FTMusic) global.FTMusic.attach();
     FTArt.loadRest();
-    const ready = Promise.all([FTArt.load(SCENE_ART), FTArt.loadTraveller()]);
+    const ready = Promise.all([FTArt.load(SCENE_ART), FTArt.loadTraveller(), v25Load()]);
     els.loading.hidden = false;
     ready.then(() => { els.loading.hidden = true; if (active) { resize(); kick(); } })
       .catch(() => { els.loading.hidden = true; fail(new Error(t('f.artFail'))); els.retry.hidden = false; });
@@ -778,7 +844,7 @@
   // Language changed while the scene exists: rewrite texts only. Does not read or change the session.
   function relang() { if (!els) return; lastShown = -1; if (sess) status(); musicIcon(); if (active) draw(); }
   I.onChange(relang);
-  Object.assign(FTScene, { enter, leave, relang, layout, drawWorld, drawFrontProps, drawTraveller, drawWalker, character: activeChar, drawSnow, surfY, GROUND, CELL, rng,
+  Object.assign(FTScene, { v25: { config: V25, state: () => v25.state, layout: () => L }, enter, leave, relang, layout, drawWorld, drawFrontProps, drawTraveller, drawWalker, character: activeChar, drawSnow, surfY, GROUND, CELL, rng,
     rest: { value: () => restValue(performance.now()), target: () => restTo, busy: () => restBusy(performance.now()), build: sc => buildRest(activeChar(), sc), place: () => restPlace(L, activeChar(), L.xc, L.yc), layout: () => L, ms: REST_MS } });
   global.FTScene = FTScene;
 })(window);

@@ -544,3 +544,7 @@ html[lang="fa"] .switch[aria-checked="true"]::after { transform: translateX(-22p
 #view-dashboard .home-journeys{margin:0 14px}
 #view-dashboard .bottom-nav{max-width:464px;margin-bottom:calc(8px + var(--sab));left:8px;right:8px;background:#fbf1dc;border-radius:30px;padding:8px;border:0;box-shadow:0 4px 16px #3b4a2a33}
 #view-dashboard .nav-item{color:#1f5188;border-radius:22px}#view-dashboard .nav-item[aria-current=page]{background:#dfe5df}#view-dashboard .nav-item[aria-current=page]:after{background:#eaa31a}
+
+/* V20.8.16: the approved V2.5 painting is shown without the old warm glow overlay. */
+#view-focus[data-env="v25"] { background: #111c3d; }
+#view-focus[data-env="v25"]::before { display: none; }
