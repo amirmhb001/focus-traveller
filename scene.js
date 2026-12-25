@@ -119,8 +119,10 @@
   }
   function v25Layout(W, H) {
     const portrait = H > W;
-    const bw = portrait ? Math.min(W, H * 4 / 5) : W, bh = portrait ? bw * 5 / 4 : H;
-    const bx = (W - bw) / 2, by = (H - bh) / 2;
+    // V25.1: use the entire viewport in portrait. The former centered 4:5
+    // matte exposed the navy canvas above and below on tall phones.
+    const bw = W, bh = H;
+    const bx = 0, by = 0;
     const k0 = portrait ? bh * V25.zoom / V25.h : Math.max(bw / V25.w, bh / V25.h);
     const left = bx + clamp(bw * V25.follow - V25.x0 * k0, bw - V25.w * k0, 0);
     const k = k0 * V25.over, ox = left + V25.w / 2 * k0 - V25.w / 2 * k, oy = by + bh - V25.h * k;
