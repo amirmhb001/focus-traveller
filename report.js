@@ -44,10 +44,9 @@
     const pct = progress.isComplete ? 100 : Math.floor(progress.percent * 10) / 10;
     const stat = (i, label, value) => `<div class="rp-glass rp-stat">${ICONS[i]}<span>${label}</span><b>${value}</b></div>`;
     root.innerHTML = `<div class="rp" dir="${fa ? 'rtl' : 'ltr'}">
-      <div class="rp-hero"><img src="./assets/report-camp.webp" width="941" height="646" alt="">
+      <div class="rp-hero"><img src="./assets/report-camp.webp" width="852" height="806" alt="">
         <i class="rp-glow fire"></i><i class="rp-glow lamp"></i>
-        <i class="rp-spark"></i><i class="rp-spark s2"></i><i class="rp-spark s3"></i>
-        <h2>${fa ? 'گزارش امروز' : 'Today’s report'}</h2></div>
+        <i class="rp-spark"></i><i class="rp-spark s2"></i><i class="rp-spark s3"></i></div>
       <div class="rp-glass rp-card">
         <div class="rp-glass rp-main">${ICONS.clock}<div><span>${fa ? 'زمان تمرکز' : 'Focus time'}</span><b>${duration(d.focus, fa)}</b></div></div>
         <div class="rp-row">
@@ -59,6 +58,7 @@
       </div>
       <button id="c-continue" type="button">${fa ? 'ادامه' : 'Continue'}</button></div>`;
     root.querySelector('#c-continue').onclick = () => { if (R.onContinue) R.onContinue(); };
+    root.querySelector('.rp').insertAdjacentHTML('beforeend', '<img class="rp-foot" src="./assets/report-foot.webp" width="852" height="250" alt="">');
     root.scrollTop = 0;
   };
   R.hide = function () {};

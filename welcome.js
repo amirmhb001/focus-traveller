@@ -4,8 +4,8 @@
   const doc = g.document, GUEST = 'ftGuest', box = doc.getElementById('ft-welcome');
   // The stored Supabase session counts even before the client has loaded, and offline: a signed-in person is never locked out.
   const signedIn = () => { try { return !!(g.FTCloud && g.FTCloud.email()) || Object.keys(g.localStorage).some(k => /^sb-.+-auth-token$/.test(k)); } catch (e) { return false; } };
-  const guest = () => { try { return g.sessionStorage.getItem(GUEST) === '1'; } catch (e) { return box.dataset.guest === '1'; } };
-  const setGuest = on => { box.dataset.guest = on ? '1' : ''; try { on ? g.sessionStorage.setItem(GUEST, '1') : g.sessionStorage.removeItem(GUEST); } catch (e) { /* optional */ } };
+  const guest = () => { try { return g.localStorage.getItem(GUEST) === '1'; } catch (e) { return box.dataset.guest === '1'; } };
+  const setGuest = on => { box.dataset.guest = on ? '1' : ''; try { on ? g.localStorage.setItem(GUEST, '1') : g.localStorage.removeItem(GUEST); } catch (e) { /* optional */ } };
   let was = signedIn();
   function update() {
     const now = signedIn();
@@ -15,27 +15,31 @@
     box.hidden = now || guest();
     ['app', 'sheet-host'].forEach(id => { const e = doc.getElementById(id); if (e) e.inert = !box.hidden; });
   }
-  const open = () => { if (g.FTCloud) g.FTCloud.open(); };
+  const open = m => { if (g.FTCloud) g.FTCloud.open(m); };
 
-  // Returns true (and explains) when a guest tries something that saves data. Nothing is created, changed or removed.
-  function need() {
-    if (signedIn()) return false;
+  // Optional guest mode: confirm once, then nothing asks for an account again. Guest data stays in this browser only.
+  function confirmGuest() {
     let d = doc.getElementById('ft-need');
     if (!d) { d = doc.createElement('dialog'); d.id = 'ft-need'; doc.body.appendChild(d); }
     const fa = doc.documentElement.lang === 'fa', el = (tag, text, cls) => { const e = doc.createElement(tag); e.textContent = text; if (cls) e.className = cls; return e; };
     d.dir = fa ? 'rtl' : 'ltr';
-    const yes = el('button', fa ? 'ورود یا ثبت‌نام با ایمیل' : 'Continue with Email', 'btn primary wide'), no = el('button', fa ? 'فعلاً نگاه می‌کنم' : 'Keep looking', 'btn ghost wide');
-    yes.type = no.type = 'button';
-    yes.onclick = () => { d.close(); open(); };
-    no.onclick = () => d.close();
-    d.replaceChildren(el('h2', fa ? 'برای شروع سفر، یک حساب بساز' : 'Create an account to start your journey'),
-      el('p', fa ? 'ساختن سفر و ذخیره‌ی پیشرفت به حساب نیاز دارد. داده‌هایی که روی این دستگاه داری دست‌نخورده می‌مانند.' : 'Creating journeys and saving progress needs an account. Data already on this device stays untouched.'), yes, no);
+    const yes = el('button', fa ? 'ادامه به‌عنوان مهمان' : 'Continue as guest', 'btn primary wide'), no = el('button', fa ? 'ساخت حساب کاربری' : 'Create an account', 'btn ghost wide');
+    yes.id = 'ft-guest-yes'; no.id = 'ft-guest-signup'; yes.type = no.type = 'button';
+    yes.onclick = () => { d.close(); setGuest(true); update(); };
+    no.onclick = () => { d.close(); open('signup'); };
+    d.replaceChildren(el('h2', fa ? 'بدون ساخت حساب ادامه می‌دهید؟' : 'Continue without an account?'),
+      el('p', fa ? 'می‌توانید بدون ساخت حساب از امکانات تمرکز استفاده کنید. فقط توجه داشته باشید که اطلاعات، سوابق جلسات و پیشرفت شما به حساب کاربری متصل نمی‌شود و ممکن است با پاک شدن اطلاعات مرورگر یا تغییر دستگاه از دست برود.'
+        : 'You can use the focus features without creating an account. Your data, session history and progress will not be linked to an account, and may be lost if browser data is cleared or you change devices.'), yes, no);
     if (!d.open) d.showModal();
-    return true;
+  }
+  // Existing callers ask before saving data: guests and signed-in people both pass.
+  function need() {
+    if (signedIn() || guest()) return false;
+    confirmGuest(); return true;
   }
   g.FTGate = { need, signedIn };
-  doc.getElementById('wl-email').addEventListener('click', open);
-  doc.getElementById('wl-guest').addEventListener('click', () => { setGuest(true); update(); });
+  doc.getElementById('wl-email').addEventListener('click', () => open());
+  doc.getElementById('wl-guest').addEventListener('click', () => { if (guest()) update(); else confirmGuest(); });
   g.addEventListener('ft-auth', update);
   doc.addEventListener('DOMContentLoaded', update);
   update();

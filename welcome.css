@@ -23,3 +23,5 @@
 #ft-need h2 { margin: 0 0 8px; font-size: 19px; }
 #ft-need button { margin-top: 8px; }
 .wl-art .wl-bg { -webkit-mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent), linear-gradient(transparent, #000 16%, #000 92%, transparent); -webkit-mask-composite: source-in; mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent), linear-gradient(transparent, #000 16%, #000 92%, transparent); mask-composite: intersect; }
+#ft-need p { margin: 0 0 8px; font-size: 14px; line-height: 1.9; }
+#ft-need h2 { line-height: 1.6; }
