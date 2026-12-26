@@ -1,4 +1,4 @@
-/* V25.12: one shared world for Portrait and Landscape; only the camera {u, top, off} differs. */
+/* V25.13: repeating large trees. Based on V25.12: one shared world for Portrait and Landscape; only the camera {u, top, off} differs. */
 /* V25.9 (painted ground): Portrait art direction. LAYOUT holds every position, normalised 0..1:
    x = centre / design width (900), base = bottom edge / 1900, h = height / 1900. Array order = draw order. */
 (function (g) {
@@ -13,11 +13,11 @@
   const LAYOUT = {
     sky: { top: -0.22, speed: 0.025 }, mountains: { left: -0.045, width: 1.39, base: 0.655, speed: 0.06 }, forest: { speed: 0.22 },
     pines: { speed: 0.5, chunk: 430 },
-    tree: { left: 0, base: 0.67, h: 0.67 },   // hero landmark: seen once, never repeated
+    tree: { left: 0, base: 0.67, h: 0.67 },   // large trees: opening Tree 1, then repeats 40-50 s apart (same base and height)
     // opening composition: x in design widths, base and height in 1900ths
     opening: [['fence', 0.95, 0.664, 0.092]]
   };
-  const names = ['sky', 'mountains', 'forest', 'tree', 'ground', 'lip', 'pine0', 'pine1', 'fence'];
+  const names = ['sky', 'mountains', 'forest', 'tree', 'tree2', 'tree3', 'tree4', 'ground', 'lip', 'pine0', 'pine1', 'fence'];
   const img = {};
   const P = { ready: false, feet: 0.715, follow: 0.49, charH: 0.245, layout: LAYOUT };
   P.load = () => Promise.all(names.map(n => new Promise((res, rej) => {
@@ -64,7 +64,46 @@
       if (i >= 17 && (i - 17) % 13 === 0) out.push({ n: 'fence', x: cx + 120, y: 1262, h: 175, seed: i });
     }
     LAYOUT.opening.forEach(([n, x, base, h]) => out.push({ n, x: x * REF, y: base * 1900, h: h * 1900, seed: 3 }));
-    return out.map(o => Object.assign(o, { x: o.x - s + off })).filter(o => o.x > -500 && o.x < vw + 500);
+    return out.filter(o => o.n !== 'fence' || !besideTree(o.x)).map(o => Object.assign(o, { x: o.x - s + off })).filter(o => o.x > -500 && o.x < vw + 500);
+  }
+
+  /* Repeating large trees: same base line, height and draw layer as Tree 1. V = walk speed in design units per second. */
+  const BOTTOM = { tree: 1249, tree2: 1238, tree3: 1240, tree4: 1241 }, V = 154, WALKER = 430, PATCH = { tree2: [151, 1048], tree3: [104, 1041], tree4: [176, 1109], tree: [11, 1000] };
+  const fenceX = m => { const i = 17 + 13 * m; return i * 330 + rnd(i * 2 + 2002)() * 330 + 120; };
+  const made = [];
+  /* 40-50 s apart. A fence (half width 175) may never touch a tree's root patch (half width about 485). */
+  const clear = x => { for (let m = Math.max(0, Math.floor((x - fenceX(0)) / 4290) - 1), e = m + 3; m <= e; m++) if (Math.abs(x - fenceX(m)) < 660) return false; return true; };
+  function landmark(n) {
+    while (made.length < n) {
+      const k = made.length, prev = k ? made[k - 1].x : 212;   // 212 = centre of the opening Tree 1
+      const want = prev + [45, 43, 47][k % 3] * V, lo = prev + 40 * V, hi = prev + 50 * V;
+      let x = null;
+      for (let d = 0; x === null && d <= 10 * V; d += 20) for (const q of [want + d, want - d]) if (q >= lo && q <= hi && clear(q)) { x = q; break; }
+      made.push({ name: ['tree2', 'tree3', 'tree4', 'tree'][k % 4], x: x === null ? want : x });
+    }
+    return made[n - 1];
+  }
+  P.landmarks = count => Array.from({ length: count }, (_, i) => landmark(i + 1));
+  function repeats(c, vw, s, by, th) {
+    for (let n = 1; ; n++) {
+      const L = landmark(n), im = img[L.name], tw = th * im.width / im.height, k = th / im.height, tx = L.x - tw / 2 - s + off;
+      if (tx > vw + 100) return;
+      if (tx + tw < -100) continue;
+      const dy = (1249 - BOTTOM[L.name]) * k, pa = PATCH[L.name];
+      c.save(); c.translate(tx, by); c.transform(1, 0, 0.0035 * Math.sin(now * 1.1), 1, 0, 0); c.drawImage(im, 0, -th + dy, tw, th); c.restore();
+      const lw = img.lip.width * 1.8;
+      c.save(); c.beginPath(); c.rect(tx + pa[0] * k - 20, by - 90, (pa[1] - pa[0]) * k + 40, 200); c.clip();
+      for (let x = (((off - s) % lw) + lw) % lw - lw; x < vw; x += lw) c.drawImage(img.lip, x, by - 52, lw + 1, img.lip.height * 1.8);
+      c.restore();
+    }
+  }
+
+  /* A fence piece is left out when it overlaps a large tree or stands right beside it (less than 100 units from its crown).
+     Tree half width 630 + fence half width 175 + 100. All other fence pieces keep their places. */
+  const BESIDE = 905;
+  function besideTree(x) {
+    if (Math.abs(x - 212) < BESIDE) return true;   // the opening Tree 1
+    for (let n = 1; ; n++) { const t = landmark(n).x; if (Math.abs(x - t) < BESIDE) return true; if (t > x + BESIDE) return false; }
   }
 
   // pine feet sit behind the painted grass edge of the ground strip
@@ -123,6 +162,7 @@
       for (let x = (((off - s) % lw) + lw) % lw - lw; x < vw; x += lw) c.drawImage(img.lip, x, by - 52, lw + 1, img.lip.height * 1.8);
       c.restore();
     }
+    repeats(c, vw, s, T.base * 1900, th);
     objects(vw, s).forEach(o => put(c, o));
     const glow = c.createRadialGradient(vw, 850, 0, vw, 850, 800);
     glow.addColorStop(0, 'rgba(255,170,110,.16)'); glow.addColorStop(1, 'rgba(255,170,110,0)');
