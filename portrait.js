@@ -1,4 +1,4 @@
-/* V25.13: repeating large trees. Based on V25.12: one shared world for Portrait and Landscape; only the camera {u, top, off} differs. */
+/* V25.14: three moving cloud layers and five drifting mist wisps (approved preview V2), on their own clock. Based on V25.13. */
 /* V25.9 (painted ground): Portrait art direction. LAYOUT holds every position, normalised 0..1:
    x = centre / design width (900), base = bottom edge / 1900, h = height / 1900. Array order = draw order. */
 (function (g) {
@@ -17,7 +17,58 @@
     // opening composition: x in design widths, base and height in 1900ths
     opening: [['fence', 0.95, 0.664, 0.092]]
   };
-  const names = ['sky', 'mountains', 'forest', 'tree', 'tree2', 'tree3', 'tree4', 'ground', 'lip', 'pine0', 'pine1', 'fence'];
+  const names = ['mountains-soft', 'forest-soft', 'mist', 'tree', 'tree2', 'tree3', 'tree4', 'ground', 'lip', 'pine0', 'pine1', 'fence', 'cloud-24', 'cloud-27', 'cloud-31', 'cloud-45', 'cloud-47', 'cloud-51', 'cloud-54'];
+  /* V25.14 sky and mist. Clouds: [art, x, y, width, height, mirrored, design units per second]. */
+  const AMB = {"land":{"clouds":[[54,1335,316,735,213,0,6.14],[47,371,536,575,173,0,6.14],[27,2221,105,542,263,0,6.14],[45,-245,18,1423,517,0,10.75],[24,373,423,1671,644,0,10.75],[51,2415,110,1434,543,0,10.75],[31,1243,132,967,304,0,10.75]],"grad":[[202,"#266ce7"],[253,"#2b6eeb"],[304,"#3270ec"],[355,"#3b73eb"],[406,"#4176ec"],[457,"#4a78ed"],[509,"#517aed"],[560,"#5b7dec"],[611,"#6782ec"],[662,"#7284eb"],[713,"#7d87e7"],[765,"#8988e5"],[816,"#8989e6"],[839,"#8989e6"]],"wisps":[{"fx":0.1,"y":190,"ax":44,"ay":7,"T":41,"ph":0.3,"op":0.713,"d":0,"u":0.39073,"top":201.6,"cw":362,"ch":104,"f":[[0,0],[364,0],[728,0],[1092,0],[1456,0],[0,106],[364,106],[728,106],[1092,106],[1456,106]]},{"fx":0.29,"y":267,"ax":-58,"ay":10,"T":29,"ph":2.1,"op":0.805,"d":2,"u":0.39073,"top":201.6,"cw":406,"ch":164,"f":[[0,212],[408,212],[816,212],[1224,212],[1632,212],[0,378],[408,378],[816,378],[1224,378],[1632,378]]},{"fx":0.5,"y":222,"ax":36,"ay":-15,"T":47,"ph":4.0,"op":0.759,"d":1,"u":0.39073,"top":201.6,"cw":310,"ch":134,"f":[[0,544],[312,544],[624,544],[936,544],[1248,544],[1560,544],[0,680],[312,680],[624,680],[936,680]]},{"fx":0.7,"y":277,"ax":62,"ay":6,"T":35,"ph":1.2,"op":0.713,"d":2,"u":0.39073,"top":201.6,"cw":464,"ch":140,"f":[[1248,680],[0,822],[466,822],[932,822],[1398,822],[0,964],[466,964],[932,964],[1398,964],[0,1106]]},{"fx":0.9,"y":202,"ax":-40,"ay":13,"T":53,"ph":5.1,"op":0.782,"d":0,"u":0.39073,"top":201.6,"cw":332,"ch":158,"f":[[466,1106],[800,1106],[1134,1106],[1468,1106],[0,1266],[334,1266],[668,1266],[1002,1266],[1336,1266],[1670,1266]]}]},"port":{"clouds":[[47,-506,536,576,173,0,6.02],[45,-1115,12,1424,518,0,10.83],[24,-498,421,1672,645,0,10.83],[31,373,131,968,304,0,10.83]],"grad":[[-2,"#0e61e4"],[28,"#0f61e4"],[59,"#1263e4"],[89,"#1665e5"],[119,"#1a66e6"],[149,"#1e68e8"],[179,"#226ae9"],[209,"#246ce9"],[239,"#296de9"],[269,"#2f70ea"],[299,"#3370eb"],[329,"#3771eb"],[359,"#3d73ea"],[389,"#4074eb"],[420,"#4376ec"],[450,"#4878ee"],[480,"#4e79ed"],[510,"#547bed"],[540,"#5a7cec"],[570,"#5f7ce8"],[600,"#6881eb"],[630,"#6e83ea"],[660,"#7483e9"],[690,"#7d87e7"],[720,"#7d88e0"],[750,"#7c89df"],[781,"#7c89df"],[811,"#7c89df"],[839,"#7c89df"]],"wisps":[{"fx":0.17,"y":492,"ax":30,"ay":12,"T":41,"ph":0.3,"op":0.713,"d":0,"u":0.66476,"top":-1.7,"cw":389,"ch":152,"f":[[0,1426],[391,1426],[782,1426],[1173,1426],[1564,1426],[0,1580],[391,1580],[782,1580],[1173,1580],[1564,1580]]},{"fx":0.34,"y":712,"ax":-38,"ay":18,"T":29,"ph":2.1,"op":0.805,"d":2,"u":0.66476,"top":-1.7,"cw":477,"ch":266,"f":[[0,1734],[479,1734],[958,1734],[1437,1734],[0,2002],[479,2002],[958,2002],[1437,2002],[0,2270],[479,2270]]},{"fx":0.74,"y":566,"ax":26,"ay":-24,"T":47,"ph":4.0,"op":0.759,"d":1,"u":0.66476,"top":-1.7,"cw":362,"ch":200,"f":[[958,2270],[1322,2270],[1686,2270],[0,2538],[364,2538],[728,2538],[1092,2538],[1456,2538],[0,2740],[364,2740]]},{"fx":0.82,"y":742,"ax":42,"ay":10,"T":35,"ph":1.2,"op":0.69,"d":2,"u":0.66476,"top":-1.7,"cw":494,"ch":212,"f":[[728,2740],[1224,2740],[0,2954],[496,2954],[992,2954],[1488,2954],[0,3168],[496,3168],[992,3168],[1488,3168]]},{"fx":0.32,"y":626,"ax":-28,"ay":22,"T":53,"ph":5.1,"op":0.759,"d":1,"u":0.66476,"top":-1.7,"cw":380,"ch":224,"f":[[0,3382],[382,3382],[764,3382],[1146,3382],[1528,3382],[0,3608],[382,3608],[764,3608],[1146,3608],[1528,3608]]}]}};
+  const still = !!(g.matchMedia && g.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const born = g.performance.now(), scratch = g.document.createElement('canvas');
+  const seconds = () => (still ? 0 : (g.performance.now() - born) / 1000);   // independent of the focus timer
+  const wrap = (x, span) => ((x % span) + span) % span;
+  function clouds(c, vw, set, T, wide) {
+    const gr = c.createLinearGradient(0, set.grad[0][0], 0, set.grad[set.grad.length - 1][0]), y0 = set.grad[0][0], dy = set.grad[set.grad.length - 1][0] - y0;
+    set.grad.forEach(([y, col]) => gr.addColorStop((y - y0) / dy, col));
+    c.fillStyle = gr; c.fillRect(0, -300, vw, 2200);
+    const span = Math.max(vw, wide ? 3240 : 880) + Math.max.apply(null, set.clouds.map(q => q[3]));
+    set.clouds.forEach(([id, x, y, w, h, flip, v]) => {
+      const px = wrap(x + v * T + w, span) - w;
+      if (px > vw || px + w < 0) return;
+      const im = img['cloud-' + id];
+      if (flip) { c.save(); c.translate(px + w, y); c.scale(-1, 1); c.drawImage(im, 0, 0, w, h); c.restore(); } else c.drawImage(im, px, y, w, h);
+    });
+  }
+  const RIDGE = [110,107,106,103,102,100,97,93,91,88,85,82,79,73,69,65,63,59,56,53,50,45,40,36,33,35,38,41,44,47,49,51,53,56,59,62,64,66,69,71,74,76,78,80,84,87,90,93,97,100,104,107,109,111,112,115,118,120,124,125,131,135,138,138,137,135,132,129,128,127,127,122,117,115,112,110,107,105,103,100,97,95,92,89,87,83,80,77,74,71,69,72,75,78,81,83,85,87,89,91,93,96,99,100,101,103,106,108,110,112,115,117,120,126,129,131,133,131,129,128,125,122,121,118,118,118,114,108,106,104,101,99,97,95,93,90,86,84,82,80,77,74,71,68,65,62,60,57,53,50,49,52,55,58,61,63,65,68,70,71,74,76,78,81,83,85,86,88,91,93,96,98,99,102,104,106,107,108,109,110,113,115,119,122,125,127,130,134,138,141,145,148,149,151,154,157,159,161,163,163,161,158,156,155,152,151,151,147,144,141,139,137,134,128,125,122,118,114,110,111,115,118,123,127,130,133,136,138,138,138,139,141,145,149,155,160,164,166,168,166,164,162,159,155,151,146,146,147,150,152,154,154,156,159,159,159,160,162,163,165,166,165,161,156,154,153,148,144,142,137,132,127,123,122,120,114,106,98,93,87,80,76,81,87,94,98,102,105,109,115,121,126,131,133,133,130,126,127,130,134,137,140,144,144,143,147,151,151,152,155,158,161,163,166,164,162,160,156,154,153,150,147,144,141,140,136,133,129,125,121,118,119,122,126,130,133,135,136,139,142,145,149,152,154,157,159,156,153,151,147,144,142,138,135,132,130,131,134,136,139,139,141,143,143,140,137,135,133,131,128,125,123,119,115,113,109,106,102,98,94,94,97,101,104,107,110,113,116,119,122,124,125,128,132,135,137,137,135,135,132,130,130,132,135,137,138,141,143,145,145,142,139,136,134,131,130,128,125,122,119,116,113,112,113,116,119,121,123,124,127,128,126,129,131,134,136,134,131,129,127,125,121,121,120,115,113,111,109,107,104,99,93,88,86,77,73,70,68,63,59,53,47,46,52,60,64,69,73,77,81,83,82,81,80,82,84,87,89,92,94,97,100,102,102,105,107,108,110,113,115,118,119,116,116,117,115,113,112,114,116,119,120,121,123,126,128,127,125,127,129,131,134,135,136,134,131,129,127,125,124,122,120,118,115,112,110];   // mountain skyline every 8 px of the art: mist never shows against the sky
+  function belowRidge(c, m, left, top, w, k, move) {
+    c.beginPath();
+    for (let x = wrap(left + off - move, w) - w; x < 8000; x += w) {
+      c.moveTo(x, 1900); RIDGE.forEach((y, i) => c.lineTo(x + Math.min(i * 8, m.width - 1) * k, top + y * k)); c.lineTo(x + w + 1, 1900); c.closePath();
+    }
+    c.clip();
+  }
+  /* depth 0 = far (behind the lower forest), 1 = middle (partly behind it), 2 = near (in front of it); the pines and ground are always in front */
+  function wisps(c, vw, set, T, s, front, skyline) {
+    c.save(); skyline();
+    set.wisps.forEach((q, i) => {
+      const share = q.d === 0 ? 0.85 : q.d === 1 ? 0.6 : 0;
+      const amount = front ? 1 - share : share;
+      if (!amount) return;
+      const w = 2 * Math.PI * T / q.T + q.ph;
+      const sx = 1 + 0.17 * Math.sin(2 * Math.PI * T / (17 + 3 * i) + q.ph), sy = 1 + 0.2 * Math.sin(2 * Math.PI * T / (13 + 4 * i) + 2 * q.ph);
+      const fade = q.op * (0.8 + 0.2 * Math.sin(2 * Math.PI * T / (19 + 5 * i) + q.ph * 3));
+      const home = q.fx * vw + (q.ax * Math.sin(w) + q.ax * 0.25 * Math.sin(2.3 * w + i)) / q.u - s * LAYOUT.mountains.speed;
+      const cx = wrap(home + 300, vw + 600) - 300, cy = (q.y + q.ay * Math.sin(0.77 * w + 1.7 * i)) / q.u + q.top;
+      const dw = q.cw / q.u * sx, dh = q.ch / q.u * sy;
+      if (cx - dw / 2 > vw || cx + dw / 2 < 0) return;
+      // cross-fade between the ten key shapes so the wisp changes form smoothly
+      const step = wrap(T / 6, 10), n = Math.floor(step), k = step - n, sw = Math.floor(q.cw / 2), sh = Math.floor(q.ch / 2);
+      scratch.width = sw; scratch.height = sh;
+      const b = scratch.getContext('2d');
+      b.globalCompositeOperation = 'lighter';
+      [[q.f[n], 1 - k], [q.f[(n + 1) % 10], k]].forEach(([[fx, fy], a]) => { b.globalAlpha = a; b.drawImage(img.mist, fx / 2, fy / 2, sw, sh, 0, 0, sw, sh); });
+      c.save(); c.globalAlpha = Math.min(1, fade * amount);
+      c.drawImage(scratch, cx - dw / 2, cy - dh / 2, dw, dh); c.restore();
+    });
+    c.restore();
+  }
   const img = {};
   const P = { ready: false, feet: 0.715, follow: 0.49, charH: 0.245, layout: LAYOUT };
   P.load = () => Promise.all(names.map(n => new Promise((res, rej) => {
@@ -139,16 +190,18 @@
     const u = cam.u, vw = W / u; off = cam.off;
     now = s / 213;
     c.save(); c.scale(u, u); c.translate(0, -cam.top);
-    const sky = img.sky, sw = 900;
-    const room = 200, move = room * (1 - Math.cos(s * LAYOUT.sky.speed / 100)) / 2;
-    { const th = (sw + room) * 1822 / 863, tw = th * sky.width / sky.height, x0 = off - (tw - sw - room) / 2 - move; for (let n = Math.floor(-x0 / tw), x = x0 + n * tw; x < vw; n++, x += tw) { c.save(); if (n % 2) { c.translate(x + tw, 0); c.scale(-1, 1); c.drawImage(sky, 0, LAYOUT.sky.top * 1900, tw + 1, th); } else c.drawImage(sky, x, LAYOUT.sky.top * 1900, tw + 1, th); c.restore(); } }
-    const M = LAYOUT.mountains, m = img.mountains, k = M.width * 900 / 1300;
+    const wide = W > H, set = AMB[wide ? 'land' : 'port'], amb = seconds();
+    clouds(c, vw, set, amb, wide);
+    const M = LAYOUT.mountains, m = img['mountains-soft'], k = M.width * 900 / 1300;
     const mk = 603 / 690, mw = m.width * mk, mh = m.height * mk, top = M.base * 1900 - mh;
     strip(c, vw, m, M.left * 900, top, mw, mh, s * M.speed);
     mist(c, vw, 930, 120, 0.3);
-    const fo = img.forest;
+    const skyline = () => belowRidge(c, m, M.left * 900, top, mw, mk, s * M.speed);
+    wisps(c, vw, set, amb, s, false, skyline);
+    const fo = img['forest-soft'];
     strip(c, vw, fo, M.left * 900, M.base * 1900 - fo.height * k, fo.width * k, fo.height * k, s * LAYOUT.forest.speed);
     mist(c, vw, 1090, 90, 0.4 + 0.06 * Math.sin(now * 0.5));
+    wisps(c, vw, set, amb, s, true, skyline);
     c.fillStyle = '#35566a'; c.fillRect(0, M.base * 1900 - 6, vw, 80);
     pines(c, vw, s);
     ground(c, vw, s);

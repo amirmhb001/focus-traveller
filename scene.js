@@ -729,6 +729,8 @@
     els.time.textContent = clock(s);
   }
   // The digits have their own tick, so a slow or failing canvas cannot freeze them. Time always comes from timestamps.
+  // V25.14: clouds and mist keep moving while the Focus screen is open, also when the timer is paused.
+  const ambient = () => !!(active && L && L.dusk && sess && !still);
   function tick() {
     const on = active && !!sess && sess.status === 'running';
     if (on && !tick.id) tick.id = global.setInterval(() => { if (!doc.hidden) hud(runSeconds()); }, 200);
@@ -738,14 +740,14 @@
   function frame(now) {
     raf = 0;
     if (!active || doc.hidden) return;
-    if (now - last >= (fireOn() && !restPending() ? 30 : 14)) { last = now; draw(); }   // the settled campfire needs only about 30 fps
-    if ((sess && sess.status === 'running' && !still) || restPending() || (fireOn() && !still)) raf = global.requestAnimationFrame(frame);
+    if (now - last >= (((fireOn() || !(sess && sess.status === 'running')) && !restPending()) ? 30 : 14)) { last = now; draw(); }   // the settled campfire needs only about 30 fps
+    if ((sess && sess.status === 'running' && !still) || restPending() || (fireOn() && !still) || ambient()) raf = global.requestAnimationFrame(frame);
   }
   function kick() {
     if (!active) return;
     tick();   // before draw(): the timer must not depend on it
     draw();
-    if (!raf && !doc.hidden && ((sess && sess.status === 'running' && !still) || restPending() || (fireOn() && !still))) raf = global.requestAnimationFrame(frame);
+    if (!raf && !doc.hidden && ((sess && sess.status === 'running' && !still) || restPending() || (fireOn() && !still) || ambient())) raf = global.requestAnimationFrame(frame);
     if (still && sess && sess.status === 'running' && !kick.timer) kick.timer = global.setInterval(() => { if (active && !doc.hidden) draw(); }, 500);
   }
   function refresh() {
