@@ -114,7 +114,8 @@
     v25.state = 'loading';
     v25.p = Promise.all(Object.keys(V25.files).map(k => new Promise((res, rej) => {
       const im = new Image(); im.onload = () => { v25.img[k] = im; res(); }; im.onerror = rej; im.src = BASE + V25.files[k];
-    }))).then(() => { v25.state = 'ready'; }, () => { v25.state = 'failed'; });   // failed: the drawn forest is used instead
+    }))).then(() => { v25.state = 'ready'; }, () => { v25.state = 'failed'; })
+      .then(() => global.FTPortrait && global.FTPortrait.load());   // failed: the drawn forest is used instead
     return v25.p;
   }
   function v25Layout(W, H) {
@@ -127,6 +128,11 @@
     const left = bx + clamp(bw * V25.follow - V25.x0 * k0, bw - V25.w * k0, 0);
     const k = k0 * V25.over, ox = left + V25.w / 2 * k0 - V25.w / 2 * k, oy = by + bh - V25.h * k;
     const cs = V25.charH * V25.h / FIG * k;
+    const P = global.FTPortrait;
+    if (portrait && P && P.ready) {   // V25.4: dedicated portrait composition
+      const h = P.charH * H, s = h / FIG, yc = H * P.feet;
+      return { v25: true, dusk: true, W, H, box: { x: 0, y: 0, w: W, h: H }, zoom: 1, k: h / (V25.charH * V25.h), ox, oy, cs: s, ch: h, S: 0, xc: W * P.follow, yc, ysc: yc };
+    }
     return { v25: true, W, H, box: { x: bx, y: by, w: bw, h: bh }, zoom: portrait ? V25.zoom : 1, k, ox, oy, cs, ch: cs * FIG, S: 0,
       xc: ox + V25.x0 * k, yc: oy + V25.feet * k, ysc: oy + V25.feet * k };
   }
@@ -149,7 +155,7 @@
     y.globalCompositeOperation = 'source-in'; y.fillStyle = 'rgba(214,220,255,.55)'; y.fillRect(0, 0, c.width, c.height);
     x.drawImage(rim, 0, 0); litCache.set(im, c); return c;
   }
-  const lightFor = (L, im) => (L.v25 ? lit(im, -4, 3) : im);
+  const lightFor = (L, im) => (L.v25 && !L.dusk ? lit(im, -4, 3) : im);
 
   // ---------- Deterministic randomness: terrain never changes between frames ----------
   const hash = n => { n = (n ^ 61) ^ (n >>> 16); n = (n + (n << 3)) | 0; n ^= n >>> 4; n = Math.imul(n, 0x27d4eb2d); n ^= n >>> 15; return n >>> 0; };
@@ -461,10 +467,12 @@
   // Walk period (s) and distance per cycle (source px) of the traveller on screen: the world scrolls at the feet's speed.
   const gait = () => { const g = activeChar().sheet; return g || { seconds: T_CYCLE, cycleSrc: CYCLE_SRC }; };
   // Frame animation: the frames are shown exactly as delivered (no cross-fade, lean or bob; the motion is in the artwork).
+  // V25.9 portrait: lowest sole row of every walk frame, so the planted shoe always meets the path.
+  const FOOT = {'boy-walk': [529, 528, 527, 528, 528, 529, 530, 531, 532, 533, 534, 535, 536, 536, 535, 533, 533, 531, 530, 528, 528, 530, 532, 532, 532, 533, 533, 534, 535, 536, 537, 538, 539, 538, 537, 536, 535, 535, 534, 532], 'girl-walk': [538, 536, 536, 537, 537, 537, 537, 538, 539, 540, 540, 541, 541, 542, 543, 543, 543, 544, 543, 543, 542, 542, 544, 546, 545, 543, 541, 540, 538, 535, 533, 534, 535, 535, 536, 536, 537, 537, 537, 537]};
   function drawSheet(ctx, L, g, im, ph, x, y) {
     const i = Math.floor(mod(ph, 1) * g.frames + 1e-6) % g.frames, s = L.cs;
     drawShadow(ctx, L, x, y);
-    ctx.drawImage(lightFor(L, im), (i % g.cols) * CELL.w, Math.floor(i / g.cols) * CELL.h, CELL.w, CELL.h, x - g.ax * s, y - ((L.v25 && V25.base[g.name]) || g.base) * s, CELL.w * s, CELL.h * s);
+    ctx.drawImage(lightFor(L, im), (i % g.cols) * CELL.w, Math.floor(i / g.cols) * CELL.h, CELL.w, CELL.h, x - g.ax * s, y - ((L.dusk && FOOT[g.name]) ? FOOT[g.name][i] : ((L.v25 && V25.base[g.name]) || g.base)) * s, CELL.w * s, CELL.h * s);
   }
   // Smooth walk for travellers without a frame animation (the girl). The 8 slot frames are cross-faded (never swapped), and a soft, continuous sway is added on top:
   // the upper body and the backpack lean and lag a little behind the legs, and the body rises and settles twice per cycle.
@@ -562,7 +570,7 @@
     const { g, b, k, left, top } = r, art = ax => left + (ax - b.ox) * k;   // art(ax) = screen x of an art x
     softShadow(ctx, art((g.packBox[0] + g.packBox[2]) / 2), y, (g.packBox[2] - g.packBox[0]) * k * 0.62, L.ch * 0.03, 0.3);
     softShadow(ctx, art((g.charBox[0] + g.charBox[2]) / 2), y, (g.charBox[2] - g.charBox[0]) * k * 0.55, L.ch * 0.035, 0.3);
-    ctx.drawImage(L.v25 ? lit(b.cv, -4 * L.cs * dpr, 3 * L.cs * dpr) : b.cv, left, top, b.cv.width / dpr, b.cv.height / dpr);
+    ctx.drawImage(L.v25 && !L.dusk ? lit(b.cv, -4 * L.cs * dpr, 3 * L.cs * dpr) : b.cv, left, top, b.cv.width / dpr, b.cv.height / dpr);
   }
   function warmRest() { if (active && ctx && L) { try { restPlace(L, activeChar(), L.xc, L.yc); } catch (e) { /* the sprite is built on demand instead */ } } }
   const restKeyOf = k => k + '|' + (restOf(activeChar()) ? 1 : 0);
@@ -676,7 +684,8 @@
     if (L.v25) {
       ctx.fillStyle = '#111c3d'; ctx.fillRect(0, 0, L.W, L.H);
       ctx.save(); ctx.beginPath(); ctx.rect(L.box.x, L.box.y, L.box.w, L.box.h); ctx.clip();
-      if (art) {
+      if (art && L.dusk) global.FTPortrait.back(ctx, L.W, L.H, shift);
+      else if (art) {
         ctx.drawImage(v25.img.bg, L.ox, L.oy, V25.w * L.k, V25.h * L.k);
         v25Layer(ctx, L, v25.img.forest, shift * V25.forest);
         v25Layer(ctx, L, v25.img.ground, shift);
@@ -695,6 +704,7 @@
     if (fire) fireGlow(ctx, fire, ft, m);
     if (m > 0) { ctx.globalAlpha = m; drawRest(ctx, L, ch, L.xc, L.yc); ctx.globalAlpha = 1; }
     if (fire) fireBody(ctx, fire, ft, m);
+    if (L.dusk) global.FTPortrait.front(ctx, L.W, L.H, shift);
     if (L.v25) { ctx.restore(); }
     else { drawFrontProps(ctx, L, dist); drawSnow(ctx, L, t, dist); }
     restPainted = v;
