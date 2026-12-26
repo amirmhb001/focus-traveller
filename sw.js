@@ -4,7 +4,7 @@
      otherwise this version is NOT installed and the last complete version keeps working.
    - One version = one cache. Cached files are never overwritten behind your back, so the app can never run on a mix of old and new files.
    - Activation deletes the caches of older versions. */
-const VERSION = 'v25.9';
+const VERSION = 'v25.12';
 const CACHE = 'focus-traveller-' + VERSION;
 const CORE = ['./', './index.html', './style.css', './report.css', './report.js', './mountain.css', './mountain.js', './quotes.js', './summit.js', './summit.css', './app.js', './i18n.js', './music.js', './scene.js', './camp.js', './journey.js', './pages.js', './ui.js', './breathe.js', './breathe.css', './motion.js', './motion.css', './sync-merge.js', './cloud.js', './cloud.css', './welcome.js', './welcome.css', './supabase.js', './supabase-config.js',
   './manifest.webmanifest', './assets/tracks.json', './assets/hx-trophy.webp', './assets/hx-peak.webp', './assets/hx-leaves.webp', './assets/hx-candle.webp', './assets/hx-landscape.webp', './assets/hx-trophy-laurel.webp', './assets/hx-paper.webp',

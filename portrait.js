@@ -1,3 +1,4 @@
+/* V25.12: one shared world for Portrait and Landscape; only the camera {u, top, off} differs. */
 /* V25.9 (painted ground): Portrait art direction. LAYOUT holds every position, normalised 0..1:
    x = centre / design width (900), base = bottom edge / 1900, h = height / 1900. Array order = draw order. */
 (function (g) {
@@ -23,7 +24,7 @@
     const im = new Image(); im.onload = () => { img[n] = im; res(); }; im.onerror = rej; im.src = './assets/portrait/' + n + '.webp';
   }))).then(() => { P.ready = true; }, () => { P.ready = false; });
 
-  let now = 0;   // seconds of walking; sway stops when the traveller pauses
+  const REF = 390 * 1900 / 844; let off = 0, now = 0;   // seconds of walking; sway stops when the traveller pauses
   // deterministic variation: the same world position always gets the same objects
   function rnd(seed) {
     let a = seed * 2654435761 >>> 0;
@@ -55,27 +56,27 @@
 
   function objects(vw, s) {
     const out = [], chunk = 330;
-    for (let i = Math.max(0, Math.floor((s - 500) / chunk)); i <= (s + vw + 500) / chunk; i++) {
+    for (let i = Math.max(0, Math.floor((s - 500 - off) / chunk)); i <= (s + vw + 500 - off) / chunk; i++) {
       const r = rnd(i * 2 + 2002), start = i * chunk;
-      if (start < vw + 60) continue;
+      if (start < REF + 60) continue;
       const cx = start + r() * chunk;
-      if (i % 7 === 4) out.push({ n: r() < 0.5 ? 'pine0' : 'pine1', x: cx - 90, y: 1262, h: 380 + r() * 260, flip: r() < 0.5, seed: i + 3 });
-      if (i % 11 === 6) out.push({ n: 'fence', x: cx + 120, y: 1262, h: 175, seed: i });
+      /* one fence per view: opening fence, then every 13th chunk (gap >= 3960 units, wider than a phone Landscape view) */
+      if (i >= 17 && (i - 17) % 13 === 0) out.push({ n: 'fence', x: cx + 120, y: 1262, h: 175, seed: i });
     }
-    LAYOUT.opening.forEach(([n, x, base, h]) => out.push({ n, x: x * vw, y: base * 1900, h: h * 1900, seed: 3 }));
-    return out.map(o => Object.assign(o, { x: o.x - s })).filter(o => o.x > -500 && o.x < vw + 500);
+    LAYOUT.opening.forEach(([n, x, base, h]) => out.push({ n, x: x * REF, y: base * 1900, h: h * 1900, seed: 3 }));
+    return out.map(o => Object.assign(o, { x: o.x - s + off })).filter(o => o.x > -500 && o.x < vw + 500);
   }
 
   // pine feet sit behind the painted grass edge of the ground strip
   function pines(c, vw, s) {
-    const m = s * LAYOUT.pines.speed, ch = LAYOUT.pines.chunk, list = [['pine0', 0.875 * vw, 330], ['pine1', 0.135 * vw, 250], ['pine0', 0.66 * vw, 165]];
-    for (let i = Math.max(0, Math.floor((m - 300) / ch)); i <= (m + vw + 300) / ch; i++) {
+    const m = s * LAYOUT.pines.speed, ch = LAYOUT.pines.chunk, list = [['pine0', 0.875 * REF, 330], ['pine1', 0.135 * REF, 250], ['pine0', 0.66 * REF, 165]];
+    for (let i = Math.floor((m - 300 - off) / ch); i <= (m + vw + 300 - off) / ch; i++) {
       const r = rnd(i + 5005);
-      if (i * ch < vw || r() < 0.12) continue;
-      for (let k = 0, n = 1 + Math.floor(r() * 3); k < n; k++) list.push([r() < 0.5 ? 'pine0' : 'pine1', i * ch + r() * ch, 200 + r() * r() * 330, r() < 0.5]);
+      if ((i >= 0 && i * ch < REF) || r() < 0.12) continue;
+      for (let k = 0, n = 1 + Math.floor(r() * 3); k < n; k++) { const q = [r() < 0.5 ? 'pine0' : 'pine1', i * ch + r() * ch, 200 + r() * r() * 330, r() < 0.5]; if (i >= 0 || q[1] < -200) list.push(q); }
     }
     list.sort((a, b) => a[2] - b[2]).forEach(([n, x, h, flip]) => {
-      const px = x - m, im = img[n], w = h * im.width / im.height;
+      const px = x - m + off, im = img[n], w = h * im.width / im.height;
       if (px < -w || px > vw + w) return;
       c.save(); c.translate(px, 1232 + h * 0.07); c.transform(1, 0, 0.003 * Math.sin(now * 1.3 + x), 1, 0, 0); if (flip) c.scale(-1, 1);
       c.drawImage(im, -w / 2, -h, w, h); c.restore();
@@ -84,10 +85,10 @@
   // the painted ground strip is seamless: top edge at 1168, 1.8 design units per source px
   function ground(c, vw, s) {
     const im = img.ground, k = 1.8, w = im.width * k;
-    for (let x = -(s % w); x < vw; x += w) c.drawImage(im, x, 1150, w + 1, im.height * k);
+    for (let x = (((off - s) % w) + w) % w - w; x < vw; x += w) c.drawImage(im, x, 1150, w + 1, im.height * k);
   }
   function strip(c, vw, im, left, y, w, h, move) {
-    for (let x = left - (((move % w) + w) % w) - (left > 0 ? w : 0); x < vw; x += w) c.drawImage(im, x, y, w + 1, h);
+    for (let x = (((left + off - move) % w) + w) % w - w; x < vw; x += w) c.drawImage(im, x, y, w + 1, h);
   }
   function mist(c, vw, y, h, a) {
     const gr = c.createLinearGradient(0, y - h, 0, y + h);
@@ -95,15 +96,15 @@
     c.fillStyle = gr; c.fillRect(0, y - h, vw, 2 * h);
   }
   function begin(c, H) { c.save(); c.scale(H / 1900, H / 1900); }
-  P.back = (c, W, H, shiftPx) => {
-    const u = H / 1900, vw = W / u, s = shiftPx / u;
+  P.back = (c, W, H, s, cam) => {
+    const u = cam.u, vw = W / u; off = cam.off;
     now = s / 213;
-    begin(c, H);
-    const sky = img.sky, sw = Math.max(vw, 900);
+    c.save(); c.scale(u, u); c.translate(0, -cam.top);
+    const sky = img.sky, sw = 900;
     const room = 200, move = room * (1 - Math.cos(s * LAYOUT.sky.speed / 100)) / 2;
-    c.drawImage(sky, -move, LAYOUT.sky.top * 1900, sw + room, (sw + room) * sky.height / sky.width);
-    const M = LAYOUT.mountains, m = img.mountains, k = Math.max(M.width * 900, vw + 120) / 1300;
-    const mw = m.width * k, mh = m.height * k, top = M.base * 1900 - mh;
+    { const th = (sw + room) * 1822 / 863, tw = th * sky.width / sky.height, x0 = off - (tw - sw - room) / 2 - move; for (let n = Math.floor(-x0 / tw), x = x0 + n * tw; x < vw; n++, x += tw) { c.save(); if (n % 2) { c.translate(x + tw, 0); c.scale(-1, 1); c.drawImage(sky, 0, LAYOUT.sky.top * 1900, tw + 1, th); } else c.drawImage(sky, x, LAYOUT.sky.top * 1900, tw + 1, th); c.restore(); } }
+    const M = LAYOUT.mountains, m = img.mountains, k = M.width * 900 / 1300;
+    const mk = 603 / 690, mw = m.width * mk, mh = m.height * mk, top = M.base * 1900 - mh;
     strip(c, vw, m, M.left * 900, top, mw, mh, s * M.speed);
     mist(c, vw, 930, 120, 0.3);
     const fo = img.forest;
@@ -112,14 +113,14 @@
     c.fillStyle = '#35566a'; c.fillRect(0, M.base * 1900 - 6, vw, 80);
     pines(c, vw, s);
     ground(c, vw, s);
-    const T = LAYOUT.tree, th = T.h * 1900, tw = th * img.tree.width / img.tree.height, tx = T.left * 900 - s;
+    const T = LAYOUT.tree, th = T.h * 1900, tw = th * img.tree.width / img.tree.height, tx = T.left * 900 - (tw - th * 1024 / 1536) - s + off;
     if (tx + tw > 0) {
       const by = T.base * 1900;
       c.save(); c.translate(tx, by); c.transform(1, 0, 0.0035 * Math.sin(now * 1.1), 1, 0, 0);
       c.drawImage(img.tree, 0, -th, tw, th); c.restore();
       const lw = img.lip.width * 1.8;   // painted grass over the roots, moving with the ground
-      c.save(); c.beginPath(); c.rect(tx - 20, by - 90, tw * 0.5, 200); c.clip();
-      for (let x = -(s % lw); x < vw; x += lw) c.drawImage(img.lip, x, by - 52, lw + 1, img.lip.height * 1.8);
+      c.save(); c.beginPath(); c.rect(tx - 20, by - 90, tw * 0.8, 200); c.clip();
+      for (let x = (((off - s) % lw) + lw) % lw - lw; x < vw; x += lw) c.drawImage(img.lip, x, by - 52, lw + 1, img.lip.height * 1.8);
       c.restore();
     }
     objects(vw, s).forEach(o => put(c, o));
@@ -128,9 +129,9 @@
     c.fillStyle = glow; c.fillRect(0, 0, vw, 1900);
     c.restore();
   };
-  P.front = (c, W, H, shiftPx) => {
-    const u = H / 1900, vw = W / u;
-    begin(c, H);
+  P.front = (c, W, H, cam) => {
+    const u = cam.u, vw = W / u;
+    c.save(); c.scale(u, u); c.translate(0, -cam.top);
     const gr = c.createLinearGradient(0, 1580, 0, 1900);
     gr.addColorStop(0, 'rgba(14,22,40,0)'); gr.addColorStop(1, 'rgba(14,22,40,.2)');
     c.fillStyle = gr; c.fillRect(0, 1580, vw, 320);

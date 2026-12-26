@@ -129,9 +129,11 @@
     const k = k0 * V25.over, ox = left + V25.w / 2 * k0 - V25.w / 2 * k, oy = by + bh - V25.h * k;
     const cs = V25.charH * V25.h / FIG * k;
     const P = global.FTPortrait;
-    if (portrait && P && P.ready) {   // V25.4: dedicated portrait composition
-      const h = P.charH * H, s = h / FIG, yc = H * P.feet;
-      return { v25: true, dusk: true, W, H, box: { x: 0, y: 0, w: W, h: H }, zoom: 1, k: h / (V25.charH * V25.h), ox, oy, cs: s, ch: h, S: 0, xc: W * P.follow, yc, ysc: yc };
+    if (P && P.ready) {   // V25.12: both orientations look into the Portrait world
+      const wide = !portrait, u = H / (wide ? 1500 : 1900), top = wide ? 200 : 0, xf = wide ? 0.4 : P.follow;
+      const h = P.charH * 1900 * u, s = h / FIG, yc = (P.feet * 1900 - top) * u;
+      const cam = { u, top, off: W / u * xf - 390 * 1900 / 844 * P.follow };
+      return { v25: true, dusk: true, wide, cam, W, H, box: { x: 0, y: 0, w: W, h: H }, zoom: 1, k: h / (V25.charH * V25.h), ox, oy, cs: s, ch: h, S: 0, xc: W * xf, yc, ysc: yc };
     }
     return { v25: true, W, H, box: { x: bx, y: by, w: bw, h: bh }, zoom: portrait ? V25.zoom : 1, k, ox, oy, cs, ch: cs * FIG, S: 0,
       xc: ox + V25.x0 * k, yc: oy + V25.feet * k, ysc: oy + V25.feet * k };
@@ -468,11 +470,12 @@
   const gait = () => { const g = activeChar().sheet; return g || { seconds: T_CYCLE, cycleSrc: CYCLE_SRC }; };
   // Frame animation: the frames are shown exactly as delivered (no cross-fade, lean or bob; the motion is in the artwork).
   // V25.9 portrait: lowest sole row of every walk frame, so the planted shoe always meets the path.
-  const FOOT = {'boy-walk': [529, 528, 527, 528, 528, 529, 530, 531, 532, 533, 534, 535, 536, 536, 535, 533, 533, 531, 530, 528, 528, 530, 532, 532, 532, 533, 533, 534, 535, 536, 537, 538, 539, 538, 537, 536, 535, 535, 534, 532], 'girl-walk': [538, 536, 536, 537, 537, 537, 537, 538, 539, 540, 540, 541, 541, 542, 543, 543, 543, 544, 543, 543, 542, 542, 544, 546, 545, 543, 541, 540, 538, 535, 533, 534, 535, 535, 536, 536, 537, 537, 537, 537]};
+  // V25.11: the girl uses one constant anchor (539) instead, so the body bob drawn in her frames is preserved.
+  const FOOT = {'boy-walk': [529, 528, 527, 528, 528, 529, 530, 531, 532, 533, 534, 535, 536, 536, 535, 533, 533, 531, 530, 528, 528, 530, 532, 532, 532, 533, 533, 534, 535, 536, 537, 538, 539, 538, 537, 536, 535, 535, 534, 532], 'girl-walk': Array(40).fill(539)};
   function drawSheet(ctx, L, g, im, ph, x, y) {
     const i = Math.floor(mod(ph, 1) * g.frames + 1e-6) % g.frames, s = L.cs;
     drawShadow(ctx, L, x, y);
-    ctx.drawImage(lightFor(L, im), (i % g.cols) * CELL.w, Math.floor(i / g.cols) * CELL.h, CELL.w, CELL.h, x - g.ax * s, y - ((L.dusk && FOOT[g.name]) ? FOOT[g.name][i] : ((L.v25 && V25.base[g.name]) || g.base)) * s, CELL.w * s, CELL.h * s);
+    ctx.drawImage(lightFor(L, im), (i % g.cols) * CELL.w, Math.floor(i / g.cols) * CELL.h, CELL.w, CELL.h, x - g.ax * s, y - ((L.dusk && FOOT[g.name]) ? (L.wide ? 539 : FOOT[g.name][i]) : ((L.v25 && V25.base[g.name]) || g.base)) * s, CELL.w * s, CELL.h * s);
   }
   // Smooth walk for travellers without a frame animation (the girl). The 8 slot frames are cross-faded (never swapped), and a soft, continuous sway is added on top:
   // the upper body and the backpack lean and lag a little behind the legs, and the body rises and settles twice per cycle.
@@ -684,7 +687,7 @@
     if (L.v25) {
       ctx.fillStyle = '#111c3d'; ctx.fillRect(0, 0, L.W, L.H);
       ctx.save(); ctx.beginPath(); ctx.rect(L.box.x, L.box.y, L.box.w, L.box.h); ctx.clip();
-      if (art && L.dusk) global.FTPortrait.back(ctx, L.W, L.H, shift);
+      if (art && L.dusk) global.FTPortrait.back(ctx, L.W, L.H, shift / L.cam.u, L.cam);
       else if (art) {
         ctx.drawImage(v25.img.bg, L.ox, L.oy, V25.w * L.k, V25.h * L.k);
         v25Layer(ctx, L, v25.img.forest, shift * V25.forest);
@@ -704,7 +707,7 @@
     if (fire) fireGlow(ctx, fire, ft, m);
     if (m > 0) { ctx.globalAlpha = m; drawRest(ctx, L, ch, L.xc, L.yc); ctx.globalAlpha = 1; }
     if (fire) fireBody(ctx, fire, ft, m);
-    if (L.dusk) global.FTPortrait.front(ctx, L.W, L.H, shift);
+    if (L.dusk) global.FTPortrait.front(ctx, L.W, L.H, L.cam);
     if (L.v25) { ctx.restore(); }
     else { drawFrontProps(ctx, L, dist); drawSnow(ctx, L, t, dist); }
     restPainted = v;
