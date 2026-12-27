@@ -42,6 +42,8 @@
   <link rel="stylesheet" href="./breathe.css">
 <link rel="stylesheet" href="./cloud.css">
 <link rel="stylesheet" href="./welcome.css">
+<link rel="stylesheet" href="./home-sky.css">
+  <link rel="stylesheet" href="./reports.css">
 </head>
 <body data-view="dashboard">
 
@@ -325,6 +327,7 @@
         <h2 data-i18n="h.title"></h2>
         <button id="h-all" class="icon-btn" type="button"></button>
       </header>
+      <button id="h-reports" type="button" dir="auto"></button>
       <div id="h-body"></div>
     </div>
   </section>
@@ -341,6 +344,13 @@
     </div>
   </section>
 
+  <section id="view-reports" class="view" hidden>
+    <header class="rp-head"><button id="rp-back" type="button">→</button><h1 id="rp-title" dir="auto"></h1><p id="rp-sub" dir="auto"></p></header>
+    <div class="rp-main"><div id="rp-tabs"></div>
+      <div class="nav"><button id="rp-prev" type="button">‹</button><b id="rp-range" dir="auto"></b><button id="rp-next" type="button">›</button></div>
+      <div id="body-rp"></div><button id="manual" type="button"></button></div>
+  </section>
+
 </main>
 <div id="sheet-host" hidden></div>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
@@ -352,6 +362,7 @@
 <script src="./scene.js"></script>
 <script src="./camp.js"></script>
 <script src="./report.js"></script>
+<script src="./reports.js"></script>
 <script src="./journey.js"></script>
 <script src="./mountain.js"></script>
 <script src="./pages.js"></script>
@@ -364,6 +375,7 @@
 <script src="./sync-merge.js"></script>
 <script src="./cloud.js"></script>
 <script src="./ui.js"></script>
+<script src="./home-sky.js"></script>
 
 <noscript><p style="padding:24px;color:#fff;background:#07111f">Focus Traveller needs JavaScript to run. · Focus Traveller برای اجرا به JavaScript نیاز دارد.</p></noscript>
 </body>

@@ -32,8 +32,9 @@
   const CHEV = 'M6 9l6 6 6-6', ARROW = 'M9 5l7 7-7 7';
 
   // ================= Focus History =================
-  // Built only from the sessions saved in the app. A session counts on the day it started (Tehran time, Jalali calendar);
-  // weeks run Saturday to Friday.
+  // Built only from the sessions saved in the app. Each Tehran day gets the focus time that really belongs to it
+  // (FTTime.days, shared with Reports), so a session over midnight is listed on both days but stays one session.
+  // Weeks run Saturday to Friday.
   function collect() {
     const days = new Map(), weeks = new Map(), months = new Map();
     let count = 0;
@@ -43,13 +44,17 @@
       let st = Number(s.startedAt);
       if (!Number.isFinite(st)) st = Number(s.endedAt) - dur * 1000;
       if (!Number.isFinite(st)) return;
-      const pt = D.parts(st); count++;
-      let d = days.get(pt.dayNum); if (!d) { d = { dayNum: pt.dayNum, pt, total: 0, sessions: [] }; days.set(pt.dayNum, d); }
-      d.total += dur; d.sessions.push({ id: s.id, name: p.name, pid: p.id, note: s.note || '', start: st, dur });
-      const ws = pt.dayNum - pt.wd; let w = weeks.get(ws); if (!w) { w = { start: ws, total: 0, n: 0 }; weeks.set(ws, w); }
-      w.total += dur; w.n++;
-      const mk = pt.jy * 12 + pt.jm - 1; let m = months.get(mk); if (!m) { m = { key: mk, jy: pt.jy, jm: pt.jm, total: 0, n: 0 }; months.set(mk, m); }
-      m.total += dur; m.n++;
+      count++;
+      const split = global.FTTime.days(s), seenW = new Set(), seenM = new Set();
+      Object.keys(split).forEach(key => {
+        const dayNum = +key, part = split[key], pt = Object.assign(D.fromDayNum(dayNum), { dayNum, wd: ((dayNum + 5) % 7 + 7) % 7 });
+        let d = days.get(dayNum); if (!d) { d = { dayNum, pt, total: 0, sessions: [] }; days.set(dayNum, d); }
+        d.total += part; d.sessions.push({ id: s.id, name: p.name, pid: p.id, note: s.note || '', start: st, dur, part });
+        const ws = dayNum - pt.wd; let w = weeks.get(ws); if (!w) { w = { start: ws, total: 0, n: 0 }; weeks.set(ws, w); }
+        w.total += part; if (!seenW.has(ws)) { w.n++; seenW.add(ws); }
+        const mk = pt.jy * 12 + pt.jm - 1; let m = months.get(mk); if (!m) { m = { key: mk, jy: pt.jy, jm: pt.jm, total: 0, n: 0 }; months.set(mk, m); }
+        m.total += part; if (!seenM.has(mk)) { m.n++; seenM.add(mk); }
+      });
     }));
     const desc = (a, b) => b - a;
     const dl = Array.from(days.values()).sort((a, b) => desc(a.dayNum, b.dayNum));
@@ -134,7 +139,7 @@
   function chart(data, tasks, color) {
     if (sel === null) sel = data.today;
     const byDay = new Map(data.days.map(d => [d.dayNum, d]));
-    const perTask = n => { const m = new Map(); ((byDay.get(n) || {}).sessions || []).forEach(s => m.set(s.pid, (m.get(s.pid) || 0) + s.dur)); return tasks.filter(p => m.has(p.id)).map(p => ({ id: p.id, name: p.name, v: m.get(p.id) })); };
+    const perTask = n => { const m = new Map(); ((byDay.get(n) || {}).sessions || []).forEach(s => m.set(s.pid, (m.get(s.pid) || 0) + s.part)); return tasks.filter(p => m.has(p.id)).map(p => ({ id: p.id, name: p.name, v: m.get(p.id) })); };
     const sameMonth = (x, y) => { const a = D.fromDayNum(x), b = D.fromDayNum(y); return a.jy === b.jy && a.jm === b.jm; };
     const monthDays = () => { let n = sel; while (sameMonth(n - 1, sel)) n--; const out = []; while (sameMonth(n, sel)) out.push(n++); return out; };
     const weekStart = sel - D.parts(sel * 86400000 + 43200000).wd;
@@ -185,7 +190,13 @@
       el('button', { type: 'button', 'aria-label': L('ویرایش', 'Edit'), onclick: onEdit }, ic('pen')),
       el('button', { type: 'button', class: 'del', 'aria-label': L('حذف', 'Delete'), onclick: onDel }, ic('trash')));
     const confirm = (text, list) => (global.FTGate && global.FTGate.need()) || dialog([el('p', { text })], L('حذف', 'Delete'), () => list.forEach(s => api.deleteSession(s.pid, s.id)));
-    const one = (d, s) => row(d, [D.time(s.start) + (s.note ? ' · ' + s.note : ''), s.pid], [el('strong', { text: exact(s.dur) })], () => edit(s), () => confirm(L('این جلسه حذف شود؟', 'Delete this session?'), [s]));
+    // A session over midnight shows this day's share; edit and delete still act on the whole (single) session.
+    const one = (d, s) => {
+      const split = s.part !== s.dur, later = D.parts(s.start).dayNum !== d.dayNum;
+      return row(d, [(later ? L('ادامه از روز قبل', 'Continued from earlier') : D.time(s.start)) + (s.note ? ' · ' + s.note : ''), s.pid],
+        [el('strong', { text: exact(s.part) }), split ? el('small', { text: L('از جلسه‌ی ', 'of ') + exact(s.dur) }) : null].filter(Boolean), () => edit(s),
+        () => confirm(split ? L('این جلسه از نیمه‌شب گذشته است. کل جلسه از همه‌ی روزها حذف شود؟', 'This session crosses midnight. Delete the whole session from every day?') : L('این جلسه حذف شود؟', 'Delete this session?'), [s]));
+    };
     // A day with several sessions is one summary row; the pencil opens its sessions.
     // Each date: a read-only summary with one arrow; its sessions (with edit / delete) open underneath.
     const rows = days.flatMap(d => {
@@ -281,7 +292,8 @@
     showHistory() { active = 'history'; mode = 'day'; sel = null; renderHistory(); },
     showSettings() { active = 'settings'; const M = global.FTMusic; if (M) musicSig = [M.available(), M.uiState() === 'err', (M.current() || {}).id, M.tracks().length].join(); renderSettings(); },
     hide() { active = null; },
-    _collect: collect
+    _collect: collect,
+    addEntry: () => edit()
   });
   global.FTPages = FTPages;
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init); else init();

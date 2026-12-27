@@ -1,3 +1,67 @@
+# V25.23 Reports visual refinement (cache v25.23-reports-visual)
+
+Baseline: v25.23-final plus the header-artwork step.
+
+## Modified (against v25.23-final)
+reports.css, reports.js (chart markup and hour labels only), sw.js (version, new image in cache), extras/version-lock.json, INTEGRATION_REPORT.md
+
+## New asset
+assets/rp-header.webp: 852x480, extracted from the supplied screenshot with status bar, titles and selector removed. Title and subtitle are live text.
+
+## Charts
+- One shared style for all periods: bar = 76% of its slot (max 66 design units), rounded top, project stacks unchanged.
+- To make room: Daily is two rows (hours 0-11, 12-23), Monthly two rows (days 1-16, 17-end), Yearly two rows (6 + 6 months). Weekly is one row. Rows share one scale.
+- Daily hour labels are every 2 hours (was 3).
+- Project and goal bars: about 50% thicker, same columns, so they line up (project name column widened from 230 to 300 units).
+- No change to calculations or data.
+
+## Bar width at 390px (before -> after)
+Daily 10.5 -> 18.8, Weekly 25.6 -> 30.2, Monthly 8.9 -> 14.1, Yearly 19.3 -> 30.2, horizontal height 10.5 -> 15.6 px.
+
+## Tests
+- Static: JavaScript syntax check; version-lock check on the packaged files.
+- Automated, Chromium simulation with test data: 320/375/390/430 px, fa and en, four periods: bar values, stack colors, percentages and stat cards identical to before; no page overflow, overlapping or out-of-card bars or labels; a tooltip in each row stays on screen.
+- Regression: 56 of 56 checks (date navigation, manual entry, History, Camp, Home-to-Journey flow, update and offline).
+- Real iPhone / Safari: not tested.
+
+## Known limitations
+- Monthly is still the narrowest chart: up to 31 days.
+- Daily, Monthly and Yearly chart cards are taller.
+- The header source is 852px wide and may look slightly soft on 3x screens.
+- Existing, unchanged: in English the total-time text overlaps the hourglass and tab icons touch their labels.
+
+---
+
+# V25.23 final (service worker VERSION v25.23-final)
+
+## Fixes
+1. Version lock: regenerated from the final files (it was still v20.8.6, listing 12 missing files). `extras/tools/lock_version.py` was referenced by sw.js but absent; it is new. The lock covers every file outside `extras/`. New cache name, so devices that tried the v25.23 candidate also update.
+2. One day rule for History, Reports and the Camp report (`FTTime` in app.js). Stored records are not rewritten. History lists a midnight session on both days with that day's share; delete warns that the whole session goes.
+3. Art: new `assets/rp-hourglass.svg` and drawn icons (no suitable original asset exists); V10 tab/section icons restored. The prototype's `art-temporary` files are screenshot crops and were not used.
+4. Manual entry: tested through the real form from Reports; no code change was needed.
+
+## Modified files (against the v25.23 candidate)
+app.js, pages.js, report.js, reports.js, reports.css, sw.js, REPORTS_V25.23.md, INTEGRATION_REPORT.md, extras/version-lock.json
+
+## New files
+assets/rp-hourglass.svg, extras/tools/lock_version.py
+
+## Testing
+Static: diff against V25.22; lock hashes verified against the packaged files.
+Automated browser simulation (Chromium via Playwright, test data): 56 of 56 checks passed. Covered: day allocation (midnight, pauses, old sessions), History = Reports daily totals, pause/resume and reload, manual entry fa/en, four periods, tooltip, goals, 320/375/390/430 px, UI flow Home to Camp to Journey (also run on V25.22), Camp after midnight, edit/delete of a split session, project edit, update V25.22 to final, cached files, offline Reports.
+Real iPhone Safari: NOT performed.
+The older extras/tests suite is not in the supplied ZIPs and was not run.
+
+## Known limitations
+- Manual entry asks for no start time; the app fills one in (as in V25.22), so the hourly chart places manual records at that estimated time.
+- The daily chart shows 00-24 (the V10 mock-up shows a narrower window).
+- Reports always uses the Jalali calendar; History follows the calendar setting.
+- Old paused sessions that crossed midnight cannot be split.
+- The journey's details list still shows each session once, at its end date, with its full duration.
+- Account sign-in/sync, music, and device safe areas were not tested.
+
+---
+
 # V16.2: campfire during Pause
 
 ## Changes (service worker VERSION v16.1 -> v16.2)

@@ -18,16 +18,22 @@
     const mm = num(r, fa) + (fa ? ' دقیقه' : ' min'), hh = num(h, fa) + (fa ? ' ساعت' : ' h');
     return !h ? mm : !r ? hh : hh + (fa ? ' و ' : ' ') + mm;
   }
-  // Same day rule as Focus History: the day a session STARTED, in Tehran time.
+  // Same day rule as Focus History and Reports (FTTime): each Tehran day gets only its own share of a session.
   function totals(record) {
-    const dayOf = s => g.FTDate.parts(s.startedAt).dayNum, day = dayOf(record);
-    const list = api.getSessionHistory().filter(s => dayOf(s) === day);
-    return {
-      count: list.length,
-      focus: list.reduce((a, s) => a + s.durationSeconds, 0),
-      // break = time paused inside a session (wall time minus focused time)
-      rest: list.reduce((a, s) => a + Math.max(0, Math.floor((s.endedAt - s.startedAt) / 1000) - s.durationSeconds), 0)
-    };
+    const T = g.FTTime, DAY = 864e5;
+    // the day of the last focused second of the session just finished
+    const day = Math.max(...Object.keys(T.days(record)).map(Number));
+    const out = { count: 0, focus: 0, rest: 0 };
+    api.getSessionHistory().forEach(s => {
+      const part = T.days(s)[day];
+      if (!part) return;
+      out.count++; out.focus += part;
+      // break = time paused inside a session (wall time minus focused time), limited to this day
+      const a = T.wall(s.startedAt), b = a + (s.endedAt - s.startedAt);
+      const wallMs = T.spans(s).untimed ? b - a : Math.min(b, (day + 1) * DAY) - Math.max(a, day * DAY);
+      out.rest += Math.max(0, Math.floor(wallMs / 1000) - part);
+    });
+    return out;
   }
   function message(d, progress, fa) {
     const one = d.count === 1;

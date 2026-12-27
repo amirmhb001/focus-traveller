@@ -134,6 +134,7 @@
       return mutate(d => {
         const s = d.activeSession;
         if (!s || s.status !== 'running') return s;
+        (s.intervals = s.intervals || []).push([s.segmentStartedAt, Date.now()]);
         s.accumulatedSeconds = elapsedOf(s);
         s.segmentStartedAt = null;
         s.status = 'paused';
@@ -158,6 +159,9 @@
         const p = find(d, s.projectId);
         const seconds = Math.floor(elapsedOf(s, at));
         const record = { id: s.id, projectId: p.id, startedAt: s.startedAt, endedAt: at, durationSeconds: seconds };
+        const iv = (s.intervals || []).concat(s.status === 'running' ? [[s.segmentStartedAt, at]] : []);
+        // kept only when complete (a session paused before this update has gaps)
+        if (Math.abs(iv.reduce((t, x) => t + x[1] - x[0], 0) / 1000 - seconds) < 2) record.intervals = iv;
         if (seconds > 0 && !p.sessions.some(x => x.id === s.id)) {
           p.sessions.push(record);
           p.totalFocusSeconds += seconds;
@@ -199,7 +203,7 @@
         if (id && !s) throw new Error('Session not found.');
         const old = s ? s.durationSeconds : 0;
         if (!s) { s = { id: newId(), projectId: p.id, manual: true }; p.sessions.push(s); }
-        if (s.startedAt !== startedAt || old !== dur) Object.assign(s, { startedAt, endedAt: startedAt + dur * 1000, durationSeconds: dur });
+        if (s.startedAt !== startedAt || old !== dur) Object.assign(s, { startedAt, endedAt: startedAt + dur * 1000, durationSeconds: dur, intervals: [[startedAt, startedAt + dur * 1000]] });
         s.note = String(note).trim();
         p.totalFocusSeconds = Math.max(0, p.totalFocusSeconds + dur - old);
         setStatus(p); return s;
@@ -217,4 +221,49 @@
     subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); }
   };
   global.FocusTraveller = Object.freeze(api);
+
+  // ---------- 3. Focus time per Tehran day (read-only; shared by History, Reports and the Camp report) ----------
+  const DAY = 864e5;
+  let tz = null;
+  // Tehran wall-clock time of a moment, in ms (also right for the old daylight-saving dates)
+  function wall(ms) {
+    try {
+      tz = tz || new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Tehran', hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' });
+      const p = {}; tz.formatToParts(new Date(ms)).forEach(x => { p[x.type] = +x.value; });
+      return Date.UTC(p.year, p.month - 1, p.day, p.hour % 24, p.minute, p.second) + (ms % 1000 + 1000) % 1000;
+    } catch (e) { return ms + 12600000; }
+  }
+  // Active stretches of one saved session, in wall-clock time. untimed = an old paused session whose pauses were never
+  // recorded: its duration is kept on the start day and is not placed in any hour.
+  function spans(s) {
+    const dur = Math.floor(Number(s.durationSeconds)), end = Number(s.endedAt);
+    let st = Number(s.startedAt);
+    if (!st) st = end - dur * 1000;
+    if (!(dur > 0) || !Number.isFinite(st)) return null;
+    let iv = Array.isArray(s.intervals) && s.intervals.length
+      // ignore intervals that no longer match the record (e.g. it was edited by an older version of the app)
+      && s.intervals.every(x => x && x[1] >= x[0] && x[0] >= st - 2000 && !(x[1] > end + 2000))
+      && Math.abs(s.intervals.reduce((t, x) => t + x[1] - x[0], 0) / 1000 - dur) < 2 ? s.intervals : null;
+    if (!iv && Math.abs(end - st - dur * 1000) < 5000) iv = [[st, end]]; // never paused: start to end is exact
+    return { dur, start: st, untimed: !iv, spans: (iv || [[st, st + dur * 1000]]).map(x => { const a = wall(x[0]); return [a, a + x[1] - x[0]]; }) };
+  }
+  // { dayNumber: whole seconds }. The parts always add up to the saved duration.
+  function days(s) {
+    const v = spans(s), out = {};
+    if (!v) return out;
+    const pieces = [];
+    if (!v.untimed) v.spans.forEach(([a, b]) => {
+      while (a < b) { const d = Math.floor(a / DAY), e = Math.min(b, (d + 1) * DAY); pieces.push([d, e - a]); a = e; }
+    });
+    const total = pieces.reduce((t, x) => t + x[1], 0);
+    if (!total) { out[Math.floor(wall(v.start) / DAY)] = v.dur; return out; }
+    let run = 0, given = 0;
+    pieces.forEach(([d, ms]) => {
+      run += ms;
+      const sec = Math.floor(v.dur * run / total + 1e-6) - given;
+      if (sec > 0) { out[d] = (out[d] || 0) + sec; given += sec; }
+    });
+    return out;
+  }
+  global.FTTime = Object.freeze({ wall, spans, days });
 })(typeof window !== 'undefined' ? window : globalThis);

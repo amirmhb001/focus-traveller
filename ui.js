@@ -7,7 +7,7 @@
   if (!api) return;
   const $ = id => doc.getElementById(id);
   const KEY = 'focusTravellerData';
-  const VIEWS = ['dashboard', 'new-journey', 'breathe', 'journey', 'focus', 'camp', 'history', 'settings'];
+  const VIEWS = ['dashboard', 'new-journey', 'breathe', 'journey', 'focus', 'camp', 'history', 'settings', 'reports'];
   let current = null, campInfo = null, journeyFrom = null, closeSheet = null;
 
   // Dates, numbers and texts come from i18n.js (Jalali calendar, Asia/Tehran, fa / en).
@@ -379,7 +379,8 @@
     else if (name === 'camp') global.FTCamp.show(campInfo);
     else if (name === 'history') global.FTPages.showHistory();
     else if (name === 'settings') global.FTPages.showSettings();
-    if (global.FTMusic) safe(() => global.FTMusic.screen(name));   // Home music, Journey music or silence
+    else if (name === 'reports') global.FTReports.show();
+    if (global.FTMusic) safe(() => global.FTMusic.screen(name === 'reports' ? 'history' : name));   // Home music, Journey music or silence
   }
 
   // ---------- Home music button ----------
@@ -410,6 +411,8 @@
     }
     $('d-settings').addEventListener('click', () => go('settings'));
     $('d-history').addEventListener('click', () => go('history'));
+    $('h-reports').addEventListener('click', () => go('reports'));
+    $('rp-back').addEventListener('click', () => go('history'));
     global.FTPages.onBack = () => go('dashboard');
     global.FTPages.onBackup = backupSheet;
     I.onChange(() => { if (current === 'dashboard') renderDashboard(); });
