@@ -82,6 +82,11 @@
 ${!R.total ? `<section class="card"><p>${L('در این دوره تمرکزی ثبت نشده است.', 'No focus recorded in this period.')}</p></section>` : `<section class="card trend"><h2>${TREND}${L('روند تمرکز', 'Focus trend')}</h2>${chart()}${R.untimed ? `<small>${L('ساعت دقیق برخی جلسه‌های قدیمی ثبت نشده است.', 'Some older sessions have no exact hours.')}</small>` : ''}</section>
 <section class="card proj"><h2>${FOLDER}${L('پروژه‌ها', 'Projects')}</h2>${mine.map(p => line(p, R.sec[p.id] / R.total * 100, esc(p.name))).join('')}</section>`}
 ${goals.length ? `<section class="card goals"><h2>${FLAG}${L('پیشرفت هدف‌ها', 'Goal progress')}</h2>${goals.map(p => line(p, p.totalFocusSeconds / p.targetHours / 36, esc(p.name) + ' · ' + L('هدف ', 'goal ') + nf(p.targetHours) + L(' ساعت', ' h'))).join('')}</section>` : ''}`;
+    const { a, b } = period(off), rows = global.FTPages.sessionList(a, b, draw);
+    if (rows.length) {
+      $('body-rp').insertAdjacentHTML('beforeend', `<section class="card rp-list"><h2>${L('جلسه‌ها', 'Sessions')}</h2></section>`);
+      $('body-rp').lastElementChild.append(...rows);
+    }
     const sc = view.querySelector('.scroll'); if (sc) { sc.dataset.key = key; sc.scrollLeft = x0; }
   }
   function tip(e) {

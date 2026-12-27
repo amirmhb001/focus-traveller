@@ -72,3 +72,14 @@
 #view-reports .ico.t{background:none;font-size:calc(var(--u)*72)}
 #view-reports .ico svg{vertical-align:0}
 #view-reports #rp-sub::before,#view-reports #rp-sub::after{content:"—";margin:0 .4em}
+/* saved sessions (edit / delete), moved here from History */
+#view-reports .card.rp-list{padding-block:calc(var(--u)*16)}
+#view-reports .rp-list .hx-item{display:flex;align-items:center;gap:8px;width:100%;min-height:54px;padding:6px 0;border-top:1px solid #e4d5b4;text-align:start}
+#view-reports .rp-list .hx-item>svg{display:none}
+#view-reports .rp-list .dot{width:10px;height:10px;border-radius:50%;flex:none}
+#view-reports .rp-list .when,#view-reports .rp-list .mid{display:block;flex:1;min-width:0}
+#view-reports .rp-list .when>*,#view-reports .rp-list .mid>*{display:block;font-size:13px}
+#view-reports .rp-list div.hx-item button{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:50%;background:#efe6d2;font-size:18px}
+#view-reports .rp-list div.hx-item button.del{background:#f6ded6;color:#a5583f}
+#view-reports .rp-list .chev{font-size:20px;flex:none}
+#view-reports .rp-list [aria-expanded=true] .chev{transform:rotate(180deg)}

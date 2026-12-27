@@ -171,18 +171,8 @@
         el('ul', { class: 'hx-legend' }, ...tasks.filter(p => inSpan.has(p.id)).map(p => el('li', {}, el('em', { style: 'background:' + color(p.id) }), el('bdi', { text: p.name })))),
         el('div', { class: 'hx-detail', 'aria-live': 'polite' }, el('b', { text: ymd(sp) + ' · ' + exact((byDay.get(sel) || {}).total || 0) }), ...lines(names(), false))]));
   }
-  function renderHistory() {
-    const body = $('h-body'); if (!body) return;
-    let data;
-    try { data = collect(); } catch (e) { body.replaceChildren(el('p', { class: 'form-error', role: 'alert', text: I.err(e) })); return; }
-    const names = { today: L('امروز', 'Today'), week: L('هفتگی', 'Weekly'), month: L('ماهانه', 'Monthly'), all: L('همه', 'All') };
-    const totals = { today: data.todayTotal, week: data.weekTotal, month: data.monthTotal, all: data.days.reduce((x, d) => x + d.total, 0) };
-    const cal = $('h-all'); cal.setAttribute('aria-pressed', String(period === 'all')); cal.setAttribute('aria-label', L('همه سابقه', 'All history'));
-    cal.replaceChildren(ic('cal')); cal.onclick = () => { period = period === 'all' ? 'week' : 'all'; renderHistory(); };
-    const tabs = el('div', { class: 'hx-tabs', dir: I.dir() }, ...[['today', 'clock'], ['week', 'cal'], ['month', 'bars']].map(x => el('button', { type: 'button', 'aria-pressed': String(period === x[0]), onclick: () => { period = x[0]; renderHistory(); } },
-      el('span', {}, ic(x[1]), names[x[0]]))));
-    const days = data.days.filter(d => period === 'today' ? d.dayNum === data.today : period === 'week' ? d.dayNum - d.pt.wd === data.thisWeek : period === 'all' || d.pt.jy * 12 + d.pt.jm - 1 === data.thisMonth);
-    const tasks = api.getProjects(), color = id => global.FTColors.of(tasks.find(p => p.id === id));
+  // Saved sessions with edit / delete. Used by History and, per period, by Reports.
+  function sessionRows(days, tasks, color, redraw, flat) {
     const row = (d, sub, mid, onEdit, onDel) => el('div', { class: 'hx-item' },
       el('i', { class: 'dot', style: 'background:' + color(sub[1]), title: (tasks.find(p => p.id === sub[1]) || {}).name }), ic('cal'),
       el('div', { class: 'when' }, el('b', { text: ymd(d.pt) }), el('small', { text: sub[0] })),
@@ -200,13 +190,28 @@
     // A day with several sessions is one summary row; the pencil opens its sessions.
     // Each date: a read-only summary with one arrow; its sessions (with edit / delete) open underneath.
     const rows = days.flatMap(d => {
-      const isOpen = open.has(d.dayNum);
-      const head = el('button', { type: 'button', class: 'hx-item hx-day', 'aria-expanded': String(isOpen), onclick: () => { if (!open.delete(d.dayNum)) open.add(d.dayNum); renderHistory(); } },
+      const isOpen = flat || open.has(d.dayNum);
+      const head = el('button', { type: 'button', class: 'hx-item hx-day', 'aria-expanded': String(isOpen), onclick: () => { if (!open.delete(d.dayNum)) open.add(d.dayNum); redraw(); } },
         el('span', { class: 'when' }, el('b', { text: ymd(d.pt) }), el('small', { text: I.count(d.sessions.length) })),
         el('span', { class: 'mid' }, el('small', { text: L('مجموع تمرکز:', 'Total focus:') }), el('strong', { text: exact(d.total) })),
         icon(CHEV, 'hx-ic chev'));
-      return [head].concat(isOpen ? d.sessions.map(s => one(d, s)) : []);
+      return (flat ? [] : [head]).concat(isOpen ? d.sessions.map(s => one(d, s)) : []);
     });
+    return rows;
+  }
+  function renderHistory() {
+    const body = $('h-body'); if (!body) return;
+    let data;
+    try { data = collect(); } catch (e) { body.replaceChildren(el('p', { class: 'form-error', role: 'alert', text: I.err(e) })); return; }
+    const names = { today: L('امروز', 'Today'), week: L('هفتگی', 'Weekly'), month: L('ماهانه', 'Monthly'), all: L('همه', 'All') };
+    const totals = { today: data.todayTotal, week: data.weekTotal, month: data.monthTotal, all: data.days.reduce((x, d) => x + d.total, 0) };
+    const cal = $('h-all'); cal.setAttribute('aria-pressed', String(period === 'all')); cal.setAttribute('aria-label', L('همه سابقه', 'All history'));
+    cal.replaceChildren(ic('cal')); cal.onclick = () => { period = period === 'all' ? 'week' : 'all'; renderHistory(); };
+    const tabs = el('div', { class: 'hx-tabs', dir: I.dir() }, ...[['today', 'clock'], ['week', 'cal'], ['month', 'bars']].map(x => el('button', { type: 'button', 'aria-pressed': String(period === x[0]), onclick: () => { period = x[0]; renderHistory(); } },
+      el('span', {}, ic(x[1]), names[x[0]]))));
+    const days = data.days.filter(d => period === 'today' ? d.dayNum === data.today : period === 'week' ? d.dayNum - d.pt.wd === data.thisWeek : period === 'all' || d.pt.jy * 12 + d.pt.jm - 1 === data.thisMonth);
+    const tasks = api.getProjects(), color = id => global.FTColors.of(tasks.find(p => p.id === id));
+    const rows = sessionRows(days, tasks, color, renderHistory);
     const add = el('button', { type: 'button', class: 'hx-card hx-add', dir: I.dir(), onclick: () => edit(null) }, el('em', { text: '+', 'aria-hidden': 'true' }), L('افزودن دستی', 'Add manually'));
     const sum = el('div', { class: 'hx-card hx-sum' }, el('img', { src: './assets/hx-trophy-laurel.webp', alt: '' }),
       el('div', { dir: I.dir() }, el('span', { text: L('مجموع تمرکز شما:', 'Your total focus:') }), el('b', { text: exact(totals[period]) })));
@@ -293,7 +298,11 @@
     showSettings() { active = 'settings'; const M = global.FTMusic; if (M) musicSig = [M.available(), M.uiState() === 'err', (M.current() || {}).id, M.tracks().length].join(); renderSettings(); },
     hide() { active = null; },
     _collect: collect,
-    addEntry: () => edit()
+    addEntry: () => edit(),
+    sessionList(from, to, redraw) {
+      const days = collect().days.filter(d => d.dayNum >= from && d.dayNum < to), tasks = api.getProjects();
+      return sessionRows(days, tasks, id => global.FTColors.of(tasks.find(p => p.id === id)), redraw, to - from === 1);
+    }
   });
   global.FTPages = FTPages;
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init); else init();

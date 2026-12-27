@@ -358,6 +358,7 @@
     show(name);
   }
   function show(name) {
+    if (name === 'history') { name = 'reports'; safe(() => global.history.replaceState(global.history.state, '', '#reports')); } // Reports replaced the History page
     if (closeSheet) closeSheet();
     if (current === name) { if (name === 'dashboard') renderDashboard(); else if (name === 'new-journey') renderNewJourney(); else if (name === 'history') global.FTPages.showHistory(); else if (name === 'settings') global.FTPages.showSettings(); return; }
     if (current === 'journey') global.FTJourney.hide();
@@ -410,9 +411,9 @@
       global.FTMusic.subscribe(homeMusicIcon); I.onChange(homeMusicIcon); homeMusicIcon();
     }
     $('d-settings').addEventListener('click', () => go('settings'));
-    $('d-history').addEventListener('click', () => go('history'));
+    $('d-history').addEventListener('click', () => go('reports'));
     $('h-reports').addEventListener('click', () => go('reports'));
-    $('rp-back').addEventListener('click', () => go('history'));
+    $('rp-back').addEventListener('click', () => go('dashboard'));
     global.FTPages.onBack = () => go('dashboard');
     global.FTPages.onBackup = backupSheet;
     I.onChange(() => { if (current === 'dashboard') renderDashboard(); });
