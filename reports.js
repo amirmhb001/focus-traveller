@@ -66,26 +66,23 @@
     const max = Math.max(...R.col.map(x => x.total)), step = [1200, 2400, 3600, 7200, 14400, 28800, 57600, 108000, 216000].find(s => s * 3 >= max) || Math.ceil(max / 3);
     const unit = t => (step < 3600 ? nf(t / 60) + 'm' : nf(t / 3600) + 'h'), pct = v => nf(v) + (I.lang() === 'fa' ? '٪' : '%');
     const line = (p, v, text) => `<div class="line"><b><bdi>${text}</bdi></b><div class="bar"><u style="width:${Math.min(100, v)}%;background:${color(p)}"></u></div><span>${pct(v)}</span></div>`;
-    // Long periods are drawn in two rows (day: 12 + 12 hours, month: 16 + the rest, year: 6 + 6 months) so every bar can be wide.
+    // One continuous row per period; only the plot scrolls sideways when the bars don't fit (reports.css sets the widths).
     const chart = () => {
-      const per = mode === 'day' ? 12 : mode === 'month' ? 16 : mode === 'year' ? 6 : R.col.length, column = (x, k) => `<div class="col" data-i="${k}" role="button" aria-label="${x.title}، ${I.human(x.total)}"><i style="height:${x.total / step / 3 * 100}%">${projects.map(p => x.sec[p.id] ? `<s style="flex:${x.sec[p.id]};background:${color(p)}"></s>` : '').join('')}</i><span>${x.label}</span></div>`;
-      let html = '';
-      for (let from = 0; from < R.col.length; from += per) {
-        const row = R.col.slice(from, from + per);
-        html += `<div class="chart"><div class="ax">${[3, 2, 1, 0].map(i => `<span>${unit(i * step)}</span>`).join('')}</div><div class="bars">${row.map((x, k) => column(x, from + k)).join('')}${'<div class="pad"></div>'.repeat(per - row.length)}</div></div>`;
-      }
-      return html;
+      const column = (x, k) => `<div class="col" data-i="${k}" role="button" aria-label="${x.title}، ${I.human(x.total)}"><i style="height:${x.total / step / 3 * 100}%">${projects.map(p => x.sec[p.id] ? `<s style="flex:${x.sec[p.id]};background:${color(p)}"></s>` : '').join('')}</i><span>${x.label}</span></div>`;
+      return `<div class="chart"><div class="ax">${[3, 2, 1, 0].map(i => `<span>${unit(i * step)}</span>`).join('')}</div><div class="scroll"><div class="bars m-${mode}">${R.col.map(column).join('')}</div></div></div>`;
     };
     $('rp-title').textContent = L('گزارش تمرکز', 'Focus report'); $('rp-sub').textContent = L('مسیر رشد شما در یک نگاه', 'Your growth at a glance');
     $('rp-back').setAttribute('aria-label', L('بازگشت', 'Back'));
     $('rp-tabs').innerHTML = M.map(m => `<button type="button" data-m="${m}" aria-selected="${m === mode}">${CAL}${names[m]}</button>`).join('');
     $('rp-range').textContent = R.label; $('rp-prev').textContent = I.dir() === 'rtl' ? '›' : '‹'; $('rp-next').textContent = I.dir() === 'rtl' ? '‹' : '›'; $('rp-next').disabled = !off; $('manual').textContent = '＋ ' + L('ثبت دستی', 'Add manually');
     const mine = projects.filter(p => R.sec[p.id]).sort((x, y) => R.sec[y.id] - R.sec[x.id]), goals = projects.filter(p => p.targetHours > 0);
+    const key = mode + off, old = view.querySelector('.scroll'), x0 = old && old.dataset.key === key ? old.scrollLeft : 0;
     $('body-rp').innerHTML = `<section class="card total"><p>${L('کل زمان تمرکز ' + now, 'Focus time ' + now)}</p><b>${I.human(R.total)}</b><p>${trend}</p></section>
 <div class="two"><section class="card"><i class="ico">${PLAY}</i><p>${L('تعداد جلسات', 'Sessions')}<b>${nf(R.count)}</b></p></section><section class="card"><i class="ico t">${TARGET}</i><p>${L('میانگین روزانه', 'Daily average')}<b>${I.human(R.total / R.days)}</b></p></section></div>
 ${!R.total ? `<section class="card"><p>${L('در این دوره تمرکزی ثبت نشده است.', 'No focus recorded in this period.')}</p></section>` : `<section class="card trend"><h2>${TREND}${L('روند تمرکز', 'Focus trend')}</h2>${chart()}${R.untimed ? `<small>${L('ساعت دقیق برخی جلسه‌های قدیمی ثبت نشده است.', 'Some older sessions have no exact hours.')}</small>` : ''}</section>
 <section class="card proj"><h2>${FOLDER}${L('پروژه‌ها', 'Projects')}</h2>${mine.map(p => line(p, R.sec[p.id] / R.total * 100, esc(p.name))).join('')}</section>`}
 ${goals.length ? `<section class="card goals"><h2>${FLAG}${L('پیشرفت هدف‌ها', 'Goal progress')}</h2>${goals.map(p => line(p, p.totalFocusSeconds / p.targetHours / 36, esc(p.name) + ' · ' + L('هدف ', 'goal ') + nf(p.targetHours) + L(' ساعت', ' h'))).join('')}</section>` : ''}`;
+    const sc = view.querySelector('.scroll'); if (sc) { sc.dataset.key = key; sc.scrollLeft = x0; }
   }
   function tip(e) {
     const view = $('view-reports'), old = view.querySelector('.tip'); if (old) old.remove();
@@ -107,6 +104,8 @@ ${goals.length ? `<section class="card goals"><h2>${FLAG}${L('پیشرفت هد�
   });
   I.onChange(() => { $('h-reports').textContent = L('گزارش تمرکز', 'Focus report'); draw(); });
   $('h-reports').textContent = L('گزارش تمرکز', 'Focus report');
+  // A tooltip would drift away from its bar while the plot scrolls, so close it.
+  $('view-reports').addEventListener('scroll', () => { const t = $('view-reports').querySelector('.tip'); if (t) t.remove(); }, true);
   api.subscribe(draw);
   global.FTReports = { show() { mode = 'day'; off = 0; draw(); } };
 })(window);
