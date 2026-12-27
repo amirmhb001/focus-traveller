@@ -9,7 +9,7 @@
   const SKEY = 'focusTravellerSettings';
   const LANGS = ['fa', 'en'];
   const TRAVELLERS = ['boy', 'girl']; // which character walks in the Focus scene (chosen in Settings; saved in focusTravellerSettings)
-  const DEFAULTS = { lang: 'fa', musicOn: true, homeMusicOn: true, track: null, volume: 0.7, traveller: 'boy' };
+  const DEFAULTS = { lang: 'fa', musicOn: true, homeMusicOn: true, track: null, volume: 0.7, traveller: 'boy', theme: 'light' };
   function clean(o) {
     o = o && typeof o === 'object' && !Array.isArray(o) ? o : {};
     const v = Number(o.volume);
@@ -19,6 +19,7 @@
       homeMusicOn: typeof o.homeMusicOn === 'boolean' ? o.homeMusicOn : DEFAULTS.homeMusicOn,
       track: typeof o.track === 'string' && o.track ? o.track : null,
       volume: Number.isFinite(v) && v >= 0 && v <= 1 ? v : DEFAULTS.volume,
+      theme: ['light', 'dark', 'system'].indexOf(o.theme) >= 0 ? o.theme : DEFAULTS.theme,
       calendar: o.calendar === 'gregorian' ? 'gregorian' : 'jalali',
       traveller: TRAVELLERS.indexOf(o.traveller) >= 0 ? o.traveller : DEFAULTS.traveller
     };

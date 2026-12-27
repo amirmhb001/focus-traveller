@@ -262,7 +262,9 @@
     const account = !C ? [] : signed
       ? [row((fa ? 'حساب و همگام‌سازی' : 'Account & sync') + (C.needsChoice() ? ' ⚠️' : ''), mail, () => C.open(), 's-account'), row(fa ? 'خروج از حساب' : 'Sign out', '', () => C.logout(), 's-logout')]
       : [row(fa ? 'ورود یا ثبت‌نام با ایمیل' : 'Continue with Email', fa ? 'حالت مهمان' : 'Guest mode', () => C.open(), 's-account')];
+    const themeSeg = el('div', { class: 'seg', role: 'radiogroup' }, ...[['light', 'روشن', 'Light'], ['dark', 'تیره', 'Dark'], ['system', 'سیستم', 'System']].map(x => el('button', { type: 'button', role: 'radio', 'aria-checked': String(S.get('theme') === x[0]), text: fa ? x[1] : x[2], onclick: () => { S.set({ theme: x[0] }); renderSettings(); } })));
     body.replaceChildren(
+      el('section', { class: 's-section' }, el('h3', { text: fa ? 'ظاهر برنامه' : 'Appearance' }), el('div', { class: 's-card' }, themeSeg)),
       el('section', { class: 's-section' }, el('h3', { text: fa ? 'حساب' : 'Account' }), el('div', { class: 's-card' }, ...account)),
       el('section', { class: 's-section' }, el('h3', { text: lang === 'fa' ? 'تقویم' : 'Calendar' }), el('div', { class: 's-card' }, calSeg)),
       el('section', { class: 's-section' }, el('h3', { text: t('s.language') }), el('div', { class: 's-card' }, seg)),
