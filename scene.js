@@ -114,8 +114,12 @@
     v25.state = 'loading';
     v25.p = Promise.all(Object.keys(V25.files).map(k => new Promise((res, rej) => {
       const im = new Image(); im.onload = () => { v25.img[k] = im; res(); }; im.onerror = rej; im.src = BASE + V25.files[k];
-    }))).then(() => { v25.state = 'ready'; }, () => { v25.state = 'failed'; })
-      .then(() => global.FTPortrait && global.FTPortrait.load());   // failed: the drawn forest is used instead
+    }))).catch(() => {})   // V2.5 files are only kept for later use: their failure does not block the Focus screen
+      .then(() => global.FTPortrait.load())
+      .then(() => {   // V25.21: ready means the Portrait artwork is ready; nothing is drawn before that
+        if (!global.FTPortrait.ready) { v25.state = 'failed'; throw new Error('portrait'); }
+        v25.state = 'ready';
+      });
     return v25.p;
   }
   function v25Layout(W, H) {
@@ -671,7 +675,7 @@
     dpr = Math.min(global.devicePixelRatio || 1, 2, Math.sqrt(4.2e6 / (W * H)));
     els.canvas.width = Math.round(W * dpr); els.canvas.height = Math.round(H * dpr);
     ctx = els.canvas.getContext('2d');
-    L = v25.state === 'failed' ? layout(W, H) : v25Layout(W, H);
+    L = v25Layout(W, H);
     els.view.dataset.env = L.v25 ? 'v25' : 'drawn';
     litCache.clear();
     draw();
@@ -681,6 +685,7 @@
     if (!ctx || !L) return;
     const now = Date.now(), t = runSeconds(now), g = gait(), dist = t * (g.cycleSrc * L.cs / g.seconds);
     const running = !!sess && sess.status === 'running' && !still;
+    if (!L.dusk) { hud(t); return; }   // V25.21: no legacy frame while Portrait is loading; the timer still updates
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const frameT = Math.floor(t * 30 + 1e-6) / 30;   // V2.5: the world advances only with the 30 fps walk frame, so the planted foot stays put
     const shift = L.v25 ? frameT * (g.cycleSrc * L.cs / g.seconds) : 0, art = L.v25 && v25.state === 'ready';

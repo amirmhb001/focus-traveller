@@ -32,3 +32,11 @@ html[lang="fa"] .hud.top > #f-map { left: calc(env(safe-area-inset-left, 0px) + 
 @keyframes mj-flap { from { transform: scaleY(1); } to { transform: scaleY(-.55); } }
 @keyframes mj-burst { 20% { opacity: 1; } 80%, 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .mj *, .mj.done .burst { animation: none !important; } }
+/* v25.20 - portrait phones: edge to edge. The width follows the screen (not its height); the artwork keeps its own ratio,
+   spare height goes around the message card, and very short screens scroll. Desktop and landscape keep the rules above. */
+@media (orientation: portrait) and (max-width: 600px) {
+  .mj { box-sizing: border-box; display: flex; flex-direction: column; width: 100%; max-width: none; min-width: 0; }
+  .mj > * { flex: none; }
+  .mj section { width: 93%; box-sizing: border-box; margin: auto auto 0; }
+  .mj #j-go { margin-bottom: auto; }
+}
