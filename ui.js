@@ -401,7 +401,7 @@
     $('d-new').addEventListener('click', () => projectSheet(null));
     $('d-empty-new').addEventListener('click', () => projectSheet(null));
     I.apply(doc);
-    global.FTStart = beginPrep; global.FTJourneys.init();
+    global.FTStart = beginPrep; global.FTJourneys.init(); global.FTHeaders.init();
     // Language buttons ([data-ft-lang]): switch language and keep aria-pressed in step (this replaces the old inline glue script).
     const syncLang = () => { const l = I.lang(); doc.querySelectorAll('[data-ft-lang]').forEach(b => b.setAttribute('aria-pressed', b.getAttribute('data-ft-lang') === l ? 'true' : 'false')); };
     doc.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-ft-lang]'); if (b) I.setLang(b.getAttribute('data-ft-lang')); });

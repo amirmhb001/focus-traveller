@@ -52,7 +52,7 @@
       }, 'primary')];
     });
   }
-  function areaForm(old) {
+  function areaForm(old, joining) {
     sheet(old ? L('تغییر نام پوشه', 'Rename area') : L('پوشه جدید', 'New area'), close => {
       const name = el('input', { maxlength: 60, dir: 'auto', 'aria-label': 'area name', placeholder: L('نام پوشه', 'Area name') });
       name.value = old || '';
@@ -60,7 +60,7 @@
         const n = name.value.trim();
         if (!n || (n !== old && areas()[n])) return g.FTToast(L('یک نام تازه بنویسید.', 'Enter a new, unused name.'));
         close();
-        run(() => { if (old) { const prev = areas()[old]; members(old).forEach(p => api.setMeta(p.id, { area: n })); dropArea(old); setArea(n, prev); } else setArea(n, { open: true }); });
+        run(() => { if (old) { const prev = areas()[old]; members(old).forEach(p => api.setMeta(p.id, { area: n })); dropArea(old); setArea(n, prev); } else { setArea(n, { open: true }); if (joining) move(joining, n); } });
       }, 'primary')];
     });
   }
@@ -69,18 +69,29 @@
     if (on && a && a.projectId === p.id) throw new Error(L('اول جلسه فعال را تمام کنید.', 'Finish the active session first.'));
     api.setMeta(p.id, { archived: on });
   };
+  const move = (p, n) => { if (p.area) setArea(p.area, {}); api.setMeta(p.id, { area: n, areaArchived: false }); };
+  const moveMenu = p => sheet(L('انتقال به پوشه', 'Move to area'), close => [
+    ...Object.keys(areas()).filter(n => !areas()[n].archived && n !== p.area).map(n => btn(n, () => { close(); run(() => move(p, n)); })),
+    p.area && btn(L('مستقل (خارج از پوشه)', 'Make independent'), () => { close(); run(() => move(p, '')); }),
+    btn(L('+ پوشه جدید', '+ New area'), () => areaForm('', p), 'primary')]);
+  const addMenu = n => sheet(n, close => {
+    const list = api.getProjects().filter(p => p.area !== n && !p.archived && !p.areaArchived);
+    return list.length ? list.map(p => btn(p.name + (p.area ? ' — ' + p.area : ''), () => { close(); run(() => move(p, n)); })) : [el('p', {}, L('سفر دیگری برای افزودن نیست.', 'No other journeys to add.'))];
+  });
   const journeyMenu = p => sheet(p.name, close => {
     const act = (text, fn, cls) => btn(text, () => { close(); run(fn); }, cls);
     const off = p.archived || p.areaArchived;
     return [!off && act(L('شروع تمرکز', 'Start focus'), () => { api.selectProject(p.id); g.FTStart(p.id); }, 'primary'),
       !off && act(L('نقشه سفر', 'Journey map'), () => { api.selectProject(p.id); g.location.hash = 'journey'; }),
+      !off && btn(L('انتقال به پوشه', 'Move to area'), () => moveMenu(p)),
       btn(L('ویرایش، هدف، تصویر و پوشه', 'Edit goal, artwork and area'), () => journeyForm(p)),
       !p.areaArchived && act(p.archived ? L('بازیابی', 'Restore') : L('بایگانی', 'Archive'), () => archive(p, !p.archived)),
       btn(L('حذف', 'Delete'), () => confirmDel(p.name, L('سفر و همه جلسه‌های ثبت‌شده‌اش برای همیشه حذف می‌شود.', 'This journey and all its recorded sessions will be permanently deleted.'), () => api.deleteProject(p.id)), 'danger-solid')];
   });
   const areaMenu = n => sheet(n, close => {
     const off = areas()[n].archived;
-    return [btn(L('تغییر نام', 'Rename'), () => areaForm(n)),
+    return [!off && btn(L('افزودن سفرهای موجود', 'Add existing journeys'), () => addMenu(n), 'primary'),
+      btn(L('تغییر نام', 'Rename'), () => areaForm(n)),
       btn(off ? L('بازیابی', 'Restore') : L('بایگانی', 'Archive'), () => { close(); run(() => {
         const a = api.getActiveSession();
         if (!off && a && members(n).some(p => p.id === a.projectId)) throw new Error(L('اول جلسه فعال را تمام کنید.', 'Finish the active session first.'));
@@ -121,7 +132,7 @@
     if (!nodes.length) nodes.push(el('p', { class: 'jn-empty' }, showArchived ? L('چیزی در بایگانی نیست.', 'Nothing archived.') : L('با دکمه + اولین سفر یا پوشه را بسازید.', 'Tap + to create your first journey or area.')));
     nodes.push(btn(showArchived ? L('بازگشت به سفرها', 'Back to journeys') : L('بایگانی', 'Archived'), () => { showArchived = !showArchived; render(); }));
     box.replaceChildren(...nodes);
-    $('jn-title').textContent = L('سفرها', 'Journeys'); $('jn-sub').textContent = L('برنامه • تمرکز • رسیدن', 'Plan • Focus • Reach');
+    $('jn-title').textContent = L('سفرها', 'Journeys'); 
   }
   function init() {
     d.body.append($('home-nav'));

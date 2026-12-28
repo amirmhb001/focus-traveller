@@ -1,8 +1,5 @@
 #view-journeys{min-height:100dvh;background:var(--cream,#fbf3df);padding-bottom:calc(104px + var(--sab));direction:ltr}
 .jn-page{max-width:480px;margin:0 auto}
-.jn-hero{position:relative;height:calc(150px + env(safe-area-inset-top,0px));background:url(./assets/jn-hiker.webp) left bottom/auto 100% no-repeat,url(./assets/jn-peak.webp) right bottom/auto 100% no-repeat,linear-gradient(#a9d0f0,#dceaf4 55%,#e4ebee);text-align:center;color:#12366b;padding-top:calc(34px + env(safe-area-inset-top,0px))}
-.jn-hero h1{margin:0;font-size:36px;line-height:1.2}.jn-hero p{margin:0;font-weight:700;font-size:14px}
-#jn-add{position:absolute;right:14px;top:calc(14px + env(safe-area-inset-top,0px));width:46px;height:46px;border-radius:50%;border:0;background:#4a83b5;color:#fff;font-size:30px;line-height:1}
 #jn-body{display:grid;gap:10px;padding:0 10px;margin-top:-6px;position:relative}
 .jn-area,.jn-row.solo{background:#fbf1dc;border-radius:20px;box-shadow:0 4px 14px #3b4a2a26}
 .jn-head{display:flex;align-items:center}.jn-toggle,.jn-row{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;text-align:start;color:#0c1f45;font:inherit;cursor:pointer;min-width:0}
@@ -21,4 +18,3 @@ body:not([data-view=dashboard]):not([data-view=journeys]):not([data-view=reports
 body[data-view=reports] #view-reports,body[data-view=settings] #view-settings{padding-bottom:calc(100px + var(--sab))}
 .jn-row::after{content:'›';font-size:26px;color:#1f5188}html[data-theme=dark] .jn-row::after{color:#e7edf5}
 
-@media (max-width:340px){.jn-hero{background-position:-22px bottom,right bottom,0 0}.jn-hero h1{padding-left:24px}.jn-hero p{padding-left:24px}}

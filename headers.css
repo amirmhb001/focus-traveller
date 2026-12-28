@@ -1,0 +1,42 @@
+.hd{position:relative;container-type:inline-size;direction:ltr;width:100%;aspect-ratio:1188/457;overflow:hidden;pointer-events:none}
+.hd-stage{position:absolute;inset:0;background-size:100% 100%;overflow:hidden}.hd-stage>*{position:absolute}
+.hd-boy{left:18.6%;top:12%;height:73.3%}
+.hd-sway{transform-origin:50% 100%;animation:hd-sway 6s ease-in-out infinite alternate}
+.hd-sway.s0{left:0;top:28.4%;width:16%}.hd-sway.s1{left:87.5%;top:50.3%;width:12.5%;animation-duration:7.5s;animation-delay:-3s}.hd-sway.s2{left:0;top:77.7%;width:18.1%;animation-duration:4.5s;animation-delay:-1s}
+@keyframes hd-sway{from{transform:skewX(-.7deg)}to{transform:skewX(.7deg)}}
+.hd-cloud{width:26%;aspect-ratio:232/100;background:url(assets/journey-cloud1.webp) center/contain no-repeat;top:2%;left:30%;opacity:.45;animation:hd-drift 46s ease-in-out infinite alternate}
+.hd-cloud.b{left:62%;top:12%;width:18%;animation-duration:60s;animation-delay:-20s}
+.hd-mist{left:25%;top:66%;width:60%;height:24%;background:radial-gradient(closest-side,#fff9,#fff0);animation:hd-drift 24s ease-in-out infinite alternate}
+.hd-mist.b{left:45%;top:76%;animation-duration:33s;animation-direction:alternate-reverse}
+@keyframes hd-drift{from{transform:translateX(-7cqw)}to{transform:translateX(7cqw)}}
+@media (prefers-reduced-motion:reduce){.hd *{animation:none!important}}
+.jn-hero,#view-reports .rp-head{position:relative;height:auto;background:#a5cdf2;margin:0;padding:env(safe-area-inset-top,0px) 0 0;text-align:center;max-width:480px;margin-inline:auto}
+#view-reports .rp-head{background:#b7aee6}
+.jn-hero h1,.hd-title{position:absolute;left:33%;right:14%;top:calc(env(safe-area-inset-top,0px) + 50%);transform:translateY(-60%);margin:0;color:#10336e;font-size:clamp(19px,7vw,32px);line-height:1.3;white-space:nowrap;text-align:center}
+.hd-title{font-size:clamp(17px,6vw,28px)}
+#jn-sub,#rp-sub,#rp-title{display:none}
+#jn-add,.hd-btn{position:absolute;right:3%;top:calc(env(safe-area-inset-top,0px) + 6px);width:40px;height:40px;border-radius:50%;border:0;background:#4a7fbd;color:#fff;padding:0;display:grid;place-items:center}
+.hd-btn svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#view-reports #rp-back{position:absolute;left:8px;top:calc(env(safe-area-inset-top,0px) + 6px);z-index:2}
+#jn-body{margin-top:8px}#view-reports .rp-main{padding-top:8px}
+html[lang=fa] .jn-hero h1,html[lang=fa] .hd-title{direction:rtl}
+.rp-head h2.hd-title{left:33%!important;right:14%!important;margin:0!important;width:auto!important;font-size:clamp(19px,6.4vw,30px)!important;font-weight:800;color:#10336e!important;text-align:center!important}
+#view-reports .rp-head #rp-back{left:8px!important;right:auto!important}
+.rp-head button.hd-btn{background:#4a7fbd!important}
+#view-reports .rp-head #rp-back{left:auto!important;right:3%!important;top:calc(env(safe-area-inset-top,0px) + 58px)!important;width:34px;height:34px;min-height:0}
+/* Title readability: static sharp text over a soft, edgeless mist. */
+.jn-hero h1,.rp-head h2.hd-title{font-family:Peyda,system-ui,sans-serif!important;font-weight:700!important;font-size:clamp(23px,8vw,34px)!important;line-height:1.45!important;color:#0a2558!important;text-shadow:0 1px 2px #fffc;animation:none!important;isolation:isolate}
+.jn-hero h1::before,.rp-head h2.hd-title::before{content:'';position:absolute;left:50%;top:50%;width:min(132%,68vw);height:175%;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(255,255,255,.82),rgba(255,255,255,.62) 45%,rgba(255,255,255,0));z-index:-1;pointer-events:none}
+html[lang=en] .jn-hero h1,html[lang=en] .rp-head h2.hd-title{font-size:clamp(21px,7.2vw,31px)!important}
+html body #view-reports .rp-head h2.hd-title{color:#0a2558!important;-webkit-text-fill-color:#0a2558;opacity:1;filter:none}
+html body #view-reports .rp-head button.hd-btn svg{fill:none!important;stroke:#fff!important}
+/* V31 approved header motion (scoped so Home birds are unaffected) */
+.hd-cloud{animation-duration:11s;animation-delay:-3s;opacity:.6}
+.hd-cloud.b{animation-duration:14s;animation-delay:-9s}
+.hd-mist{animation-duration:8s;background:radial-gradient(closest-side,#fffc,#fff0)}
+.hd-mist.b{animation-duration:10s;animation-delay:-4s}
+.hd-sway{animation-name:v31-sway;animation-duration:2.6s}
+.hd-sway.s1{animation-duration:3.1s;animation-delay:-1.4s}.hd-sway.s2{animation-duration:1.9s;animation-delay:-.6s}
+@keyframes v31-sway{from{transform:skewX(-1.1deg)}to{transform:skewX(1.1deg)}}
+.hd .hs-p:nth-child(1){animation-duration:11s!important}.hd .hs-p:nth-child(2){animation-duration:14s!important}.hd .hs-p:nth-child(3){animation-duration:12s!important}
+.hd .hs-a{animation-duration:4s!important}.hd .hs-p:nth-child(2) .hs-a{animation-duration:5s!important}
