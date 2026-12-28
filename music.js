@@ -10,7 +10,7 @@
   const BASE = './assets/';
   const AC = global.AudioContext || global.webkitAudioContext;
   const FADE = 0.06;                       // seconds; avoids a click when a track stops
-  const HOME_SCREENS = ['dashboard', 'new-journey', 'journey', 'history', 'settings'];   // 'journey' is the Journey MAP
+  const HOME_SCREENS = ['dashboard', 'journeys', 'new-journey', 'journey', 'history', 'settings'];   // 'journey' is the Journey MAP
   let tracks = [], homeTrack = null, loaded = false;
   let ctx = null, voice = null;            // voice = the only playing source: { src, gain, ch, id, at, offset, start, len }
   let freeAt = 0;                          // audio-clock time at which the last stopped source is really silent
