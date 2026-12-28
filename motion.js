@@ -2,7 +2,7 @@
 (function (g) {
   'use strict';
   const d = g.document, mq = g.matchMedia('(prefers-reduced-motion: reduce)'), root = d.documentElement;
-  const DEPTH = { dashboard: 0, history: 1, settings: 1, 'new-journey': 1, journey: 2, breathe: 2, focus: 3, camp: 4 };
+  const DEPTH = { dashboard: 0, history: 1, settings: 1, journeys: 1, 'new-journey': 1, journey: 2, breathe: 2, focus: 3, camp: 4 };
   const VEIL = { journey: 'enter', focus: 'immerse', camp: 'arrive' };
   let veil = null;
   let leaving = null, timer = 0;

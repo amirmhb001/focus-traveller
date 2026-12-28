@@ -7,7 +7,7 @@
   if (!api) return;
   const $ = id => doc.getElementById(id);
   const KEY = 'focusTravellerData';
-  const VIEWS = ['dashboard', 'new-journey', 'breathe', 'journey', 'focus', 'camp', 'history', 'settings', 'reports'];
+  const VIEWS = ['dashboard', 'new-journey', 'breathe', 'journey', 'focus', 'camp', 'history', 'settings', 'reports', 'journeys'];
   let current = null, campInfo = null, journeyFrom = null, closeSheet = null;
 
   // Dates, numbers and texts come from i18n.js (Jalali calendar, Asia/Tehran, fa / en).
@@ -117,7 +117,7 @@
     $('d-count').textContent = I.n(projects.length);
     $('d-sessions').textContent = I.n(projects.reduce((a, p) => a + p.sessions.length, 0));
     $('d-empty').hidden = projects.length > 0;
-    $('d-list').replaceChildren(...projects.map(p => {
+    $('d-list').replaceChildren(...projects.filter(p => !p.archived && !p.areaArchived).map(p => {
       const g = api.getProjectProgress(p.id), isSel = selected && selected.id === p.id;
       return el('article', { class: 'card' + (isSel ? ' selected' : '') + (g.isComplete ? ' done' : ''), 'data-id': p.id },
         el('header', {}, el('em', { class: 'tc-dot', style: 'background:' + global.FTColors.of(p) }), el('h3', { text: p.name, dir: 'auto' }), g.isComplete ? el('span', { class: 'badge', text: t('card.summit') }) : null),
@@ -263,7 +263,7 @@
     let projects = [], selected = null;
     try { projects = api.getProjects(); selected = api.getSelectedProject(); } catch (x) { e.err.textContent = I.err(x); e.err.hidden = false; }
     const rank = p => (selected && p.id === selected.id ? 0 : 1);
-    const list = projects.slice().sort((a, b) => rank(a) - rank(b)).slice(0, 12);
+    const list = projects.filter(p => !p.archived && !p.areaArchived).sort((a, b) => rank(a) - rank(b)).slice(0, 12);
     e.recent.hidden = list.length === 0;
     e.list.replaceChildren(...list.map(p => {
       const g = safe(() => api.getProjectProgress(p.id), null);
@@ -370,6 +370,8 @@
     current = name;
     VIEWS.forEach(v => { $('view-' + v).hidden = v !== name; });
     doc.body.dataset.view = name;
+    const tab = { dashboard: '[data-ft-nav="dashboard"]', journeys: '#d-journeys-tab', reports: '#d-history', settings: '#d-settings' }[name];
+    doc.querySelectorAll('#home-nav .nav-item').forEach(b => { if (tab && b.matches(tab)) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     if (global.FTMotion) safe(() => global.FTMotion.go(prev, name));
     global.scrollTo(0, 0);
     if (name === 'dashboard') renderDashboard();
@@ -381,6 +383,7 @@
     else if (name === 'history') global.FTPages.showHistory();
     else if (name === 'settings') global.FTPages.showSettings();
     else if (name === 'reports') global.FTReports.show();
+    else if (name === 'journeys') global.FTJourneys.render();
     if (global.FTMusic) safe(() => global.FTMusic.screen(name === 'reports' ? 'history' : name));   // Home music, Journey music or silence
   }
 
@@ -398,6 +401,7 @@
     $('d-new').addEventListener('click', () => projectSheet(null));
     $('d-empty-new').addEventListener('click', () => projectSheet(null));
     I.apply(doc);
+    global.FTStart = beginPrep; global.FTJourneys.init();
     // Language buttons ([data-ft-lang]): switch language and keep aria-pressed in step (this replaces the old inline glue script).
     const syncLang = () => { const l = I.lang(); doc.querySelectorAll('[data-ft-lang]').forEach(b => b.setAttribute('aria-pressed', b.getAttribute('data-ft-lang') === l ? 'true' : 'false')); };
     doc.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-ft-lang]'); if (b) I.setLang(b.getAttribute('data-ft-lang')); });

@@ -83,3 +83,7 @@
 #view-reports .rp-list div.hx-item button.del{background:#f6ded6;color:#a5583f}
 #view-reports .rp-list .chev{font-size:20px;flex:none}
 #view-reports .rp-list [aria-expanded=true] .chev{transform:rotate(180deg)}
+
+/* English LTR: text starts on the left, so the hourglass sits on the right and Back moves to the left (both themes) */
+html[lang="en"] #view-reports .total{background-position:right bottom,0 0!important}
+html[lang="en"] #view-reports #rp-back{right:auto;left:calc(var(--u)*27);transform:scaleX(-1)}

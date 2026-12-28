@@ -1,5 +1,5 @@
 /* Dark theme: UI colours only. No artwork rules. */
-html[data-theme="dark"]{color-scheme:dark;--cream:#263F60;--cream2:#385777;--paper:#304D70;--sand:#385777;--sand2:#405F80;--ink:#E7EDF5;--ink2:#C1D0E0;--ink3:#9FB3CA;--blue:#477BAE;--blue-deep:#AFC5EF;--blue-pale:#405F80;--teal-deep:#A9D8C0;--line:#496482;--glass:rgba(48,77,112,.95)}
+html[data-theme="dark"]{color-scheme:dark;--cream:#263F60;--cream2:#385777;--paper:#304D70;--sand:#385777;--sand2:#405F80;--ink:#E7EDF5;--ink2:#C1D0E0;--ink3:#ADC1D8;--blue:#477BAE;--blue-deep:#AFC5EF;--blue-pale:#405F80;--teal-deep:#A9D8C0;--line:#587699;--glass:rgba(48,77,112,.95)}
 html[data-theme="dark"] body{background-color:#263F60;color:#E7EDF5}
 html[data-theme="dark"] .btn.ghost{background:rgba(48,77,112,0.75)}
 html[data-theme="dark"] .badge{color:#E7EDF5}
@@ -23,7 +23,6 @@ html[data-theme="dark"] .nj-head{background:rgba(48,77,112,1)}
 html[data-theme="dark"] #view-breathe{background:var(--grain), radial-gradient(90% 60% at 50% 38%, rgba(48,77,112,1) 0%, rgba(48,77,112,0.0) 70%), linear-gradient(180deg, var(--cream) 0%, rgba(56,87,119,1) 70%, rgba(56,87,119,1) 100%)}
 html[data-theme="dark"] .br-skip{background:rgba(48,77,112,0.85)}
 html[data-theme="dark"] .br-skip:active{background:rgba(48,77,112,1)}
-html[data-theme="dark"] #view-journey{background:rgba(56,87,119,1)}
 html[data-theme="dark"] .topbar{background:linear-gradient(180deg, rgba(48,77,112,0.96), rgba(48,77,112,0.0))}
 html[data-theme="dark"] .form input,html[data-theme="dark"] .form textarea{background:rgba(48,77,112,1)}
 html[data-theme="dark"] .hist{background:rgba(48,77,112,1)}
@@ -42,7 +41,6 @@ html[data-theme="dark"] .s-select{background:rgba(48,77,112,1)}
 }
 html[data-theme="dark"] .hx-tabs button,html[data-theme="dark"] .hx-card{background:rgba(48,77,112,1)}
 html[data-theme="dark"] .hx-tabs [aria-pressed=true]{background:rgba(56,87,119,1)}
-html[data-theme="dark"] .hx-add{background:rgba(56,87,119,1)}
 html[data-theme="dark"] .hx-item button{background:rgba(56,87,119,1)}
 html[data-theme="dark"] .hx-item .del{background:rgba(48,77,112,1);color:#C1D0E0}
 html[data-theme="dark"] .hx-donut>span{background:rgba(48,77,112,1)}
@@ -55,11 +53,6 @@ html[data-theme="dark"] .hx-mode{background:rgba(56,87,119,1)}
 html[data-theme="dark"] .hx-mode [aria-pressed=true]{background:rgba(56,87,119,1)}
 html[data-theme="dark"] .hx-line span{background:rgba(56,87,119,1)}
 html[data-theme="dark"] .hx-cols [aria-pressed=true]{background:rgba(48,77,112,1)}
-html[data-theme="dark"] .hx-new select,html[data-theme="dark"] .hx-new .hx-date{background-color:rgba(56,87,119,1)}
-html[data-theme="dark"] .hx-new .hx-box{background:rgba(48,77,112,1)}
-html[data-theme="dark"] .hx-new .hx-box span{background:rgba(56,87,119,1)}
-html[data-theme="dark"] .hx-new .hx-box input{background:rgba(48,77,112,1)}
-html[data-theme="dark"] .hx-new .hx-actions button{background:rgba(48,77,112,1)}
 html[data-theme="dark"] #h-body .hx-tabs{background:rgba(48,77,112,1)}
 html[data-theme="dark"] #h-body .hx-tabs button[aria-pressed=true]{background:rgba(56,87,119,1)}
 html[data-theme="dark"] #h-body .hx-sum{background:rgba(48,77,112,1)}
@@ -73,9 +66,9 @@ html[data-theme="dark"] #view-dashboard{background:rgba(48,77,112,1);color:#AFC5
 html[data-theme="dark"] .hero .avatar{border:2px solid #496482}
 html[data-theme="dark"] .hero .home-music{background:rgba(56,87,119,1)}
 html[data-theme="dark"] .hero .focus-btn{background:rgba(56,87,119,1)}
-html[data-theme="dark"] #view-dashboard .bottom-nav{background:rgba(56,87,119,1)}
-html[data-theme="dark"] #view-dashboard .nav-item{color:#AFC5EF}
-html[data-theme="dark"] #view-dashboard .nav-item[aria-current=page]{background:rgba(56,87,119,1)}
+html[data-theme="dark"] #home-nav{background:rgba(56,87,119,1)}
+html[data-theme="dark"] #home-nav .nav-item{color:#AFC5EF}
+html[data-theme="dark"] #home-nav .nav-item[aria-current=page]{background:rgba(56,87,119,1)}
 @supports (height: 100dvh){
 }
 html[data-theme="dark"] .rp-glass{border:1px solid #496482}
@@ -84,9 +77,7 @@ html[data-theme="dark"] .rp button{color:#E7EDF5}
 }
 @supports (height: 100dvh){
 }
-html[data-theme="dark"] #j-tag{fill:#AFC5EF}
 html[data-theme="dark"] .mj section{border:1px solid #496482}
-html[data-theme="dark"] #j-go{color:#E7EDF5}
 html[data-theme="dark"] .mj .wing{fill:#AFC5EF}
 html[data-theme="dark"] .hud.top > #f-map{border:1.5px solid #496482}
 @media (prefers-reduced-motion: reduce){
@@ -135,3 +126,7 @@ html[data-theme="dark"] .hero .home-quote{color:#5a3522}
 html[data-theme="dark"] .hero .home-quote small{color:#17706a}
 html[data-theme="dark"] .seg [aria-checked="true"]{background:#5B91C5;color:#fff}
 html[data-theme="dark"] .glass-btn,html[data-theme="dark"] .end,html[data-theme="dark"] .f-music{background:rgba(48,77,112,.62)}
+
+
+/* Journey Map is artwork: same colours as Light Mode */
+html[data-theme="dark"] #view-journey{color-scheme:light;color:var(--ink);--cream: #faf6eb; --cream2: #f3ecd8; --paper: #fffdf6; --sand: #e9dfc2; --sand2: #d9cba6; --ink: #3b312e; --ink2: #6f625a; --ink3: #9a8e83; --blue: #386fa8; --blue2: #4a8bc4; --blue3: #86b3d6; --blue-deep: #2a5a8f; --blue-pale: #b9d5e6; --teal: #1f9088; --teal-deep: #12756f; --turq: #2fb5aa; --saffron: #f2b233; --pomegranate: #b3263e; --danger: #c5453a; --line: rgba(120, 96, 60, .18); --line-dark: rgba(255, 255, 255, .28); --glass: rgba(255, 253, 246, .92);}

@@ -105,12 +105,20 @@
     const pick = el('div', { class: 'hx-row hx-picks', hidden: true }, y, m, d);
     const dateText = el('span'), showDate = () => { dateText.textContent = ymd({ jy: +y.value, jm: +m.value, jd: +d.value }); };
     [y, m, d].forEach(e => e.addEventListener('change', showDate)); showDate();
-    const field = (label, ...c) => el('div', { class: 'hx-field' }, el('span', { text: label }), ...c);
+    const field = (label, ...c) => el('div', { class: 'hx-field' }, el('span', { class: 'hx-label', text: label }), ...c);
     const boxes = () => [[h, L('ساعت', 'Hours')], [mi, L('دقیقه', 'Minutes')]].map(([e, name]) => {
-      e.type = 'text'; e.value = fa(e.value); e.setAttribute('aria-label', name); return el('label', { class: 'hx-box' }, el('span', { text: name }), e); });
-    const addLayout = () => [el('h3', { text: L('افزودن دستی', 'Add manually') }), field(L('تسک', 'Task'), proj),
-      field(L('تاریخ', 'Date'), el('button', { type: 'button', class: 'hx-date', onclick: () => { if (global.FTMotion) global.FTMotion.fold(pick); else pick.hidden = !pick.hidden; } }, dateText, ic('cal')), pick),
-      field(L('مدت', 'Duration'), el('div', { class: 'hx-boxes' }, ...boxes())), field(L('یادداشت', 'Notes'), note)];
+      e.type = 'text'; e.value = fa(e.value); e.setAttribute('aria-label', name);
+      return el('div', { class: 'hx-box' }, el('span', { text: name }), el('div', { class: 'hx-num' }, e)); });
+    const picks = () => { pick.replaceChildren(...[[y, L('سال', 'Year')], [m, L('ماه', 'Month')], [d, L('روز', 'Day')]].map(([e, name]) => el('label', {}, el('span', { text: name }), e))); return pick; };
+    const addLayout = () => { note.rows = 1; note.placeholder = L('توضیحات کوتاه…', 'Short note…');
+      note.addEventListener('input', () => { note.style.height = 'auto'; note.style.height = Math.min(110, note.scrollHeight + 2) + 'px'; });
+      return [el('div', { class: 'hx-head' }, el('h3', { text: L('افزودن دستی', 'Add Manual Entry') }),
+          el('button', { type: 'button', class: 'hx-close', 'aria-label': t('common.cancel'), onclick: e => e.currentTarget.closest('dialog').close() }, ic('x'))),
+        el('div', { class: 'hx-body' },
+          field(L('تسک', 'Task'), el('div', { class: 'hx-wrap hx-task' }, proj, ic('down'))),
+          field(L('تاریخ', 'Date'), el('button', { type: 'button', class: 'hx-date', onclick: () => { if (global.FTMotion) global.FTMotion.fold(pick); else pick.hidden = !pick.hidden; } }, dateText, ic('cal')), picks()),
+          field(L('مدت', 'Duration'), el('div', { class: 'hx-boxes' }, ...boxes())),
+          field(L('یادداشت (اختیاری)', 'Notes (optional)'), el('div', { class: 'hx-wrap hx-note' }, note)))]; };
     dialog(!s ? addLayout() : [s ? null : row(L('سفر', 'Journey'), proj), row(L('تاریخ (سال، ماه، روز)', 'Date (year, month, day)'), y, m, d), row(L('ساعت شروع', 'Start time'), tm),
       row(L('مدت: ساعت، دقیقه', 'Duration: h, m'), h, mi), row(L('یادداشت', 'Notes'), note)].filter(Boolean), L('ذخیره', 'Save'), () => {
       const n = dayNumOf(+y.value, +m.value, +d.value), v = [h, mi, sec].map(e => num(e.value || 0));
@@ -122,9 +130,9 @@
       const q = D.parts(at); at += ((n - q.dayNum) * 1440 + (a - q.h) * 60 + b - q.mi) * 60000; // old DST dates
       const same = s && q.dayNum === D.parts(s.start).dayNum && tm.value === `${String(p.h).padStart(2, '0')}:${String(p.mi).padStart(2, '0')}` && n === p.dayNum;
       api.saveSession(s ? s.pid : proj.value, s && s.id, { startedAt: same ? s.start : at, durationSeconds: v[0] * 3600 + v[1] * 60 + v[2], note: note.value });
-    }, s ? '' : 'hx-new');
+    }, s ? '' : 'hx-manual');
   }
-  const PATHS = { cal: 'M5 5h14v15H5zM5 10h14M9 3v4M15 3v4', clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5h4', bars: 'M6 20v-7M12 20V4M18 20V9', pen: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3', trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5' };
+  const PATHS = { x: 'M6 6l12 12M18 6L6 18', folder: 'M3 6h6l2 3h10v10H3z', up: 'M6 15l6-6 6 6', down: 'M6 9l6 6 6-6', cal: 'M5 5h14v15H5zM5 10h14M9 3v4M15 3v4', clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5h4', bars: 'M6 20v-7M12 20V4M18 20V9', pen: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3', trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5' };
   const ic = n => icon(PATHS[n], 'hx-ic');
   const fa = v => I.lang() === 'fa' ? String(v).replace(/\d/g, c => '۰۱۲۳۴۵۶۷۸۹'[c]) : String(v);
   

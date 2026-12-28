@@ -45,7 +45,9 @@
 <link rel="stylesheet" href="./home-sky.css">
   <link rel="stylesheet" href="./reports.css">
   <link rel="stylesheet" href="./dark.css">
+  <link rel="stylesheet" href="./inputs.css">
   <script src="./theme.js"></script>
+  <link rel="stylesheet" href="./journeys.css">
 </head>
 <body data-view="dashboard">
 
@@ -171,6 +173,10 @@
         <button id="d-history" class="nav-item history-link" type="button">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
           <span data-i18n="d.history">تاریخچه تمرکز</span>
+        </button>
+        <button id="d-journeys-tab" type="button" class="nav-item">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19h9.5a3.5 3.5 0 0 0 0-7h-5a3.5 3.5 0 0 1 0-7H19"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="5" r="2"/></svg>
+          <span data-l="fa" lang="fa">سفرها</span><span data-l="en" lang="en">Journeys</span>
         </button>
         <button id="d-settings" class="nav-item gear" type="button">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l2-1.5-2-3.4-2.3.9a7.5 7.5 0 0 0-2.6-1.5L14 2.5h-4l-.5 2.5a7.5 7.5 0 0 0-2.6 1.5l-2.3-.9-2 3.4 2 1.5a7.6 7.6 0 0 0 0 3l-2 1.5 2 3.4 2.3-.9a7.5 7.5 0 0 0 2.6 1.5l.5 2.5h4l.5-2.5a7.5 7.5 0 0 0 2.6-1.5l2.3.9 2-3.4z"/></svg>
@@ -321,6 +327,10 @@
   </section>
 
   <!-- Focus History (pages.js fills #h-body) -->
+  <section id="view-journeys" class="view" hidden>
+    <div class="jn-page"><header class="jn-hero"><h1 id="jn-title">Journeys</h1><p id="jn-sub"></p><button id="jn-add" type="button" aria-label="Add">+</button></header><div id="jn-body"></div></div>
+  </section>
+
   <section id="view-history" class="view" hidden>
     <div class="backdrop" aria-hidden="true"></div>
     <div class="page">
@@ -376,6 +386,7 @@
 <script src="./supabase-config.js"></script>
 <script src="./sync-merge.js"></script>
 <script src="./cloud.js"></script>
+<script src="./journeys.js"></script>
 <script src="./ui.js"></script>
 <script src="./home-sky.js"></script>
 

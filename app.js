@@ -115,6 +115,10 @@
         return true;
       });
     },
+    // Journeys tab fields. Time, sessions and goal are never touched here.
+    setMeta(id, meta) {
+      return mutate(d => { const p = find(d, id); ['area', 'art', 'archived', 'areaArchived'].forEach(k => { if (k in meta) p[k] = meta[k]; }); return p; });
+    },
     selectProject(id) {
       return mutate(d => { find(d, id); d.selectedProjectId = id; return id; });
     },

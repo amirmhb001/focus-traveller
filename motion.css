@@ -41,5 +41,5 @@ body[data-motion="back"] .view.ftm-leaving { animation-name: ftm-exit-back !impo
 @keyframes ftm-exit { to { opacity: 0; translate: -18px 0; } }
 @keyframes ftm-exit-back { to { opacity: 0; translate: 18px 0; } }
 /* History date picker opening */
-html.ftm .hx-new .hx-picks:not([hidden]) { animation: ftm-pick .22s var(--ftm-ease); }
+html.ftm .hx-manual .hx-picks:not([hidden]) { animation: ftm-pick .22s var(--ftm-ease); }
 @keyframes ftm-pick { from { opacity: 0; translate: 0 -8px; } }

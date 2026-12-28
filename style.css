@@ -176,9 +176,8 @@ html[lang="fa"] .stats b { font-size: 16px; line-height: 1.4; }
 .nj-head h2 { flex: 1; font-size: 16px; font-weight: 900; color: var(--blue-deep); text-align: start; }
 .nj-icon { width: 36px; height: 36px; flex: none; padding: 5px; border-radius: 11px; background: linear-gradient(160deg, #ffd978, var(--saffron)); }
 .nj-question { display: block; text-align: center; font-size: 17px; font-weight: 900; color: var(--ink); margin-top: 6px; }
-.nj-input { width: 100%; min-height: 50px; padding: 8px 10px; border: 0; border-bottom: 2px solid rgba(59, 49, 46, .55); border-radius: 0; background: transparent; text-align: center; font-size: 18px; font-weight: 700; color: var(--blue-deep); caret-color: var(--blue); transition: border-color .25s, box-shadow .25s; }
+.nj-input { width: 100%; min-height: 50px; padding: 8px 10px; font-size: 18px; font-weight: 700; color: var(--blue-deep); caret-color: var(--blue); transition: border-color .25s, box-shadow .25s; }
 .nj-input::placeholder { color: var(--ink3); font-weight: 600; }
-.nj-input:focus { outline: 0; border-bottom-color: var(--blue); box-shadow: 0 8px 12px -10px rgba(56, 111, 168, .7); }
 .nj-input:focus-visible { outline: 0; }
 .nj-goal { display: flex; align-items: center; justify-content: center; gap: 12px; color: var(--ink2); font-size: 15px; font-weight: 800; }
 .nj-goal label { flex: none; }
@@ -470,13 +469,6 @@ html[lang="fa"] .switch[aria-checked="true"]::after { transform: translateX(-22p
 .hx-detail{border-top:1px solid var(--line);margin-top:8px;padding-top:8px;font-size:12px}
 
 /* V20.5 manual entry modal */
-.hx-new{box-sizing:border-box;width:min(calc(100vw - 32px),356px);max-height:calc(100dvh - 32px);overflow-y:auto;margin:auto;padding:18px 22px 20px;border-radius:26px;box-shadow:var(--shadow-m)}.hx-new::backdrop{background:rgba(59,49,46,.28)}
-.hx-new *{box-sizing:border-box}.hx-new h3{text-align:center;margin:0 0 10px;font-size:20px}.hx-new .hx-field{margin-bottom:11px}.hx-new .hx-field>span{display:block;font-size:14px;margin-bottom:4px}
-.hx-new select,.hx-new .hx-date{height:40px;background-color:#efedeb}.hx-new .hx-date{display:flex;justify-content:space-between;align-items:center;color:var(--ink)}
-.hx-new .hx-picks{margin-top:6px;gap:6px}.hx-new .hx-picks[hidden]{display:none}
-.hx-new .hx-boxes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.hx-new .hx-box{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;text-align:center;background:#fff}.hx-new .hx-box span{display:block;background:#f1ece2;font-size:12px;padding:3px}.hx-new .hx-box input{border:0;border-radius:0;text-align:center;background:#fff;color:var(--ink)}
-.hx-new textarea{height:58px;resize:none}
-.hx-new .hx-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:14px}.hx-new .hx-actions button{width:100%;min-width:0;height:42px;margin:0;border-radius:13px;background:#f1efed;color:var(--ink)}.hx-new .hx-actions .ok{order:-1;background:var(--blue);border-color:var(--blue);color:#fff}
 
 /* V20.6 Home music button: sits in the free corner beside the mountain, so nothing else moves */
 .home-art { position: relative; }
@@ -542,8 +534,8 @@ html[lang="fa"] .switch[aria-checked="true"]::after { transform: translateX(-22p
 .home-art:before{content:'';position:absolute;left:0;right:0;bottom:0;height:calc(100cqw * 1672 / 941);background:url(assets/home-scene.webp) bottom/100% auto no-repeat;-webkit-mask-image:linear-gradient(transparent 38%,#000 47%);mask-image:linear-gradient(transparent 38%,#000 47%)}
 .hero:after{content:'';position:absolute;top:11%;right:-8%;width:52%;aspect-ratio:221/160;background:url(assets/home-clouds.webp) center/contain no-repeat;pointer-events:none}
 #view-dashboard .home-journeys{margin:0 14px}
-#view-dashboard .bottom-nav{max-width:464px;margin-bottom:calc(8px + var(--sab));left:8px;right:8px;background:#fbf1dc;border-radius:30px;padding:8px;border:0;box-shadow:0 4px 16px #3b4a2a33}
-#view-dashboard .nav-item{color:#1f5188;border-radius:22px}#view-dashboard .nav-item[aria-current=page]{background:#dfe5df}#view-dashboard .nav-item[aria-current=page]:after{background:#eaa31a}
+#home-nav{max-width:464px;margin-bottom:calc(8px + var(--sab));left:8px;right:8px;background:#fbf1dc;border-radius:30px;padding:8px;border:0;box-shadow:0 4px 16px #3b4a2a33}
+#home-nav .nav-item{color:#1f5188;border-radius:22px}#home-nav .nav-item[aria-current=page]{background:#dfe5df}#home-nav .nav-item[aria-current=page]:after{background:#eaa31a}
 
 /* V20.8.16: the approved V2.5 painting is shown without the old warm glow overlay. */
 #view-focus[data-env="v25"] { background: #111c3d; }
