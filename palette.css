@@ -1,0 +1,32 @@
+/* V32 shared palette. Values copied unchanged from the Home screen (style.css: #view-dashboard, #d-focus ring, #home-nav).
+   Light theme only; dark theme and the Home screen itself are not touched. */
+:root{--home-bg:#fbf3e2;--home-panel:#fbf1dc;--home-inset:#f4ead2;--home-active:#dfe5df;--home-ink:#2a5a8c;
+  --home-nav-ink:#1f5188;--home-accent:#eaa31a;--home-shadow:0 4px 16px #3b4a2a33}
+
+html[data-theme=light],html[data-theme=light] body{background-color:var(--home-bg)}
+html[data-theme=light] body:not([data-view=dashboard]),
+html[data-theme=light] :is(.sheet,.hx-dlg,.hx-manual,#ft-cloud,#ft-need){
+  --cream:var(--home-bg);--cream2:var(--home-inset);--paper:var(--home-panel);--sand:var(--home-inset);--glass:var(--home-panel);
+  --field-bg:var(--home-bg);--shadow-s:var(--home-shadow);--shadow-m:var(--home-shadow)}
+
+/* page backgrounds */
+html[data-theme=light] :is(#view-journeys,#view-new-journey){background:var(--home-bg)}
+html[data-theme=light] body:not([data-view=dashboard]) .view:not(#view-dashboard,#view-journey,#view-camp,#view-breathe,#view-history) .backdrop{background:var(--home-bg)}
+html[data-theme=light] #view-history .backdrop{background-color:var(--home-bg)}
+html[data-theme=light] #view-reports{background:linear-gradient(#fbf3e2e6,#fbf3e2e6),url(assets/hx-paper.webp) var(--home-bg)}
+
+/* cards, panels, dialogs */
+html[data-theme=light] #view-reports :is(#rp-tabs,.card){background:linear-gradient(#fbf1dce6,#fbf1dce6),url(assets/hx-paper.webp) var(--home-panel)!important;border-color:var(--home-panel)!important;box-shadow:var(--home-shadow)}
+html[data-theme=light] #view-reports .tip{background:var(--home-panel);box-shadow:var(--home-shadow)}
+html[data-theme=light] #view-reports #rp-back{background:#fbf1dcd9}
+html[data-theme=light] #view-reports .bar{background:var(--home-inset)}
+html[data-theme=light] #view-reports .rp-list div.hx-item button:not(.del){background:var(--home-inset)}
+html[data-theme=light] #view-reports #rp-tabs button[aria-selected=true]{background:var(--home-active)!important}
+html[data-theme=light] :is(.jn-area,.jn-row.solo){background:var(--home-panel);box-shadow:var(--home-shadow)}
+html[data-theme=light] .jn-list{background:var(--home-bg)}
+html[data-theme=light] .jn-sum{background:var(--home-active)}
+html[data-theme=light] :is(.s-card,.sheet,.hx-dlg,.hx-manual,#ft-cloud,#ft-need){background-color:var(--home-panel);box-shadow:var(--home-shadow)}
+html[data-theme=light] .seg{background:var(--home-inset)}
+html[data-theme=light] :is(.form input,.form textarea,#ft-cloud input:not([type=radio],[type=checkbox])){background-color:var(--home-bg)}
+html[data-theme=light] #view-settings .backdrop::before,html[data-theme=light] #view-settings .backdrop::after{background:none}
+html[data-theme=light] :is(body:not([data-view=dashboard]) .view:not(#view-dashboard),.sheet,.hx-dlg) .btn:not(.primary,.danger-solid){background-color:var(--home-bg)}
