@@ -1,0 +1,82 @@
+.ob{container-type:size;position:fixed;inset:0;z-index:2000;overflow:hidden;background:#0b2545;font-family:Peyda,var(--font-fa)}
+.ob[lang=en]{font-family:Peyda,var(--font-en)}
+@font-face{font-family:Shabnam;src:url(./assets/fonts/Shabnam.woff2) format('woff2');font-weight:400;font-display:swap}
+@font-face{font-family:Shabnam;src:url(./assets/fonts/Shabnam-Medium.woff2) format('woff2');font-weight:500;font-display:swap}
+@font-face{font-family:Shabnam;src:url(./assets/fonts/Shabnam-Bold.woff2) format('woff2');font-weight:700;font-display:swap}
+.ob[lang=fa]{font-family:Shabnam,Tahoma,sans-serif}
+/* one stage per screen, in artwork coordinates: covers the viewport, anchored to the bottom, never stretched */
+.ob-st{--u:max(calc(100cqw / 852),calc(100cqh / 1846));position:absolute;container-type:inline-size;width:calc(852*var(--u));height:calc(1846*var(--u));left:calc(50% - 426*var(--u));bottom:0}
+.ob .ob-s2{--u:max(calc(100cqw / 852),calc(100cqh / 1866));height:calc(1866*var(--u))}
+.ob-s3{--u:max(calc(100cqw / 941),calc(100cqh / 1914));width:calc(941*var(--u));height:calc(1914*var(--u));left:calc(50% - 470.5*var(--u))}
+.ob-art{position:absolute;inset:0;width:100%;height:100%}
+.ob button,.ob input{position:absolute;box-sizing:border-box;margin:0;padding:0;font-family:inherit;font-weight:700}
+.ob-h{position:absolute;left:6%;width:88%;text-align:center;color:#153a6b;line-height:1.6;pointer-events:none}
+.ob-h h1{margin:0;font-weight:700}
+.ob-h p{margin:8px auto 0;font-weight:500;max-width:330px}
+.ob-h1{top:calc(env(safe-area-inset-top,0px) + 7dvh)}
+.ob-brand{font-weight:700;font-size:min(10vw,40px)}
+.ob-h1 h1{font-size:min(6.2vw,25px);max-width:280px;margin:0 auto;text-wrap:balance}
+.ob-h1 p{font-size:min(4.1vw,16px)}
+.ob-h2{top:calc(env(safe-area-inset-top,0px) + 9dvh);color:#fff;text-shadow:0 1px 6px #0b254599}
+.ob-h2 h1{font-size:min(5.7vw,23px)}
+.ob-h2 p{font-size:min(4.4vw,17px)}
+.ob-h3{top:max(calc(env(safe-area-inset-top,0px) + 12px),calc(100cqh - 1286*max(calc(100cqw / 941),calc(100cqh / 1914)) - 92px))}
+.ob-h3 h1{font-size:min(6.6vw,27px)}
+.ob-h3 p{font-size:min(4.3vw,17px);margin-top:2px}
+.ob-s1 button,.ob-s2 button{left:30%;width:40%;border:0;border-radius:99px;font-size:5cqw;color:#fff;background:#1f73b7}
+#ob-start{top:84.7%;height:6.4%}
+.ob #ob-skip{top:91.4%;height:4.4%;background:none;color:#153a6b}
+#ob-allow{top:83.69%;height:5.84%}
+.ob #ob-later{top:90.52%;height:5.04%;background:#fff;color:#1f73b7}
+.ob .card{top:32.81%;height:45.25%;width:44.6%;border:.8cqw solid transparent;border-radius:6cqw;background:#eef0f2;color:#06406f}
+.ob .card[data-v=boy]{left:4.4%}
+.ob .card[data-v=girl]{left:51%}
+.ob .card img{position:absolute;left:3%;top:2%;width:94%;height:87%;object-fit:contain}
+.ob .card span{position:absolute;bottom:1.5%;left:0;right:0;font-size:5cqw}
+.ob .card[aria-pressed=true]{border-color:#1173d4}
+.ob .card[aria-pressed=true]::after{content:"✓";position:absolute;top:3%;right:5%;width:8cqw;height:8cqw;border-radius:50%;background:#1173d4;color:#fff;font:700 5cqw/8cqw system-ui}
+.ob-l{position:absolute;left:5%;width:90%;top:78.4%;line-height:1.6;text-align:center;font-weight:700;font-size:4.5cqw;color:#06406f;text-shadow:0 0 6px #fff,0 0 3px #fff}
+.ob input{left:10.5%;width:79.1%;top:82.6%;height:5.75%;border:.6cqw solid #bbb3ab;border-radius:99px;background:#faf7f2;color:#06406f;text-align:center;font-weight:500;font-size:max(16px,4.6cqw)}
+.ob-pen{position:absolute;left:17%;top:84.1%;width:5.6cqw;height:5.6cqw;pointer-events:none}
+.ob #ob-go{left:26.7%;width:46.4%;top:89.34%;height:6.38%;border:0;border-radius:99px;background:#1173d4;color:#fff;font-size:5cqw}
+.ob-a{position:absolute;margin:0;left:5%;width:90%;bottom:env(safe-area-inset-bottom,4px);text-align:center;color:#fff;background:#0b2545e6;border-radius:9px;font-size:14px}
+.ob-a:empty{display:none}
+.ob-note{margin:12px 0}
+/* short screens: the artwork sits higher, so the text is tighter and gets a soft static halo to stay readable */
+@media (max-aspect-ratio:2/1) and (max-height:700px){
+  .ob-h1,.ob-h2{top:20px;line-height:1.45}
+  .ob-h1{text-shadow:0 0 6px #fff,0 0 10px #fff,0 0 14px #fff}
+  .ob-h2{text-shadow:0 0 4px #0b2545,0 0 10px #0b2545,0 0 16px #0b2545}
+  .ob-h1 h1{font-size:21px}.ob-h1 p{font-size:14.5px;margin-top:2px}.ob-brand{font-size:32px}
+  .ob-h2 h1{font-size:21px}.ob-h2 p{font-size:15px}
+}
+.ob *,.ob *::after{animation:none!important;transition:none!important}
+.ob button:active{transform:none}
+.ob-bg{display:none}
+/* squat viewports (e.g. small iPhone inside Safari): compact heading above the cards */
+@media (min-aspect-ratio:62/100){
+  .ob .ob-h3{top:calc(env(safe-area-inset-top,0px) + 1px);line-height:1.35}
+  .ob .ob-h3 h1{font-size:17px}.ob .ob-h3 p{font-size:11.5px;margin:0}
+}
+/* tablets and landscape: whole artwork in the middle, soft copy of it behind */
+@media (min-aspect-ratio:7/10){
+  .ob-bg{display:block;position:absolute;inset:-30px;width:calc(100% + 60px);height:calc(100% + 60px);object-fit:cover;filter:blur(18px)}
+  .ob .ob-st{--u:calc(100cqh / 1846)}
+  .ob .ob-s2{--u:calc(100cqh / 1866)}
+  .ob .ob-s3{--u:calc(100cqh / 1914)}
+}
+/* V41: Persian text sizes and positions measured from the approved screenshots (390x844) */
+.ob[lang=fa] .ob-h1{top:calc(env(safe-area-inset-top,0px) + 7.1dvh)}
+.ob[lang=fa] .ob-brand{font-size:min(10.6vw,42px);line-height:1.45}
+.ob[lang=fa] .ob-h1 h1{font-size:min(6.5vw,25.5px);line-height:1.52;max-width:270px}
+.ob[lang=fa] .ob-h1 p{font-size:min(3.9vw,15.3px);max-width:325px}
+.ob[lang=fa] .ob-h2{top:calc(env(safe-area-inset-top,0px) + 10dvh);left:14.1%;width:80%;padding:12px 6px 12px;border-radius:20px;background:#0e336199;box-sizing:border-box}
+.ob[lang=fa] .ob-h2 h1{font-size:min(5.6vw,22px)}
+.ob[lang=fa] .ob-h2 p{font-size:min(3.95vw,15.5px);line-height:1.9;margin-top:6px}
+@media (max-aspect-ratio:2/1) and (max-height:700px){
+  .ob[lang=fa] .ob-h1,.ob[lang=fa] .ob-h2{top:14px}
+  .ob[lang=fa] .ob-brand{font-size:30px}.ob[lang=fa] .ob-h1 h1{font-size:20px}.ob[lang=fa] .ob-h1 p{font-size:13.5px}
+  .ob[lang=fa] .ob-h2 h1{font-size:19px}.ob[lang=fa] .ob-h2 p{font-size:14px;line-height:1.7}
+}
+
+.ob-limit{margin:-4px 0 12px;font-size:12px;line-height:1.8;opacity:.75;text-align:center}

@@ -40,3 +40,10 @@ html body #view-reports .rp-head button.hd-btn svg{fill:none!important;stroke:#f
 @keyframes v31-sway{from{transform:skewX(-1.1deg)}to{transform:skewX(1.1deg)}}
 .hd .hs-p:nth-child(1){animation-duration:11s!important}.hd .hs-p:nth-child(2){animation-duration:14s!important}.hd .hs-p:nth-child(3){animation-duration:12s!important}
 .hd .hs-a{animation-duration:4s!important}.hd .hs-p:nth-child(2) .hs-a{animation-duration:5s!important}
+/* V38 approved header finish: soft fade over the bottom 30% and 26px bottom corners.
+   Both use the page colour (cream in light, navy in dark). The fade sits under the traveller.
+   The corners are painted on top rather than clipped, so no thin line shows along the curve. */
+.hd-fade{left:0;right:0;top:70%;bottom:-1px;background:var(--cream);pointer-events:none;
+  -webkit-mask-image:linear-gradient(#0000,#0000005c 44%,#000000cf 78%,#000 99%);mask-image:linear-gradient(#0000,#0000005c 44%,#000000cf 78%,#000 99%)}
+.hd::after{content:'';position:absolute;left:0;right:0;bottom:0;height:26px;pointer-events:none;
+  background:radial-gradient(circle at 100% 0,#0000 25.5px,var(--cream) 26px) left/26px 26px no-repeat,radial-gradient(circle at 0 0,#0000 25.5px,var(--cream) 26px) right/26px 26px no-repeat}

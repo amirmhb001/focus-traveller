@@ -1,3 +1,6 @@
+# Focus Traveller V40.1
+Three-screen first-run onboarding (onboarding.js, onboarding.css, assets/ob*). Notification permission only; no push server or scheduled reminders yet.
+
 # Focus Traveller
 
 A free, mobile-first focus timer. Every focused hour moves a traveller up a mountain. Plain HTML, CSS and JavaScript, no build step; all data stays in your browser.

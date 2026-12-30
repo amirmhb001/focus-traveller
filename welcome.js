@@ -39,6 +39,7 @@
   }
   g.FTGate = { need, signedIn };
   doc.getElementById('wl-email').addEventListener('click', () => open());
+  doc.getElementById('wl-phone').addEventListener('click', () => { if (g.FTCloud) g.FTCloud.openPhone(); });
   doc.getElementById('wl-guest').addEventListener('click', () => { if (guest()) update(); else confirmGuest(); });
   g.addEventListener('ft-auth', update);
   doc.addEventListener('DOMContentLoaded', update);

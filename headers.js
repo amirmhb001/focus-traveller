@@ -9,6 +9,7 @@
     e.innerHTML = `<div class="hd-stage" style="background-image:url(assets/hd-${name}.webp)">
       <i class="hd-cloud a"></i><i class="hd-cloud b"></i><i class="hd-mist a"></i><i class="hd-mist b"></i>
       ${[0, 1, 2].map(k => `<img class="hd-sway s${k}" src="assets/hd-${name}-${k}.webp" alt="">`).join('')}
+      <i class="hd-fade"></i>
       <img class="hd-boy" src="assets/hd-boy.webp" alt=""><div class="hs-birds">${birds}</div></div>`;
     return e;
   }

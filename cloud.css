@@ -13,3 +13,7 @@
 #ft-cloud label { display: flex; gap: 8px; align-items: flex-start; padding: 8px 0; overflow-wrap: anywhere; }
 #ft-cloud label input { width: auto; margin: 3px 0 0; }
 #ft-cloud details { border-bottom: 1px solid var(--line); padding: 8px 0; font-size: 13px; overflow-wrap: anywhere; }
+#ft-cloud .ft-phone input { direction: ltr; text-align: center !important; }
+
+#ft-cloud .ft-phone input { width: 100%; direction: ltr; text-align: center !important; }
+#ft-cloud .ft-phone .btn:disabled { opacity: .5; cursor: default; }

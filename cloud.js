@@ -176,6 +176,8 @@
   const show = () => { view = 'main'; render(); if (!dlg.open) dlg.showModal(); };
   // A choice only the person can make is brought to them once, but never over a focus session.
   const attention = () => { if (!prompted && !/^#(focus|breathe)$/.test(g.location.hash)) { prompted = true; show(); } };
+  // Best effort: an empty profile row for this user. Harmless if the V35 SQL has not been run.
+  const ensureProfile = () => { if (user) client.from('profiles').upsert({ id: user.id }, { onConflict: 'id', ignoreDuplicates: true }).then(() => {}, () => {}); };
   const announce = () => g.dispatchEvent(new Event('ft-auth'));
   async function sync(choice) {
     if (!client || !user || recovering || g.location.hash === '#breathe') return;
@@ -211,6 +213,8 @@
 
   // ---- panel ----
   let dlg;
+  // Phone-only users have no email; Supabase stores their number without the plus sign.
+  const label = u => (u ? u.email || (u.phone ? '\u2066+' + u.phone + '\u2069' : '') : '');
   const el = (tag, text, cls) => { const e = doc.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
   const button = (label, fn, cls) => { const b = el('button', label, 'btn ' + (cls || 'ghost')); b.type = 'button'; b.addEventListener('click', fn); return b; };
   const num = v => g.FTI18n.n(v);
@@ -250,7 +254,7 @@
       let confirmed = false;
       const b = button(t('restore'), async () => {
         const into = json(MKEY, {}).userId || null;
-        if (ownerOf(x) === null && into && !confirmed) { confirmed = true; b.textContent = `${t('confirmadd')} ${user ? user.email : into.slice(0, 8)}`; return; }
+        if (ownerOf(x) === null && into && !confirmed) { confirmed = true; b.textContent = `${t('confirmadd')} ${user ? label(user) : into.slice(0, 8)}`; return; }
         try { await restore(x, confirmed); view = 'main'; render(); soon(); } catch (e) { say('fail', e.message); }
       });
       d.appendChild(b);
@@ -271,7 +275,7 @@
       view = 'backups'; render();
     } catch (e) { say('fail', e.message); }
   }
-  const ownerLabel = own => (own === null ? t('nobody') : user && own === user.id ? `${t('mine')}: ${user.email}` : `${t('lastacc')}: ${own.slice(0, 8)}`);
+  const ownerLabel = own => (own === null ? t('nobody') : user && own === user.id ? `${t('mine')}: ${label(user)}` : `${t('lastacc')}: ${own.slice(0, 8)}`);
   function render() {
     if (!dlg) return;
     // Keep what the person is typing when a background sync repaints the panel.
@@ -279,15 +283,19 @@
     dlg.textContent = ''; dlg.dir = g.FTI18n.lang() === 'fa' ? 'rtl' : 'ltr';
     const add = (...n) => dlg.append(...n), B = (k, cls) => button(t(k), () => act(k), cls);
     const field = (id, type, ph, auto) => { const i = el('input'); Object.assign(i, { id, type, placeholder: ph, autocomplete: auto }); i.setAttribute('aria-label', ph); return i; };
-    add(el('h2', t(user || recovering || view === 'backups' ? 'title' : 'enter')));
+    add(el('h2', view === 'phone' && !user ? (g.FTI18n.lang() === 'fa' ? 'ورود با شماره موبایل' : 'Continue with Mobile Number') : t(user || recovering || view === 'backups' ? 'title' : 'enter')));
     if (view === 'backups') add(backupList(), button(t('back'), () => { view = 'main'; render(); }));
-    else {
+    else if (view === 'phone' && !user && !recovering) {
+      const box = el('div', null, 'ft-phone'); add(box); g.FTPhone.render(box, client);
+      add(button(t('back'), () => { view = 'main'; render(); }));
+    } else {
       if (!client) add(el('p', t('nokey')));
       else if (recovering) add(field('ft-pass', 'password', t('pass'), 'new-password'), B('newpass', 'primary'));
       else if (user) {
-        add(el('p', user.email));
+        add(el('p', label(user)));
         if (ask) add(el('p', t(ask)), ...(ask === 'other' ? [B('switch', 'primary')] : [B('merge', 'primary'), B('separate')]));
         else if (conflicts.length) add(conflictList());
+        if ((g.FT_SUPABASE || {}).phoneAuth && !(user.email && user.phone)) { const box = el('div', null, 'ft-phone'); add(box); g.FTPhone.renderLink(box, client, user); }
         add(B('logout'));
       } else {
         const tabs = el('div', null, 'ft-tabs');
@@ -297,6 +305,7 @@
         const go = B(mode, 'primary'); go.id = 'ft-submit';
         add(tabs, email, pass, go);
         if (mode === 'login') { const forgot = B('forgot', 'ghost ft-link'); add(forgot); }
+        add(button(g.FTI18n.lang() === 'fa' ? 'ادامه با شماره موبایل' : 'Continue with Mobile Number', () => { view = 'phone'; status = ['', '']; render(); }));
       }
       add(button(t('backups'), showBackups));
     }
@@ -344,7 +353,7 @@
         user = next;
         announce();
         if (changed) { prompted = false; if (dlg.open && !recovering) dlg.close(); }
-        if (changed) { choices = {}; ask = ''; conflicts = []; saved = []; hidden = 0; view = 'main'; status = ['', '']; render(); if (user) g.setTimeout(sync, 0); }   // never await inside this callback
+        if (changed) { choices = {}; ask = ''; conflicts = []; saved = []; hidden = 0; view = 'main'; status = ['', '']; render(); if (user) g.setTimeout(sync, 0); if (user) g.setTimeout(ensureProfile, 0); }   // never await inside this callback
       });
       recovering = g.sessionStorage.getItem('ftRecovery') === '1';
       if (mail.get('access_token')) {
@@ -364,9 +373,10 @@
   }
   g.FTCloud = {
     sync,
-    email: () => (user ? user.email : ''),
+    email: () => label(user),   // the account's email, or its mobile number
     needsChoice: () => !!(ask || conflicts.length),
-    open: m => { if (!dlg) return; if (m) mode = m; status = ['', '']; show(); },
+    open: m => { if (!dlg) return; if (view === 'phone') view = 'main'; if (m) mode = m; status = ['', '']; show(); },
+    openPhone: () => { if (!dlg) return; view = user ? 'main' : 'phone'; status = ['', '']; render(); if (!dlg.open) dlg.showModal(); },
     logout: async () => { if (!client) return; try { unwrap(await client.auth.signOut({ scope: 'local' })); recovering = false; g.sessionStorage.removeItem('ftRecovery'); } catch (e) { status = ['generic', '']; show(); } }
   };
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init); else init();
