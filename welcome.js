@@ -25,7 +25,7 @@
     d.dir = fa ? 'rtl' : 'ltr';
     const yes = el('button', fa ? 'ادامه به‌عنوان مهمان' : 'Continue as guest', 'btn primary wide'), no = el('button', fa ? 'ساخت حساب کاربری' : 'Create an account', 'btn ghost wide');
     yes.id = 'ft-guest-yes'; no.id = 'ft-guest-signup'; yes.type = no.type = 'button';
-    yes.onclick = () => { d.close(); setGuest(true); if (g.location.hash !== '#dashboard') g.location.replace('#dashboard'); update(); };   // a new guest always starts on Home
+    yes.onclick = () => { d.close(); setGuest(true); if (g.location.hash !== '#dashboard') g.location.replace('#dashboard'); update(); g.scrollTo(0, 0); };   // a new guest always starts on Home
     no.onclick = () => { d.close(); open('signup'); };
     d.replaceChildren(el('h2', fa ? 'بدون ساخت حساب ادامه می‌دهید؟' : 'Continue without an account?'),
       el('p', fa ? 'می‌توانید بدون ساخت حساب از امکانات تمرکز استفاده کنید. فقط توجه داشته باشید که اطلاعات، سوابق جلسات و پیشرفت شما به حساب کاربری متصل نمی‌شود و ممکن است با پاک شدن اطلاعات مرورگر یا تغییر دستگاه از دست برود.'

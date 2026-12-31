@@ -70,7 +70,7 @@
   const inert = on => ['app', 'sheet-host', 'ft-welcome'].forEach(id => { const e = d.getElementById(id); if (e) e.inert = on; });
   function show(n, art, head, html) {
     box.innerHTML = `<img class="ob-bg" src="./assets/${art}.webp" alt=""><div class="ob-st ob-s${n}"><img class="ob-art" fetchpriority="high" src="./assets/${art}.webp" alt="">${html}</div><div class="ob-h ob-h${n}" dir="${fa() ? 'rtl' : 'ltr'}" lang="${fa() ? 'fa' : 'en'}">${head}</div><p class="ob-a" role="status" dir="auto"></p>`;
-    box.dir = 'ltr'; box.lang = fa() ? 'fa' : 'en'; inert(true);
+    box.scrollTop = 0; box.dir = 'ltr'; box.lang = fa() ? 'fa' : 'en'; inert(true);
   }
   const q = s => box.querySelector(s);
   const hit = (id, text) => `<button type="button" id="${id}" dir="auto">${text}</button>`;
@@ -94,7 +94,10 @@
   // Last step: fade the screen out, open Home behind the cover, then fade the cover away.
   async function enter() {
     const open = () => { g.location.hash = 'dashboard'; g.dispatchEvent(new g.Event('ft-auth')); };
-    const close = () => { box.remove(); inert(false); };
+    // The keyboard can leave the page behind scrolled (iOS): start Home at the top, again once the keyboard has closed.
+    const top = () => g.scrollTo(0, 0);
+    const close = () => { box.remove(); inert(false); g.dispatchEvent(new g.Event('ft-auth')); top(); g.setTimeout(top, 350); };
+    if (d.activeElement) d.activeElement.blur();
     if (g.matchMedia('(prefers-reduced-motion: reduce)').matches) { open(); close(); return; }
     busy = true; box.classList.add('ob-out');
     await wait(250);
@@ -135,8 +138,8 @@
       const name = q('#ob-name').value.trim();
       if (!pick || !name) { q('.ob-a').textContent = pick ? T('برای همسفرت یک اسم بنویس.', 'Enter a name for your traveller.') : T('پسر یا دختر را انتخاب کن.', 'Choose Boy or Girl.'); return; }
       g.FTSettings.set({ traveller: pick, travellerName: name });
-      // Go straight into the app: without an account this is the existing guest mode.
-      try { ls.setItem(KEY, '1'); if (!g.FTGate.signedIn()) ls.setItem('ftGuest', '1'); } catch (e) { /* optional */ }
+      // V44.3: the welcome screen (email, mobile or guest) comes next, so no guest mode is set here.
+      try { ls.setItem(KEY, '1'); } catch (e) { /* optional */ }
       enter();
     };
   }

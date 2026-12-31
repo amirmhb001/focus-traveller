@@ -128,3 +128,12 @@
 @media (prefers-reduced-motion:reduce){.ob,.ob>*{transition:none}}
 .ob[lang=fa] input#ob-name{left:24%;width:52%;border-radius:99px}
 .ob[lang=fa] input#ob-name:focus-visible{outline:0;box-shadow:0 0 0 2px #1173d4}
+
+/* V44.2: the Persian traveller artwork already contains the pencil */
+.ob[lang=fa] .ob-pen{display:none}
+/* V44.2: screen 2 on phones fills the full width, no blurred copy. Short viewports scroll to the rest of the artwork. */
+@media (max-aspect-ratio:7/10){
+  .ob:has(.ob-s2){overflow-x:hidden;overflow-y:auto;overscroll-behavior:none}
+  .ob:has(.ob-s2) .ob-bg{display:none}
+  .ob .ob-st.ob-s2,.ob[lang=fa] .ob-st.ob-s2{--u:max(calc(100cqw / 852),calc(100cqh / 1846));height:calc(1846*var(--u));bottom:auto;top:max(calc(-278*var(--u)),min(calc((100cqh - 1846*var(--u))*.77),calc(100cqh - 1775*var(--u))))}
+}
