@@ -63,49 +63,84 @@
   const box = d.createElement('div');
   box.className = 'ob'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Focus Traveller');
   d.body.appendChild(box);
-  ['ob2', 'ob3-tall'].forEach(n => { new g.Image().src = './assets/' + n + '.webp'; });
+  // The first image loads with its screen; the next ones follow one at a time.
+  const preload = names => names.reduce((p, n) => p.then(() => new Promise(done => {
+    const i = new g.Image(); i.onload = i.onerror = done; i.src = './assets/' + n + '.webp';
+  })), q('.ob-art').decode().catch(() => {}));
   const inert = on => ['app', 'sheet-host', 'ft-welcome'].forEach(id => { const e = d.getElementById(id); if (e) e.inert = on; });
   function show(n, art, head, html) {
-    box.innerHTML = `<img class="ob-bg" src="./assets/${art}.webp" alt=""><div class="ob-st ob-s${n}"><img class="ob-art" src="./assets/${art}.webp" alt="">${html}</div><div class="ob-h ob-h${n}" dir="${fa() ? 'rtl' : 'ltr'}" lang="${fa() ? 'fa' : 'en'}">${head}</div><p class="ob-a" role="status" dir="auto"></p>`;
+    box.innerHTML = `<img class="ob-bg" src="./assets/${art}.webp" alt=""><div class="ob-st ob-s${n}"><img class="ob-art" fetchpriority="high" src="./assets/${art}.webp" alt="">${html}</div><div class="ob-h ob-h${n}" dir="${fa() ? 'rtl' : 'ltr'}" lang="${fa() ? 'fa' : 'en'}">${head}</div><p class="ob-a" role="status" dir="auto"></p>`;
     box.dir = 'ltr'; box.lang = fa() ? 'fa' : 'en'; inert(true);
   }
   const q = s => box.querySelector(s);
   const hit = (id, text) => `<button type="button" id="${id}" dir="auto">${text}</button>`;
   const head = (title, ...p) => `<h1>${title}</h1>${p.map(x => `<p>${x}</p>`).join('')}`;
+  // Fade out, short pause, fade in. The next screen is built only while the old one is invisible.
+  let busy = false;
+  const wait = ms => new Promise(r => g.setTimeout(r, ms));
+  async function go(next) {
+    if (busy) return;
+    if (g.matchMedia('(prefers-reduced-motion: reduce)').matches) { next(); return; }
+    busy = true; box.classList.add('ob-out');
+    await wait(250);
+    next();
+    const img = q('.ob-art');
+    await Promise.all([wait(60), Promise.race([img.decode().catch(() => {}), wait(1500)])]);
+    void box.offsetWidth;
+    box.classList.remove('ob-out');
+    await wait(300);
+    busy = false;
+  }
+  // Last step: fade the screen out, open Home behind the cover, then fade the cover away.
+  async function enter() {
+    const open = () => { g.location.hash = 'dashboard'; g.dispatchEvent(new g.Event('ft-auth')); };
+    const close = () => { box.remove(); inert(false); };
+    if (g.matchMedia('(prefers-reduced-motion: reduce)').matches) { open(); close(); return; }
+    busy = true; box.classList.add('ob-out');
+    await wait(250);
+    open();
+    await wait(60);
+    box.classList.add('ob-gone');
+    await wait(300);
+    close();
+  }
+  // The Persian artwork already contains its text and button, so the HTML copies are for screen readers and taps only.
   function welcome() {
-    show(1, 'ob1', `<div class="ob-brand">${T('با تمرکز', 'Focus Traveller')}</div>` + head(T('هر قله‌ای، با یک قدم کوچک فتح می‌شود.', 'Every summit is conquered with one small step.'), T('هر قدمی که امروز برمی‌داری، حتی یک قدم، تو را به رؤیاهایت نزدیک‌تر می‌کند.', 'Every step you take today, even one, brings you closer to your dreams.')),
-      hit('ob-start', T('شروع سفر', 'Start Journey')) + hit('ob-skip', T('بعداً', 'Later')));
-    q('#ob-start').onclick = notify;
-    q('#ob-skip').onclick = choose;
+    const title = T('با قدم‌های کوچک، هر قله‌ای فتح می‌شود.', 'Every summit is conquered with one small step.');
+    const sub = T('هر قدمی که امروز برمی‌داری، حتی یک قدم، تو را به رؤیاهایت نزدیک‌تر می‌کند.', 'Every step you take today, even one, brings you closer to your dreams.');
+    show(1, fa() ? 'ob1-fa' : 'ob1', head(title, sub), hit('ob-start', T('شروع سفر', 'Start Journey')));
+    q('#ob-start').onclick = () => go(notify);
   }
   function notify() {
-    show(2, 'ob2', head(T('یادت نره به مسیرت ادامه بدی!', 'Don’t forget to keep going!'), T('با روشن کردن اعلان‌ها، هر روز یه یادآوری<br>کوچیک می‌گیری تا از هدفت و قدم‌هایی<br>که برای رسیدن بهش برمی‌داری دور نشی.', 'Turn on notifications for a small daily reminder, so you stay close to your goal and the steps that take you there.')),
+    show(2, fa() ? 'ob2-fa' : 'ob2', head(T('یادت نره به مسیرت ادامه بدی!', 'Don’t forget to keep going!'), T('با روشن کردن اعلان‌ها، هر روز یه یادآوری<br>کوچیک می‌گیری تا از هدفت و قدم‌هایی<br>که برای رسیدن بهش برمی‌داری دور نشی.', 'Turn on notifications for a small daily reminder, so you stay close to your goal and the steps that take you there.')),
       hit('ob-allow', T('اجازه می‌دهم', 'Allow')) + hit('ob-later', T('بعداً', 'Later')));
-    q('#ob-later').onclick = () => { save({ later: true }); choose(); };
+    q('#ob-later').onclick = () => { save({ later: true }); go(choose); };
     q('#ob-allow').onclick = async () => {
       q('#ob-allow').disabled = q('#ob-later').disabled = true;
       const msg = await allow();
       q('.ob-a').textContent = msg;
-      g.setTimeout(choose, supported() && g.Notification.permission === 'granted' ? 300 : 2800);
+      g.setTimeout(() => go(choose), supported() && g.Notification.permission === 'granted' ? 300 : 2800);
     };
   }
   function choose() {
-    const card = (v, label) => `<button type="button" class="card" data-v="${v}" aria-pressed="false"><img src="./assets/ob-${v}.webp" alt=""><span dir="auto">${label}</span></button>`;
+    const card = (v, label) => `<button type="button" class="card" data-v="${v}" aria-pressed="false">${fa() ? '' : `<img src="./assets/ob-${v}.webp" alt="">`}<span dir="auto">${label}</span></button>`;
     const pen = '<svg class="ob-pen" viewBox="0 0 24 24" aria-hidden="true"><path fill="#1569b5" d="M3 17.3V21h3.700L17.8 9.900l-3.7-3.7zM20.7 7c.4-.4.4-1 0-1.400l-2.300-2.3c-.4-.4-1-.4-1.400 0l-1.8 1.800 3.700 3.7z"/></svg>';
-    show(3, 'ob3-tall', head(T('مسافر خودت را انتخاب کن', 'Choose Your Traveller'), T('هر زمان بخواهی می‌توانی تغییرش بدهی', 'You can change anytime')),
+    show(3, fa() ? 'ob3-fa' : 'ob3-tall', head(T('مسافر خودت را انتخاب کن', 'Choose Your Traveller'), T('هر زمان بخواهی می‌توانی تغییرش بدهی', 'You can change anytime')),
       card('boy', T('پسر', 'Boy')) + card('girl', T('دختر', 'Girl')) + `<label class="ob-l" for="ob-name" dir="auto">${T('برای مسافرت اسمی انتخاب کن', 'Choose a name for your traveller')}</label>` +
       `<input dir="${fa() ? 'rtl' : 'ltr'}" id="ob-name" maxlength="30" placeholder="${T('مسافر من', 'My Traveller')}" autocomplete="off">${pen}` + hit('ob-go', T('شروع سفر', 'Start Journey')));
     let pick = null;
     box.querySelectorAll('.card').forEach(c => { c.onclick = () => { pick = c.dataset.v; q('.ob-a').textContent = ''; box.querySelectorAll('.card').forEach(x => x.setAttribute('aria-pressed', String(x === c))); }; });
     q('#ob-go').onclick = () => {
+      if (busy) return;
       const name = q('#ob-name').value.trim();
       if (!pick || !name) { q('.ob-a').textContent = pick ? T('برای همسفرت یک اسم بنویس.', 'Enter a name for your traveller.') : T('پسر یا دختر را انتخاب کن.', 'Choose Boy or Girl.'); return; }
       g.FTSettings.set({ traveller: pick, travellerName: name });
       // Go straight into the app: without an account this is the existing guest mode.
       try { ls.setItem(KEY, '1'); if (!g.FTGate.signedIn()) ls.setItem('ftGuest', '1'); } catch (e) { /* optional */ }
-      box.remove(); inert(false); g.location.hash = 'dashboard'; g.dispatchEvent(new g.Event('ft-auth'));
+      enter();
     };
   }
   welcome();
+  preload(fa() ? ['ob2-fa', 'ob3-fa'] : ['ob2', 'ob3-tall', 'ob-boy', 'ob-girl']);
   d.addEventListener('DOMContentLoaded', () => { if (box.isConnected) inert(true); });
 })(window);

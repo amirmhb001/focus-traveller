@@ -50,7 +50,8 @@
   .ob-h1 h1{font-size:21px}.ob-h1 p{font-size:14.5px;margin-top:2px}.ob-brand{font-size:32px}
   .ob-h2 h1{font-size:21px}.ob-h2 p{font-size:15px}
 }
-.ob *,.ob *::after{animation:none!important;transition:none!important}
+.ob *,.ob *::after{animation:none!important}
+.ob>* *,.ob *::after{transition:none!important}
 .ob button:active{transform:none}
 .ob-bg{display:none}
 /* squat viewports (e.g. small iPhone inside Safari): compact heading above the cards */
@@ -80,3 +81,50 @@
 }
 
 .ob-limit{margin:-4px 0 12px;font-size:12px;line-height:1.8;opacity:.75;text-align:center}
+
+/* V42: approved welcome artwork. Button box measured from the 852x1846 image. */
+.ob #ob-start{touch-action:manipulation}
+.ob #ob-start:active{filter:brightness(.88)}
+.ob[lang=fa] #ob-start{left:27.7%;width:44.48%;top:81.37%;height:6.61%;background:transparent;color:transparent;-webkit-tap-highlight-color:transparent}
+.ob[lang=fa] #ob-start:active{filter:none;background:#00183840}
+.ob #ob-start:focus-visible{outline:3px solid #fff;box-shadow:0 0 0 6px #153a6b}
+.ob[lang=fa] .ob-h1{width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* keep headline and button on screen: crop more from the sky than from the path */
+.ob[lang=fa] .ob-s1{bottom:auto;top:calc((100cqh - 1846*var(--u))*.72)}
+/* wide viewports: show the whole artwork rather than cut the text */
+@media (min-aspect-ratio:62/100){
+  .ob[lang=fa] .ob-s1{--u:min(calc(100cqw / 852),calc(100cqh / 1846))}
+  .ob[lang=fa] .ob-s1~.ob-h1{clip-path:inset(50%)}
+  .ob[lang=fa]:has(.ob-s1) .ob-bg{display:block;position:absolute;inset:-30px;width:calc(100% + 60px);height:calc(100% + 60px);object-fit:cover;filter:blur(18px)}
+}
+/* V42: screen fade. A soft sky colour sits behind, so there is never a dark frame. */
+.ob{background:#cfe4f4}
+.ob>*{transition:opacity .3s ease}
+.ob.ob-out{pointer-events:none}
+.ob.ob-out>*{opacity:0;transition-duration:.25s}
+@media (prefers-reduced-motion:reduce){.ob>*{transition:none}}
+
+/* V43: approved notification and traveller artwork (Persian). Hit areas are measured from the images. */
+.ob>*{transition-timing-function:ease-in-out}
+.ob{transition:opacity .3s ease-in-out}
+.ob.ob-gone{opacity:0}
+.ob[lang=fa] .ob-h.ob-h2,.ob[lang=fa] .ob-h.ob-h3,.ob[lang=fa] .ob-l,.ob[lang=fa] .card span{width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.ob[lang=fa] .ob-s2{--u:max(calc(100cqw / 852),calc(100cqh / 1846));height:calc(1846*var(--u));bottom:auto;top:calc((100cqh - 1846*var(--u))*.77)}
+@media (min-aspect-ratio:57/100){
+  .ob[lang=fa] .ob-s2{--u:min(calc(100cqw / 852),calc(100cqh / 1846))}
+}
+.ob[lang=fa] #ob-allow,.ob[lang=fa] #ob-later{left:29.8%;width:40.2%;background:transparent;color:transparent}
+.ob[lang=fa] #ob-allow{top:83.64%;height:5.85%}
+.ob[lang=fa] #ob-later{top:90.47%;height:5.04%}
+.ob[lang=fa] .ob-s3{--u:min(calc(100cqw / 1080),calc(100cqh / 1920));width:calc(1080*var(--u));height:calc(1920*var(--u));left:calc(50% - 540*var(--u));bottom:calc((100cqh - 1920*var(--u))/2)}
+.ob[lang=fa]:has(.ob-s2) .ob-bg,.ob[lang=fa]:has(.ob-s3) .ob-bg{display:block;position:absolute;inset:-30px;width:calc(100% + 60px);height:calc(100% + 60px);object-fit:cover;filter:blur(18px)}
+.ob[lang=fa] .card{top:27.66%;height:48.75%;background:transparent}
+.ob[lang=fa] .card[data-v=boy]{left:5.09%;width:43.89%}
+.ob[lang=fa] .card[data-v=girl]{left:50.74%;width:44.26%}
+.ob[lang=fa] input#ob-name{left:23.15%;width:53.7%;top:82.03%;height:4.58%;border:0;border-radius:0;background:#f9f6f1}
+.ob[lang=fa] #ob-go{left:27.13%;width:45.65%;top:88.33%;height:6.51%;background:transparent;color:transparent}
+.ob[lang=fa] #ob-allow:active,.ob[lang=fa] #ob-later:active,.ob[lang=fa] #ob-go:active{filter:none;background:#00183833}
+.ob button:focus-visible,.ob input:focus-visible{outline:3px solid #1173d4;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.ob,.ob>*{transition:none}}
+.ob[lang=fa] input#ob-name{left:24%;width:52%;border-radius:99px}
+.ob[lang=fa] input#ob-name:focus-visible{outline:0;box-shadow:0 0 0 2px #1173d4}

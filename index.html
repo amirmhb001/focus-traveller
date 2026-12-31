@@ -16,12 +16,11 @@
   <link rel="shortcut icon" href="./assets/favicon.ico">
   <link rel="icon" type="image/png" sizes="192x192" href="./assets/icon-192.png">
   <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
-  <link rel="preload" as="image" href="./assets/sky.webp">
   <!-- Fonts: Vazirmatn (Persian) + Nunito (English). Free Google Fonts, display=swap. Offline the CSS font stack falls back to system fonts;
        to make them work offline, self-host the font files in assets/ and add them to sw.js (see hand-off notes). -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&amp;family=Vazirmatn:wght@400;600;800&amp;display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&amp;family=Vazirmatn:wght@400;600;800&amp;display=swap" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="./report.css">
   <link rel="stylesheet" href="./mountain.css">
@@ -37,6 +36,10 @@
   try { var s = JSON.parse(localStorage.getItem('focusTravellerSettings') || '{}'), l = s && s.lang === 'en' ? 'en' : 'fa';
     document.documentElement.lang = l; } catch (e) {}
   document.documentElement.dir = 'ltr';</script>
+  <script>/* startup music: begin the download before the stylesheets and scripts */
+  try { if ((JSON.parse(localStorage.getItem('focusTravellerSettings') || '{}') || {}).homeMusicOn !== false) {
+    var k = document.createElement('link'); k.rel = 'preload'; k.as = 'fetch'; k.crossOrigin = 'anonymous';
+    k.href = './assets/FocusTraveller_Home_sample_v1_loop.wav'; document.head.appendChild(k); } } catch (e) {}</script>
 <link rel="stylesheet" href="./summit.css">
 <link rel="stylesheet" href="./motion.css">
   <link rel="stylesheet" href="./breathe.css">
@@ -62,9 +65,9 @@
     <h1>Focus Traveller</h1>
   </header>
   <div class="wl-art" aria-hidden="true">
-    <img class="wl-bg" src="./assets/welcome-bg.webp" alt="" width="900" height="860">
-    <img class="wl-boy" src="./assets/welcome-boy.webp" alt="" width="469" height="900">
-    <img class="wl-girl" src="./assets/welcome-girl.webp" alt="" width="497" height="900">
+    <img class="wl-bg" loading="lazy" decoding="async" src="./assets/welcome-bg.webp" alt="" width="900" height="860">
+    <img class="wl-boy" loading="lazy" decoding="async" src="./assets/welcome-boy.webp" alt="" width="469" height="900">
+    <img class="wl-girl" loading="lazy" decoding="async" src="./assets/welcome-girl.webp" alt="" width="497" height="900">
   </div>
   <div class="wl-copy">
     <h2><span data-l="fa" lang="fa" dir="rtl">به دنیای تمرکز خوش آمدی!</span><span data-l="en" lang="en">Welcome to your focus journey</span></h2>
@@ -200,7 +203,7 @@
   <section id="view-new-journey" class="view" hidden data-screen="new-journey">
     <div class="nj-art" id="nj-art" aria-hidden="true">
       <!-- Soft watercolor scene (painted traveller included; pages.js picks boy or girl) -->
-      <img id="nj-scene" src="./assets/nj-scene-boy.webp" alt="" width="852" height="880">
+      <img id="nj-scene" loading="lazy" decoding="async" src="./assets/nj-scene-boy.webp" alt="" width="852" height="880">
     </div>
 
     <button id="nj-back" class="icon-btn back nj-back" type="button" data-ft-action="back-home">

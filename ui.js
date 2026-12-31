@@ -478,6 +478,13 @@
         doc.addEventListener('visibilitychange', () => { if (!doc.hidden) check(); });
         global.addEventListener('pageshow', check);
       }).catch(() => {});
+      // Ask the worker to finish caching once startup is over; again when the connection returns.
+      // Music is requested as soon as the worker is ready, images a little later. Settings are only read.
+      const tell = type => global.navigator.serviceWorker.ready.then(r => r.active && r.active.postMessage({ type, homeMusic: safe(() => global.FTSettings.get('homeMusicOn'), true) !== false })).catch(() => {});
+      const warm = () => tell('ft-warm');
+      tell('ft-music');
+      global.setTimeout(warm, 4000);
+      global.addEventListener('online', warm);
       global.navigator.serviceWorker.addEventListener('controllerchange', () => {
         if (had && safe(() => api.getTimerState(), 'running') === 'idle' && current === 'dashboard') global.location.reload();
       });
