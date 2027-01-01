@@ -1,0 +1,8 @@
+.in-tip{position:fixed;z-index:60;left:12px;right:12px;bottom:calc(96px + env(safe-area-inset-bottom,0px));max-width:440px;margin:auto;display:flex;gap:8px;align-items:center;padding:10px 12px;background:#fffaf0;color:#2f587f;border:1px solid #e3d6b8;border-radius:18px;box-shadow:0 8px 24px #0003;font:600 14px/1.6 Shabnam,system-ui}
+.in-tip span{flex:1}.in-tip button,.in-dlg button{font:inherit;border:0;border-radius:999px;cursor:pointer;min-height:40px;padding:6px 14px;background:#3d6a93;color:#fff}
+.in-tip .in-x{background:none;color:#6b625a}
+.in-dlg{width:min(94vw,440px);max-height:88dvh;overflow:auto;border:0;border-radius:24px;padding:18px;background:#f7f1e3;color:#4a3b30;font:15px/1.8 Shabnam,system-ui}
+.in-dlg::backdrop{background:#0b1a3388}.in-dlg h2{margin:0 0 6px;color:#2f587f;font-size:20px}
+.in-dlg ol{list-style:none;padding:0}.in-dlg li{background:#fffaf0;border-radius:16px;padding:10px;margin:10px 0;box-shadow:0 3px 10px #0001}
+.in-dlg svg{display:block;width:100%;max-width:260px;height:auto;margin:0 auto 6px;direction:ltr}.in-dlg small{display:block;color:#5d7650}
+.in-dlg[dir=rtl] :is(h2,p,ol,li,small,button){direction:rtl;text-align:right;unicode-bidi:isolate}

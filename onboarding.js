@@ -12,7 +12,7 @@
   const state = () => { try { return JSON.parse(ls.getItem(NK)) || {}; } catch (e) { return {}; } };
   const save = o => { try { ls.setItem(NK, JSON.stringify(Object.assign(state(), o))); } catch (e) { /* optional */ } };
   const record = p => save({ permission: p, at: Date.now() });
-  const send = body => g.navigator.serviceWorker.ready.then(r => r.showNotification('Focus Traveller', { body, icon: './assets/icon-192.png', tag: 'ft-daily', lang: fa() ? 'fa' : 'en', dir: fa() ? 'rtl' : 'ltr' })).catch(() => {});
+  const send = body => g.navigator.serviceWorker.ready.then(r => r.showNotification('با تمرکز', { body, icon: './assets/icon-192.png', tag: 'ft-daily', lang: fa() ? 'fa' : 'en', dir: fa() ? 'rtl' : 'ltr' })).catch(() => {});
   // Daily reminder without a push server: it can only fire while the app is still running in the background.
   // `seen` = the app was on screen at or after reminder time today (no reminder needed). `sent` = today's reminder already went out.
   const HOUR = 19;
@@ -61,7 +61,7 @@
   } catch (e) { /* storage blocked: show onboarding */ }
 
   const box = d.createElement('div');
-  box.className = 'ob'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Focus Traveller');
+  box.className = 'ob'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'با تمرکز');
   d.body.appendChild(box);
   // The first image loads with its screen; the next ones follow one at a time.
   const preload = names => names.reduce((p, n) => p.then(() => new Promise(done => {

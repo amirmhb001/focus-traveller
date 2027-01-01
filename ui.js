@@ -472,19 +472,41 @@
     if ('serviceWorker' in global.navigator && (global.location.protocol === 'https:' || global.location.hostname === 'localhost')) {
       const had = !!global.navigator.serviceWorker.controller;
       // An installed app can stay open in the background for days: look for a new version whenever it comes back to the foreground.
-      global.navigator.serviceWorker.register('./sw.js').then(reg => {
+      const sw = global.navigator.serviceWorker, shown = global.ftFirstScreen || Promise.resolve();
+      let hooked = false, offline = null;
+      // An installed app can stay open in the background for days: look for a new version whenever it comes back to the foreground.
+      const register = () => sw.register('./sw.js').then(reg => {
+        if (hooked) return;
+        hooked = true;
         let last = Date.now();
         const check = () => { if (Date.now() - last > 60000) { last = Date.now(); reg.update().catch(() => {}); } };
         doc.addEventListener('visibilitychange', () => { if (!doc.hidden) check(); });
         global.addEventListener('pageshow', check);
       }).catch(() => {});
-      // Ask the worker to finish caching once startup is over; again when the connection returns.
-      // Music is requested as soon as the worker is ready, images a little later. Settings are only read.
-      const tell = type => global.navigator.serviceWorker.ready.then(r => r.active && r.active.postMessage({ type, homeMusic: safe(() => global.FTSettings.get('homeMusicOn'), true) !== false })).catch(() => {});
-      const warm = () => tell('ft-warm');
-      tell('ft-music');
-      global.setTimeout(warm, 4000);
-      global.addEventListener('online', warm);
+      const tell = type => sw.ready.then(r => r.active && r.active.postMessage({ type, homeMusic: safe(() => global.FTSettings.get('homeMusicOn'), true) !== false })).catch(() => {});
+      // Caching starts once the first screen is visible. A failed install or download is retried on reconnect and every 30 s.
+      const fill = () => { register(); tell('ft-warm'); };
+      // Settings line: shows "ready" only when the worker has found every file in the cache.
+      const body = doc.getElementById('s-body');
+      const paint = () => {
+        if (!body || !body.firstChild || !offline) return;
+        let p = body.querySelector('.ft-off');
+        if (!p) { p = doc.createElement('p'); p.className = 'ob-limit ft-off'; p.setAttribute('role', 'status'); p.dir = 'auto'; body.append(p); }
+        const fa = doc.documentElement.lang === 'fa', n = v => v.toLocaleString(fa ? 'fa-IR' : 'en-US');
+        p.textContent = offline.ready ? (fa ? 'آمادهٔ استفادهٔ آفلاین' : 'Ready for offline use')
+          : fa ? `هنوز آمادهٔ استفادهٔ آفلاین نیست: ${n(offline.have)} از ${n(offline.total)} فایل` : `Not ready for offline use yet: ${n(offline.have)} of ${n(offline.total)} files`;
+      };
+      if (body) new global.MutationObserver(paint).observe(body, { childList: true });
+      sw.addEventListener('message', e => { if (e.data && e.data.type === 'ft-offline') { offline = e.data; paint(); } });
+      sw.startMessages();
+      global.FTOffline = () => offline;
+      global.addEventListener('hashchange', () => { if (current === 'settings') tell('ft-status'); });
+      global.addEventListener('online', () => shown.then(fill));
+      shown.then(() => {
+        fill();
+        tell('ft-status');
+        global.setInterval(() => { if (global.navigator.onLine && !(offline && offline.ready)) fill(); }, 30000);
+      });
       global.navigator.serviceWorker.addEventListener('controllerchange', () => {
         if (had && safe(() => api.getTimerState(), 'running') === 'idle' && current === 'dashboard') global.location.reload();
       });

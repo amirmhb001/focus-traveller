@@ -25,3 +25,8 @@
 .wl-art .wl-bg { -webkit-mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent), linear-gradient(transparent, #000 16%, #000 92%, transparent); -webkit-mask-composite: source-in; mask: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent), linear-gradient(transparent, #000 16%, #000 92%, transparent); mask-composite: intersect; }
 #ft-need p { margin: 0 0 8px; font-size: 14px; line-height: 1.9; }
 #ft-need h2 { line-height: 1.6; }
+
+/* V44.6: Persian wordmark under the mountain */
+.wl-brand h1{font:700 clamp(46px,15vw,64px)/1.35 Shabnam,system-ui;font-style:normal;letter-spacing:0;text-shadow:0 2px 0 #fff8}
+.wl-brand h1::after{margin-top:0}
+@media (max-height:600px){.wl-brand h1{font-size:38px}}

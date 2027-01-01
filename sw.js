@@ -3,9 +3,9 @@
    - Install needs every critical file (code, fonts, first screens); images and music come afterwards, best effort.
    - One version = one cache. Cached files are never overwritten behind your back, so the app can never run on a mix of old and new files.
    - Caches of older versions are deleted once this version is complete. */
-const VERSION = 'v44.4';
+const VERSION = 'v44.7';
 const CACHE = 'focus-traveller-' + VERSION;
-const CORE = ['./', './onboarding.js', './onboarding.css', './assets/fonts/Shabnam.woff2', './assets/fonts/Shabnam-Medium.woff2', './assets/fonts/Shabnam-Bold.woff2', './assets/ob1.webp', './assets/ob1-fa.webp', './assets/ob2-fa.webp', './assets/ob3-fa.webp', './assets/ob2.webp', './assets/ob3-tall.webp', './assets/ob-boy.webp', './assets/ob-girl.webp', './phone.js', './palette.css', './journeys.js', './journeys.css', './headers.js', './headers.css', './assets/hd-boy.webp', './assets/hd-journeys.webp', './assets/hd-journeys-0.webp', './assets/hd-journeys-1.webp', './assets/hd-journeys-2.webp', './assets/hd-history.webp', './assets/hd-history-0.webp', './assets/hd-history-1.webp', './assets/hd-history-2.webp', './assets/jn-folder.png', './assets/jn-0.webp', './assets/jn-1.webp', './assets/jn-2.webp', './assets/jn-3.webp', './assets/jn-4.webp', './dark.css', './inputs.css', './theme.js', './index.html', './home-sky.css', './home-sky.js', './style.css', './report.css', './report.js', './reports.js', './reports.css', './assets/rp-hourglass.svg', './assets/rp-header.webp', './assets/hx-landscape.webp', './assets/rock-2.webp', './assets/seated-boy.webp', './assets/hx-paper.webp', './assets/journey-cloud0.webp', './assets/journey-cloud1.webp', './assets/journey-cloud2.webp',  './assets/report-foot.webp', './assets/fonts/PeydaWeb-Regular.woff2', './assets/fonts/PeydaWeb-Medium.woff2', './assets/fonts/PeydaWeb-SemiBold.woff2', './assets/fonts/PeydaWeb-Bold.woff2',  './mountain.css', './mountain.js', './quotes.js', './summit.js', './summit.css', './app.js', './i18n.js', './music.js', './scene.js', './camp.js', './journey.js', './pages.js', './ui.js', './breathe.js', './breathe.css', './motion.js', './motion.css', './sync-merge.js', './cloud.js', './cloud.css', './welcome.js', './welcome.css', './supabase.js', './supabase-config.js',
+const CORE = ['./', './onboarding.js', './onboarding.css', './assets/fonts/Shabnam.woff2', './assets/fonts/Shabnam-Medium.woff2', './assets/fonts/Shabnam-Bold.woff2', './assets/ob1.webp', './assets/ob1-fa.webp', './assets/ob2-fa.webp', './assets/ob3-fa.webp', './assets/ob2.webp', './assets/ob3-tall.webp', './assets/ob-boy.webp', './assets/ob-girl.webp', './phone.js', './palette.css', './journeys.js', './journeys.css', './headers.js', './headers.css', './assets/hd-boy.webp', './assets/hd-journeys.webp', './assets/hd-journeys-0.webp', './assets/hd-journeys-1.webp', './assets/hd-journeys-2.webp', './assets/hd-history.webp', './assets/hd-history-0.webp', './assets/hd-history-1.webp', './assets/hd-history-2.webp', './assets/jn-folder.png', './assets/jn-0.webp', './assets/jn-1.webp', './assets/jn-2.webp', './assets/jn-3.webp', './assets/jn-4.webp', './dark.css', './inputs.css', './theme.js', './index.html', './home-sky.css', './home-sky.js', './style.css', './report.css', './report.js', './reports.js', './reports.css', './assets/rp-hourglass.svg', './assets/rp-header.webp', './assets/hx-landscape.webp', './assets/rock-2.webp', './assets/seated-boy.webp', './assets/hx-paper.webp', './assets/journey-cloud0.webp', './assets/journey-cloud1.webp', './assets/journey-cloud2.webp',  './assets/report-foot.webp', './assets/fonts/PeydaWeb-Regular.woff2', './assets/fonts/PeydaWeb-Medium.woff2', './assets/fonts/PeydaWeb-SemiBold.woff2', './assets/fonts/PeydaWeb-Bold.woff2',  './mountain.css', './mountain.js', './quotes.js', './summit.js', './summit.css', './app.js', './i18n.js', './music.js', './scene.js', './camp.js', './journey.js', './pages.js', './ui.js', './breathe.js', './breathe.css', './motion.js', './motion.css', './sync-merge.js', './cloud.js', './cloud.css', './welcome.js', './install.js', './welcome.css', './install.css', './supabase.js', './supabase-config.js',
   './manifest.webmanifest', './assets/tracks.json', './assets/hx-trophy.webp', './assets/hx-peak.webp', './assets/hx-leaves.webp', './assets/hx-candle.webp', './assets/hx-landscape.webp', './assets/hx-trophy-laurel.webp', './assets/hx-paper.webp',
   './assets/v25-background.webp', './assets/v25-forest.png', './assets/v25-ground.png', './assets/v25-occluder.png', './portrait.js', './assets/portrait/sky.webp', './assets/portrait/mountains.webp', './assets/portrait/forest.webp', './assets/portrait/tree.webp', './assets/portrait/tree2.webp', './assets/portrait/tree3.webp', './assets/portrait/tree4.webp', './assets/portrait/ground.webp', './assets/portrait/lip.webp', './assets/portrait/pine0.webp', './assets/portrait/pine1.webp', './assets/portrait/fence.webp', './assets/portrait/mountains-soft.webp', './assets/portrait/forest-soft.webp', './assets/portrait/mist.webp', './assets/portrait/cloud-24.webp', './assets/portrait/cloud-27.webp', './assets/portrait/cloud-31.webp', './assets/portrait/cloud-45.webp', './assets/portrait/cloud-47.webp', './assets/portrait/cloud-51.webp', './assets/portrait/cloud-54.webp'];
 const ART = ['home-scene', 'home-boy', 'home-clouds', 'sky', 'far', 'mid', 'idle', 'boy-walk', 'girl-walk', 'girl-idle', 'avatar', 'girl-avatar', 'bush-1', 'bush-2', 'bush-3',
@@ -20,7 +20,10 @@ const fresh = u => fetch(new Request(u, { cache: isMedia(u) ? 'no-cache' : 'relo
 const START = ['ob1-fa.webp', 'home-scene.webp', 'home-boy.webp', 'home-clouds.webp', 'icon-192.png'].map(n => './assets/' + n);
 const ALL = Array.from(new Set(CORE.concat(ART)));
 const CRITICAL = ALL.filter(u => !isMedia(u) || START.includes(u));
-const LATER = ALL.filter(u => !CRITICAL.includes(u));
+// Background order: first-run screens, Home, characters, headers, then everything else.
+const TIERS = [/\/(ob\d|ob-|welcome-)/, /\/(home-|sky|far|mid|bush-|tuft-|rock-|journey-)/, /\/(boy-|girl-|idle|avatar|seated-|pack-|nj-scene|br-)/, /\/(hd-|rp-|report-|hx-|jn-)/];
+const rank = u => { const i = TIERS.findIndex(r => r.test(u)); return i < 0 ? TIERS.length : i; };
+const LATER = ALL.filter(u => !CRITICAL.includes(u)).sort((a, b) => rank(a) - rank(b));
 const PARALLEL = 3;
 
 const inflight = new Map();   // one download per file, shared by install, background fill and page requests
@@ -68,6 +71,14 @@ async function cleanUp() {
   await Promise.all((await oldCaches()).map(k => caches.delete(k)));
 }
 
+// Offline readiness is read from the cache itself, never remembered: every listed file (music excluded) must be there.
+async function report() {
+  const have = new Set((await (await caches.open(CACHE)).keys()).map(r => r.url));
+  const n = ALL.filter(u => have.has(new URL(u, self.location).href)).length;
+  const state = { type: 'ft-offline', version: VERSION, have: n, total: ALL.length, ready: n === ALL.length };
+  (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).forEach(c => c.postMessage(state));
+}
+
 async function precache() {
   const existed = await caches.has(CACHE), updating = (await oldCaches()).length > 0;
   try {
@@ -84,7 +95,9 @@ self.addEventListener('activate', e => { e.waitUntil(self.clients.claim()); });
 self.addEventListener('message', e => {
   const m = e.data || {}, home = m.homeMusic !== false;
   if (m.type === 'ft-music') e.waitUntil(music(home));
-  if (m.type === 'ft-warm') e.waitUntil(Promise.all([music(home), warm()]).then(([songs]) => (songs ? cleanUp() : null)));
+  if (m.type === 'ft-status') e.waitUntil(report());
+  // Visuals first (readiness never waits for music), then the tracks.
+  if (m.type === 'ft-warm') e.waitUntil(warm().then(report).then(() => music(home)).then(songs => (songs ? cleanUp() : null)));
 });
 
 // Safari asks for audio in byte ranges (Range header) and refuses a plain full answer, so cached files are sliced into 206 replies.
@@ -115,14 +128,13 @@ self.addEventListener('fetch', e => {
     }).catch(async () => (await rangeFromCache(req, true)) || Response.error()));   // offline: an older cache's copy
     return;
   }
-  // A track the page is playing is kept for offline use (e.g. Home music switched on later).
-  if (/\.(mp3|m4a|ogg|aac|wav)$/i.test(url.pathname)) e.waitUntil(fillLater(url.origin + url.pathname));
   e.respondWith((async () => {
     const cache = await caches.open(CACHE), hit = await cache.match(req, { ignoreSearch: true });
     if (hit) return hit;
     const bare = url.origin + url.pathname;
     try {
-      if (ALL.some(u => new URL(u, self.location).href === bare)) {
+      // A track the page plays is also kept for offline use, with a single download.
+      if (/\.(mp3|m4a|ogg|aac|wav)$/i.test(url.pathname) || ALL.some(u => new URL(u, self.location).href === bare)) {
         await store(bare).catch(() => {});
         const now = await cache.match(bare);
         if (now) return now;

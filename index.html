@@ -3,13 +3,27 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Focus Traveller</title>
+  <title>با تمرکز</title>
+  <script>/* V44.7: request the first onboarding image at once (first visit only, same test as onboarding.js) and announce when the first screen is visible */
+  (function (w, d) {
+    var first = true;
+    try { var s = localStorage; first = !(s.getItem('ftOnboarded') || s.getItem('ftGuest') || s.getItem('focusTravellerSettings') || Object.keys(s).some(function (k) { return /^sb-.+-auth-token$|focus/i.test(k); })); } catch (e) {}
+    if (first) { var l = d.createElement('link'); l.rel = 'preload'; l.as = 'image'; l.href = './assets/ob1-fa.webp'; l.setAttribute('fetchpriority', 'high'); d.head.appendChild(l); }
+    w.ftFirstScreen = new Promise(function (done) {
+      function shown() { if (!w.ftShown) { w.ftShown = true; done(); } }
+      function paint() { requestAnimationFrame(function () { setTimeout(shown, 0); }); setTimeout(shown, 1000); }
+      d.addEventListener('DOMContentLoaded', function () {
+        var a = d.querySelector('.ob-art');
+        if (a) a.decode().then(paint, paint); else if (d.readyState === 'complete') paint(); else w.addEventListener('load', paint);
+      });
+    });
+  })(window, document);</script>
   <meta name="description" content="A free focus timer that turns every focused hour into a step up the mountain.">
   <meta name="theme-color" content="#f9f4e8">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Focus Traveller">
+  <meta name="apple-mobile-web-app-title" content="با تمرکز">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="32x32" href="./assets/favicon-32.png">
   <link rel="icon" type="image/png" sizes="48x48" href="./assets/favicon-48.png">
@@ -36,15 +50,11 @@
   try { var s = JSON.parse(localStorage.getItem('focusTravellerSettings') || '{}'), l = s && s.lang === 'en' ? 'en' : 'fa';
     document.documentElement.lang = l; } catch (e) {}
   document.documentElement.dir = 'ltr';</script>
-  <script>/* startup music: begin the download before the stylesheets and scripts */
-  try { if ((JSON.parse(localStorage.getItem('focusTravellerSettings') || '{}') || {}).homeMusicOn !== false) {
-    var k = document.createElement('link'); k.rel = 'preload'; k.as = 'fetch'; k.crossOrigin = 'anonymous';
-    k.href = './assets/FocusTraveller_Home_sample_v1_loop.wav'; document.head.appendChild(k); } } catch (e) {}</script>
 <link rel="stylesheet" href="./summit.css">
 <link rel="stylesheet" href="./motion.css">
   <link rel="stylesheet" href="./breathe.css">
 <link rel="stylesheet" href="./cloud.css">
-<link rel="stylesheet" href="./welcome.css">
+<link rel="stylesheet" href="./welcome.css"><link rel="stylesheet" href="./install.css">
 <link rel="stylesheet" href="./onboarding.css">
 <link rel="stylesheet" href="./home-sky.css">
   <link rel="stylesheet" href="./reports.css">
@@ -58,11 +68,11 @@
 <body data-view="dashboard">
 
 <!-- First screen for signed-out visitors (welcome.js). Authentication itself lives in cloud.js. -->
-<div id="ft-welcome" class="wl" hidden role="dialog" aria-modal="true" aria-label="Focus Traveller">
+<div id="ft-welcome" class="wl" hidden role="dialog" aria-modal="true" aria-label="با تمرکز">
   <div class="wl-langs" dir="ltr"><button type="button" data-ft-lang="fa" lang="fa">فارسی</button><button type="button" data-ft-lang="en" lang="en">English</button></div>
   <header class="wl-brand" dir="ltr">
     <svg viewBox="0 0 120 34" aria-hidden="true"><path d="M4 31 30 15l8 6L62 3l17 17 9-7 28 18M50 13l8 4 5-5 8 4"/></svg>
-    <h1>Focus Traveller</h1>
+    <h1 lang="fa" dir="rtl">با تمرکز</h1>
   </header>
   <div class="wl-art" aria-hidden="true">
     <img class="wl-bg" loading="lazy" decoding="async" src="./assets/welcome-bg.webp" alt="" width="900" height="860">
@@ -70,7 +80,7 @@
     <img class="wl-girl" loading="lazy" decoding="async" src="./assets/welcome-girl.webp" alt="" width="497" height="900">
   </div>
   <div class="wl-copy">
-    <h2><span data-l="fa" lang="fa" dir="rtl">به دنیای تمرکز خوش آمدی!</span><span data-l="en" lang="en">Welcome to your focus journey</span></h2>
+    <h2><span data-l="fa" lang="fa" dir="rtl">به دنیای با تمرکز خوش آمدی!</span><span data-l="en" lang="en">Welcome to Ba Tamarkoz!</span></h2>
     <p><span data-l="fa" lang="fa" dir="rtl">سفر خودت رو شروع کن و به قله اهداف برس.</span><span data-l="en" lang="en">Set out, and climb toward your goals.</span></p>
     <button id="wl-email" class="wl-primary" type="button"><span data-l="fa" lang="fa" dir="rtl">ورود یا ثبت‌نام با ایمیل</span><span data-l="en" lang="en">Continue with Email</span></button>
     <button id="wl-phone" class="wl-guest" type="button"><span data-l="fa" lang="fa" dir="rtl">ادامه با شماره موبایل</span><span data-l="en" lang="en">Continue with Mobile Number</span></button>
@@ -78,6 +88,7 @@
   </div>
 </div>
 <script src="./welcome.js"></script>
+<script src="./install.js"></script>
 <script src="./onboarding.js"></script>
 
 <!-- Shared SVG art used by several screens (one definition, referenced with <use>). Hidden, zero size. -->
@@ -400,6 +411,6 @@
 <script src="./ui.js"></script>
 <script src="./home-sky.js"></script>
 
-<noscript><p style="padding:24px;color:#fff;background:#07111f">Focus Traveller needs JavaScript to run. · Focus Traveller برای اجرا به JavaScript نیاز دارد.</p></noscript>
+<noscript><p style="padding:24px;color:#fff;background:#07111f">با تمرکز needs JavaScript to run. · با تمرکز برای اجرا به JavaScript نیاز دارد.</p></noscript>
 </body>
 </html>

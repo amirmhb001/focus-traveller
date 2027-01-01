@@ -1,4 +1,4 @@
-/* Focus Traveller - settings store, language (fa / en), number, duration and Jalali date formatting.
+/* با تمرکز - settings store, language (fa / en), number, duration and Jalali date formatting.
    Public: window.FTSettings, window.FTI18n, window.FTDate. Never touches the project data (focusTravellerData):
    preferences live under their own key, focusTravellerSettings. */
 (function (global) {
@@ -53,7 +53,7 @@
       'common.cancel': 'Cancel', 'common.close': 'Close',
       'app.tagline': 'Every focused hour is a step toward the summit.',
       'app.desc': 'A free focus timer that turns every focused hour into a step up the mountain.',
-      'app.noscript': 'Focus Traveller needs JavaScript to run.',
+      'app.noscript': 'با تمرکز needs JavaScript to run.',
       'd.settings': 'Settings', 'd.history': 'Focus History', 'd.rawData': 'Save a copy of the raw data', 'd.summary': 'Summary',
       'stat.focused': 'focused', 'stat.journeys': 'journeys', 'stat.sessions': 'sessions',
       'd.emptyTitle': 'Your first journey starts here',
@@ -95,8 +95,8 @@
       'b.standalone': 'Running from the Home Screen. Safari and the Home Screen icon keep separate data, so use a backup to move between them.',
       'b.install': 'Install on iPhone: open this page in Safari, tap Share, then "Add to Home Screen". Safari and the Home Screen icon keep separate data, so pick one.',
       'b.copied': 'Backup copied. Paste it somewhere safe, such as Notes.', 'b.nothing': 'There is nothing to export yet.',
-      'b.shareTitle': 'Focus Traveller backup', 'b.unreadable': 'That file could not be read as a backup.',
-      'b.invalid': 'This is not a valid Focus Traveller backup ({why}).',
+      'b.shareTitle': 'با تمرکز backup', 'b.unreadable': 'That file could not be read as a backup.',
+      'b.invalid': 'This is not a valid با تمرکز backup ({why}).',
       'b.why1': 'no projects list', 'b.why2': 'unknown data version', 'b.why3': 'a project is damaged',
       'b.replaceTitle': 'Replace your data?',
       'b.replaceText': 'This backup has {n} journey(s). It will replace everything in the app now. A safety copy of the current data is kept on this device.',
@@ -121,7 +121,7 @@
       'common.cancel': 'انصراف', 'common.close': 'بستن',
       'app.tagline': 'هر ساعت تمرکز، یک قدم تا قله.',
       'app.desc': 'یک تایمر تمرکز رایگان که هر ساعت تمرکز را به یک قدم بالاتر در کوهستان تبدیل می‌کند.',
-      'app.noscript': 'Focus Traveller برای اجرا به JavaScript نیاز دارد.',
+      'app.noscript': 'با تمرکز برای اجرا به JavaScript نیاز دارد.',
       'd.settings': 'تنظیمات', 'd.history': 'تاریخچه تمرکز', 'd.rawData': 'ذخیره یک نسخه از داده‌های خام', 'd.summary': 'خلاصه',
       'stat.focused': 'تمرکز', 'stat.journeys': 'سفر', 'stat.sessions': 'جلسه',
       'd.emptyTitle': 'اولین سفرت از اینجا شروع می‌شود',
@@ -163,8 +163,8 @@
       'b.standalone': 'برنامه از صفحه اصلی اجرا شده است. Safari و آیکون صفحه اصلی داده‌های جدا دارند؛ برای انتقال بین آن‌ها از پشتیبان استفاده کن.',
       'b.install': 'نصب روی iPhone: این صفحه را در Safari باز کن، دکمه Share را بزن و «Add to Home Screen» را انتخاب کن. Safari و آیکون صفحه اصلی داده‌های جدا دارند، پس یکی را انتخاب کن.',
       'b.copied': 'پشتیبان کپی شد. آن را جایی امن، مثلاً در Notes، بچسبان.', 'b.nothing': 'هنوز چیزی برای خروجی گرفتن وجود ندارد.',
-      'b.shareTitle': 'پشتیبان Focus Traveller', 'b.unreadable': 'این فایل به‌عنوان پشتیبان قابل خواندن نبود.',
-      'b.invalid': 'این یک فایل پشتیبان معتبر Focus Traveller نیست ({why}).',
+      'b.shareTitle': 'پشتیبان با تمرکز', 'b.unreadable': 'این فایل به‌عنوان پشتیبان قابل خواندن نبود.',
+      'b.invalid': 'این یک فایل پشتیبان معتبر با تمرکز نیست ({why}).',
       'b.why1': 'فهرست سفرها وجود ندارد', 'b.why2': 'نسخه‌ی داده نامشخص است', 'b.why3': 'یکی از سفرها آسیب دیده است',
       'b.replaceTitle': 'داده‌هایت جایگزین شوند؟',
       'b.replaceText': 'این پشتیبان {n} سفر دارد. همه‌ی چیزهای فعلی برنامه با آن جایگزین می‌شود. یک نسخه ایمنی از داده‌های فعلی روی این دستگاه نگه داشته می‌شود.',

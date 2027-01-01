@@ -49,6 +49,7 @@
   }
   function fetchBuffer(tr) {
     if (buffers[tr.file] || loading[tr.file] || failedFile[tr.file] || !ensureCtx()) return;
+    if (tr === homeTrack && global.ftFirstScreen && !global.ftShown) return;   // Home music waits for the first screen
     loading[tr.file] = global.fetch(BASE + tr.file)
       .then(r => { if (!r.ok) throw new Error(String(r.status)); return r.arrayBuffer(); })
       .then(data => new Promise((res, rej) => ctx.decodeAudioData(data, res, rej)))
@@ -141,5 +142,6 @@
   doc.addEventListener('visibilitychange', () => { if (!doc.hidden && ctx && !running()) { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } reconcile(); });
   S.subscribe(reconcile);
   load();
+  if (global.ftFirstScreen) global.ftFirstScreen.then(reconcile);
   global.FTMusic = FTMusic;
 })(window);
