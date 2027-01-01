@@ -117,7 +117,7 @@
 .ob[lang=fa] #ob-allow{top:83.64%;height:5.85%}
 .ob[lang=fa] #ob-later{top:90.47%;height:5.04%}
 .ob[lang=fa] .ob-s3{--u:min(calc(100cqw / 1080),calc(100cqh / 1920));width:calc(1080*var(--u));height:calc(1920*var(--u));left:calc(50% - 540*var(--u));bottom:calc((100cqh - 1920*var(--u))/2)}
-.ob[lang=fa]:has(.ob-s2) .ob-bg,.ob[lang=fa]:has(.ob-s3) .ob-bg{display:block;position:absolute;inset:-30px;width:calc(100% + 60px);height:calc(100% + 60px);object-fit:cover;filter:blur(18px)}
+.ob[lang=fa]:has(.ob-s2) .ob-bg{display:block;position:absolute;inset:-30px;width:calc(100% + 60px);height:calc(100% + 60px);object-fit:cover;filter:blur(18px)}
 .ob[lang=fa] .card{top:27.66%;height:48.75%;background:transparent}
 .ob[lang=fa] .card[data-v=boy]{left:5.09%;width:43.89%}
 .ob[lang=fa] .card[data-v=girl]{left:50.74%;width:44.26%}
@@ -137,3 +137,27 @@
   .ob:has(.ob-s2) .ob-bg{display:none}
   .ob .ob-st.ob-s2,.ob[lang=fa] .ob-st.ob-s2{--u:max(calc(100cqw / 852),calc(100cqh / 1846));height:calc(1846*var(--u));bottom:auto;top:max(calc(-278*var(--u)),min(calc((100cqh - 1846*var(--u))*.77),calc(100cqh - 1775*var(--u))))}
 }
+
+/* V44.8: screen 3 is sharp from edge to edge (no blurred copy). The artwork file itself is unchanged. */
+.ob-ext{position:absolute;width:100%;height:100%;max-width:none;pointer-events:none}
+.ob-ext-t{left:0;bottom:calc(100% - 1px);transform:scaleY(-1)}
+.ob-ext-b{left:0;top:calc(100% - 1px);transform:scaleY(-1)}
+.ob-ext-l{top:0;right:calc(100% - 1px);transform:scaleX(-1)}
+.ob-ext-r{top:0;left:calc(100% - 1px);transform:scaleX(-1)}
+/* Persian on phones: at most 3% is trimmed per side (cards start 5% in). Most of the leftover height goes
+   above the art, because only a thin strip under the start button can be mirrored without repeating it. */
+@media (max-aspect-ratio:62/100){
+  .ob[lang=fa] .ob-st.ob-s3{--u:min(calc(106cqw / 1080),calc(100cqh / 1920));bottom:min(calc((100cqh - 1920*var(--u))/2),calc(95*var(--u)))}
+}
+/* wider screens (tablet, landscape): the art fills the full width and the screen scrolls */
+@media (min-aspect-ratio:62/100){
+  .ob:has(.ob-s3),.ob[lang=fa]:has(.ob-s3){overflow-x:hidden;overflow-y:auto;overscroll-behavior:none}
+  .ob[lang=fa] .ob-st.ob-s3{--u:calc(100cqw / 1080);position:relative;left:0;bottom:auto}
+  .ob:has(.ob-s3) .ob-a{position:sticky;bottom:env(safe-area-inset-bottom,4px);left:auto;margin:0 5%}
+}
+@media (min-aspect-ratio:7/10){
+  .ob[lang=en] .ob-st.ob-s3{--u:calc(100cqw / 941);position:relative;left:0;bottom:auto}
+}
+/* V44.8: the mirrored copies never make the screen scrollable */
+@media (max-aspect-ratio:62/100){.ob:has(.ob-s3){overflow:clip}}
+@media (min-aspect-ratio:62/100){.ob-ext{display:none}}

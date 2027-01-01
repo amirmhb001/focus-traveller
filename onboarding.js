@@ -69,7 +69,10 @@
   })), q('.ob-art').decode().catch(() => {}));
   const inert = on => ['app', 'sheet-host', 'ft-welcome'].forEach(id => { const e = d.getElementById(id); if (e) e.inert = on; });
   function show(n, art, head, html) {
-    box.innerHTML = `<img class="ob-bg" src="./assets/${art}.webp" alt=""><div class="ob-st ob-s${n}"><img class="ob-art" fetchpriority="high" src="./assets/${art}.webp" alt="">${html}</div><div class="ob-h ob-h${n}" dir="${fa() ? 'rtl' : 'ltr'}" lang="${fa() ? 'fa' : 'en'}">${head}</div><p class="ob-a" role="status" dir="auto"></p>`;
+    // V44.8: screen 3 uses no blurred copy. Persian: sharp mirrored copies of the artwork edges fill any leftover strip.
+    const bg = n === 3 ? '' : `<img class="ob-bg" src="./assets/${art}.webp" alt="">`;
+    const ext = n === 3 && fa() ? ['t', 'b', 'l', 'r'].map(side => `<img class="ob-ext ob-ext-${side}" src="./assets/${art}.webp" alt="">`).join('') : '';
+    box.innerHTML = `${bg}<div class="ob-st ob-s${n}">${ext}<img class="ob-art" fetchpriority="high" src="./assets/${art}.webp" alt="">${html}</div><div class="ob-h ob-h${n}" dir="${fa() ? 'rtl' : 'ltr'}" lang="${fa() ? 'fa' : 'en'}">${head}</div><p class="ob-a" role="status" dir="auto"></p>`;
     box.scrollTop = 0; box.dir = 'ltr'; box.lang = fa() ? 'fa' : 'en'; inert(true);
   }
   const q = s => box.querySelector(s);
