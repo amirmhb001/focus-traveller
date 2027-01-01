@@ -66,6 +66,178 @@
   <link rel="stylesheet" href="./palette.css">
 </head>
 <body data-view="dashboard">
+<!-- V44.12: one loading screen for the whole app. Inline, so it paints before any script file has arrived. -->
+<style>
+#ft-load{position:fixed;inset:0;z-index:2147483000;overflow:hidden;display:flex;flex-direction:column;align-items:center;padding:env(safe-area-inset-top,0px) 7% max(7vh,env(safe-area-inset-bottom,0px));box-sizing:border-box;background:#9cc4ea;color:#0f2d63;font:400 14px/1.6 Shabnam,system-ui,sans-serif;text-align:center;animation:ftl-in .01s .2s both}
+#ft-load[hidden],#ft-load [hidden]{display:none}
+#ft-load .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:35% 50%}
+.ftl-stage{position:relative;flex:1;min-height:0;align-self:stretch;margin:0 -8.14%}
+.ftl-stage img{position:absolute;width:auto;height:min(49vh,106vw,100% - 12px)}
+.ftl-stage .boy{left:0;bottom:-21px}.ftl-stage .girl{right:0;bottom:-47px}
+.ftl-card{position:relative;flex:none;width:100%;max-width:440px;box-sizing:border-box;padding:14px 18px 4px;border-radius:24px;min-height:115px;background:#f4eee6c4;border:1px solid #fffc;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 6px 18px #0003}
+.ftl-head{display:flex;direction:ltr;align-items:center;gap:12px}
+.ftl-head svg{width:30px;height:30px;flex:none;fill:none;stroke:#0f2d63;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
+.ftl-head i{width:1px;height:38px;background:#0f2d6355}
+.ftl-head b{flex:1;font-size:clamp(17px,5.4vw,21px);unicode-bidi:plaintext;text-align:right}
+#ft-load-msg{margin:4px 0 8px}
+#ft-load progress{direction:ltr;display:block;width:100%;height:11px;border:0;border-radius:9px;overflow:hidden;-webkit-appearance:none;appearance:none;background:#5554}
+#ft-load progress::-webkit-progress-bar{background:#5554}
+#ft-load progress::-webkit-progress-value{background:#087cf5;border-radius:9px}
+#ft-load progress::-moz-progress-bar{background:#087cf5;border-radius:9px}
+#ft-load small{display:block;font-size:11px;line-height:17px}
+#ft-load small:empty{display:none}
+#ft-load button{font:700 15px Shabnam,system-ui,sans-serif;width:100%;min-height:44px;margin-top:8px;border-radius:24px;border:1.5px solid #0f2d63;background:none;color:#0f2d63}
+#ft-load button.m{background:#0f2d63;color:#fff}
+#ft-load-wait{position:relative;flex:none;margin-top:19px;padding:3px 22px;border-radius:30px;background:#4a3527a8;color:#fff;font-size:15px}
+@media (orientation:landscape){
+#ft-load{padding:31vh 2.6% 12px 49%;align-items:stretch;overflow-y:auto}
+#ft-load .bg{position:fixed;object-position:0 65%}
+/* the stage is sized and placed exactly like the cover background, so the feet stay on the path */
+.ftl-stage{--w:max(100vw,177.68vh);--h:max(100vh,56.28vw);position:fixed;left:0;top:calc((100vh - var(--h))*.65);width:var(--w);height:var(--h);margin:0}
+.ftl-stage img{height:auto;padding-bottom:8px;background-repeat:no-repeat}
+.ftl-stage .boy{left:3.3%;width:21.2%;bottom:calc(12.2% - 8px)}
+.ftl-stage .girl{right:auto;left:24.4%;width:23.4%;bottom:calc(9.6% - 8px)}
+.ftl-stage .boy{background-image:radial-gradient(20% 9px at 21% calc(100% - 15px),#2a1a0a99,#2a1a0a55 55%,#0000),radial-gradient(18% 9px at 78% calc(100% - 9px),#2a1a0a99,#2a1a0a55 55%,#0000)}
+.ftl-stage .girl{background-image:radial-gradient(19% 9px at 20% calc(100% - 15px),#2a1a0a99,#2a1a0a55 55%,#0000),radial-gradient(15% 9px at 77% calc(100% - 9px),#2a1a0a99,#2a1a0a55 55%,#0000)}
+.ftl-card{max-width:none}
+#ft-load small{font-size:14px;font-weight:700;line-height:22px}
+#ft-load-wait{align-self:center}
+}
+/* narrower than 3:2 (tablets, some desktop windows): smaller travellers, same ground line */
+@media (orientation:landscape) and (max-aspect-ratio:3/2){
+#ft-load{padding-left:52%}
+.ftl-stage .boy{left:2%;width:17%}.ftl-stage .girl{left:18%;width:18.7%}
+}
+@media (orientation:portrait){
+/* V44.12 portrait: one painted scene designed on a 390x844 grid. Scenery, travellers and foot shadows share the unit --u,
+   so the feet stay on the path on every screen. --pad is the space under the pill, --b the height of card + gap + pill. */
+#ft-load{--h:100vh;--pad:max(17px,env(safe-area-inset-bottom,0px));--b:163px;--u:max(100vw / 390,(var(--h) - var(--pad) - var(--b)) / 664,(var(--pad) + var(--b)) / 240);--t:calc(var(--h) - var(--pad) - var(--b));--y:calc(var(--t) - var(--u) * 664);--x:calc(50% - var(--u) * 195);padding:var(--t) 11% 0}
+@supports (height:100dvh){#ft-load{--h:100dvh}}
+#ft-load .bg{inset:auto;left:var(--x);top:var(--y);width:calc(var(--u) * 390);height:calc(var(--u) * 904);max-width:none}
+.ftl-stage{position:absolute;inset:0;margin:0}
+.ftl-stage .boy{left:calc(var(--x) + var(--u) * 18);top:calc(var(--y) + var(--u) * 318);right:auto;bottom:auto;height:calc(var(--u) * 323.5)}
+.ftl-stage .girl{left:calc(var(--x) + var(--u) * 161.5);top:calc(var(--y) + var(--u) * 340);right:auto;bottom:auto;height:calc(var(--u) * 312)}
+.ftl-card{min-height:125px;background:#f4eee6d6}
+#ft-load-msg{margin:5px 0 9px}
+#ft-load small{font-size:14px;font-weight:700;line-height:22px;margin-top:2px}
+#ft-load-wait{margin-top:8px;min-width:158px;box-sizing:border-box;line-height:30px;padding:0 22px;background:#4a3527c0}
+}
+@media (orientation:portrait) and (max-height:700px){
+#ft-load{--b:140px}
+.ftl-card{min-height:104px;padding-top:8px}
+.ftl-head i{height:28px}
+#ft-load-msg{font-size:12px;margin:0 0 5px}
+#ft-load-wait{font-size:13px;line-height:27px}
+}
+/* error state: the two buttons need more room, so the card and the whole scene sit higher */
+@media (orientation:portrait){#ft-load:has(#ft-load-retry:not([hidden])){--b:205px}}
+@media (orientation:portrait) and (max-width:389px){.ftl-card{padding-left:12px;padding-right:12px}.ftl-head{gap:8px}.ftl-head b{white-space:nowrap}}
+@media (orientation:portrait) and (max-width:359px){.ftl-head b{font-size:16px}}
+@keyframes ftl-in{from{visibility:hidden}to{visibility:visible}}
+</style>
+<div id="ft-load" dir="rtl" role="status" aria-live="polite">
+  <picture><source media="(orientation:landscape)" srcset="./assets/loading/landscape.webp"><img class="bg" src="./assets/loading/bg.webp" alt=""></picture>
+  <div class="ftl-stage" aria-hidden="true"><img class="boy" src="./assets/loading/boy.webp" alt=""><img class="girl" src="./assets/loading/girl.webp" alt=""></div>
+  <div class="ftl-card">
+    <div class="ftl-head" id="ft-load-head"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4v16M9 14l7 7 7-7M5 23v5h22v-5"/></svg><i></i><b id="ft-load-title">در حال آماده‌سازی سفر…</b></div>
+    <div id="ft-load-msg">در حال بارگذاری تصاویر و محیط برنامه</div>
+    <progress id="ft-load-bar" hidden></progress><small id="ft-load-n"></small>
+    <button type="button" class="m" id="ft-load-retry" hidden>تلاش دوباره</button>
+    <button type="button" id="ft-load-skip" hidden></button>
+  </div>
+  <div id="ft-load-wait">لطفاً کمی صبر کنید</div>
+</div>
+<script>
+(function (w, d) {
+  var box = d.getElementById('ft-load'), el = function (i) { return d.getElementById('ft-load-' + i); };
+  var ready = {}, jobs = {}, booting = true, broken = false, ORDER = ['ob', 'welcome', 'view'], shown = null;
+  var STALL = w.FT_STALL || 45000;
+  function fa() { return d.documentElement.lang !== 'en'; }
+  function T(a, b) { return fa() ? a : b; }
+  function num(v) { return v.toLocaleString(fa() ? 'fa-IR' : 'en-US'); }
+  function paint() {
+    var j = null; ORDER.some(function (k) { return (j = jobs[k]); });
+    if (broken) j = null;
+    if (!j && !booting && !broken) { box.hidden = true; shown = null; return; }
+    if (box.hidden) box.hidden = false;
+    shown = j; box.dir = fa() ? 'rtl' : 'ltr';
+    var off = navigator.onLine === false, bad = broken || (j && j.failed);
+    el('msg').textContent = bad ? (off ? T('اتصال اینترنت برقرار نیست. پس از اتصال دوباره تلاش کنید.', 'You are offline. Connect and try again.')
+        : T('دانلود کامل نشد. اینترنت را بررسی کنید و دوباره تلاش کنید.', 'Download did not finish. Check your connection and try again.'))
+      : T('در حال بارگذاری تصاویر و محیط برنامه', 'Loading images and the app environment');
+    el('title').textContent = T('در حال آماده‌سازی سفر…', 'Preparing your journey…');
+    el('wait').textContent = T('لطفاً کمی صبر کنید', 'Please wait a moment');
+    el('head').hidden = el('wait').hidden = !!bad;
+    el('bar').hidden = el('n').hidden = !j || !!bad;
+    el('n').textContent = ''; el('n').dir = 'ltr';
+    if (j && !bad) { var pct = j.total ? Math.floor(j.got * 100 / j.total) : 0; el('bar').max = 100; el('bar').value = pct; el('n').textContent = num(pct) + '%'; }
+    el('retry').hidden = !bad; el('retry').textContent = T('تلاش دوباره', 'Try again');
+    el('skip').hidden = !j || !(bad || j.slow);
+    el('skip').textContent = j && j.back ? T('بازگشت', 'Back') : T('ادامه بدون انتظار', 'Continue without waiting');
+  }
+  function run(key, j) {
+    j.failed = false;
+    var left = j.urls.filter(function (u) { return !ready[u]; }), pending = left.length, errors = 0;
+    j.got = j.total - pending;
+    clearTimeout(j.stall);
+    function alive() { return jobs[key] === j; }
+    function finish() {
+      if (j.after && !j.checked) {
+        watch(); paint();
+        return j.after().then(function () { j.checked = true; if (alive()) finish(); }, function () { if (alive()) { j.failed = true; clearTimeout(j.stall); paint(); } });
+      }
+      delete jobs[key]; clearTimeout(j.stall); clearTimeout(j.late);
+      [].forEach.call(d.images, function (i) { if (i.complete && !i.naturalWidth && i.getAttribute('src')) i.src = i.getAttribute('src'); });
+      paint(); if (j.done) j.done();
+    }
+    function watch() { clearTimeout(j.stall); j.stall = setTimeout(function () { if (alive()) { j.failed = true; paint(); } }, STALL); }
+    if (!pending) return finish();
+    watch();
+    left.forEach(function (u) {
+      var im = new Image();
+      function end(ok) {
+        if (ok) ready[u] = true; else if (j.optional.indexOf(u) < 0) errors++;
+        if (!alive()) return;
+        pending--; if (ok) j.got++;
+        watch();
+        if (!pending) { if (!errors) return finish(); j.failed = true; clearTimeout(j.stall); }
+        paint();
+      }
+      im.onload = function () { end(true); }; im.onerror = function () { end(false); };
+      im.src = './assets/' + u;
+    });
+    paint();
+  }
+  function file(n) { return /\.\w+$/.test(n) ? n : n + '.webp'; }
+  w.FTLoad = {
+    // need(key, required names, {optional, env, back, done})
+    need: function (key, names, o) {
+      o = o || {};
+      var opt = (o.optional || []).map(file), urls = names.map(file).concat(opt);
+      this.cancel(key);
+      var j = jobs[key] = { urls: urls, optional: opt, total: urls.length, env: o.env, back: o.back, done: o.done, after: o.after };
+      j.late = setTimeout(function () { j.slow = true; if (jobs[key] === j) paint(); }, 8000);
+      run(key, j);
+    },
+    cancel: function (key) { var j = jobs[key]; if (j) { clearTimeout(j.stall); clearTimeout(j.late); delete jobs[key]; paint(); } }
+  };
+  function retry() {
+    if (broken) return location.reload();
+    ORDER.forEach(function (k) { var j = jobs[k]; if (j && j.failed) run(k, j); });
+    paint();
+  }
+  el('retry').addEventListener('click', retry);
+  el('skip').addEventListener('click', function () {
+    var j = shown, k = ORDER.filter(function (k) { return jobs[k] === j; })[0];
+    if (!k) return;
+    w.FTLoad.cancel(k); if (j.back) j.back();
+  });
+  w.addEventListener('online', retry);
+  // A script or style sheet that never arrived: only a reload can fix it.
+  w.addEventListener('error', function (e) { var t = e.target; if (booting && t && (t.tagName === 'SCRIPT' || (t.tagName === 'LINK' && t.rel === 'stylesheet' && t.href.indexOf(location.origin) === 0))) { broken = true; paint(); } }, true);
+  d.addEventListener('DOMContentLoaded', function () { booting = false; paint(); });
+})(window, document);
+</script>
 
 <!-- First screen for signed-out visitors (welcome.js). Authentication itself lives in cloud.js. -->
 <div id="ft-welcome" class="wl" hidden role="dialog" aria-modal="true" aria-label="با تمرکز">

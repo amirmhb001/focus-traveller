@@ -13,6 +13,7 @@
     if (was && !now) { setGuest(false); g.location.hash = 'dashboard'; }   // signed out: back to the first screen
     was = now;
     box.hidden = now || guest();
+    if (g.FTLoad) { if (box.hidden) g.FTLoad.cancel('welcome'); else g.FTLoad.need('welcome', ['welcome-bg', 'welcome-boy', 'welcome-girl']); }
     ['app', 'sheet-host'].forEach(id => { const e = doc.getElementById(id); if (e) e.inert = !box.hidden; });
   }
   const open = m => { if (g.FTCloud) g.FTCloud.open(m); };

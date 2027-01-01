@@ -357,6 +357,38 @@
     if (name === 'breathe' && !readPrep()) return redirect('dashboard'); // nothing to prepare (e.g. link opened directly)
     show(name);
   }
+  // V44.9: the pictures each screen needs before it is usable.
+  function load(name, done) {
+    if (!global.FTLoad) { if (done) done(); return; }
+    const girl = safe(() => global.FTSettings.get('traveller'), 'boy') === 'girl', who = girl ? 'girl' : 'boy', idle = girl ? 'girl-idle' : 'idle';
+    const set = (p, a) => a.map(x => p + x);
+    const props = [...set('bush-', [1, 2, 3]), 'rock-1', 'rock-2'], tufts = set('tuft-', [1, 2, 3, 4, 5, 6, 7]);
+    const walk = [who + '-walk', idle];
+    const focus = [...set('portrait/', ['mountains-soft', 'forest-soft', 'mist', 'tree', 'tree2', 'tree3', 'tree4', 'ground', 'lip', 'pine0', 'pine1', 'fence',
+      ...set('cloud-', [24, 27, 31, 45, 47, 51, 54])]), ...walk];
+    const extra = ['v25-background', 'v25-forest.png', 'v25-ground.png', 'v25-occluder.png', 'seated-' + who, 'pack-' + who];
+    const head = n => ['hd-' + n, ...set('hd-' + n + '-', [0, 1, 2]), 'hd-boy'];
+    const need = {
+      dashboard: ['home-scene', 'home-boy', 'home-clouds'],
+      'new-journey': ['nj-scene-' + who],
+      breathe: ['br-' + who, ...focus],
+      focus,
+      journey: ['sky', 'far', 'mid', idle, 'journey-mountain'],
+      camp: [...props, ...tufts, ...walk],
+      journeys: [...head('journeys'), ...set('jn-', [0, 1, 2, 3, 4]), 'jn-folder.png'],
+      reports: [...head('history'), 'rp-header', 'report-foot', 'hx-paper', 'hx-landscape']
+    }[name];
+    if (!need) { global.FTLoad.cancel('view'); if (done) done(); return; }
+    global.FTLoad.need('view', need, {
+      optional: name === 'focus' || name === 'breathe' ? extra : [],
+      env: name === 'breathe' || name === 'focus' || name === 'journey' || name === 'camp',
+      // A running session is never left; Back is offered only where nothing is being timed.
+      back: name !== 'dashboard' && !safe(() => api.getActiveSession(), null) ? () => go('dashboard') : null,
+      done,
+      // The Focus scene must be able to draw before the screen opens (and before breathing starts the session).
+      after: name === 'focus' || name === 'breathe' ? () => global.FTScene.prepare() : null
+    });
+  }
   function show(name) {
     if (name === 'history') { name = 'reports'; safe(() => global.history.replaceState(global.history.state, '', '#reports')); } // Reports replaced the History page
     if (closeSheet) closeSheet();
@@ -377,13 +409,15 @@
     if (name === 'dashboard') renderDashboard();
     else if (name === 'journey') { global.FTJourney.show(api.getSelectedProject(), { from: journeyFrom }); journeyFrom = null; }
     else if (name === 'new-journey') renderNewJourney();
-    else if (name === 'breathe') startBreathing(readPrep());
+    else if (name === 'breathe') { /* starts once its art is ready, see load() below */ }
     else if (name === 'focus') global.FTScene.enter();
     else if (name === 'camp') global.FTCamp.show(campInfo);
     else if (name === 'history') global.FTPages.showHistory();
     else if (name === 'settings') global.FTPages.showSettings();
     else if (name === 'reports') global.FTReports.show();
     else if (name === 'journeys') global.FTJourneys.render();
+    // Breathing, and with it the session timer, waits for the Focus art.
+    load(name, name === 'breathe' ? () => { if (current === 'breathe' && !prep) startBreathing(readPrep()); } : null);
     if (global.FTMusic) safe(() => global.FTMusic.screen(name === 'reports' ? 'history' : name));   // Home music, Journey music or silence
   }
 

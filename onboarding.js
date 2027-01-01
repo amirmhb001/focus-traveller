@@ -74,6 +74,7 @@
     const ext = n === 3 && fa() ? ['t', 'b', 'l', 'r'].map(side => `<img class="ob-ext ob-ext-${side}" src="./assets/${art}.webp" alt="">`).join('') : '';
     box.innerHTML = `${bg}<div class="ob-st ob-s${n}">${ext}<img class="ob-art" fetchpriority="high" src="./assets/${art}.webp" alt="">${html}</div><div class="ob-h ob-h${n}" dir="${fa() ? 'rtl' : 'ltr'}" lang="${fa() ? 'fa' : 'en'}">${head}</div><p class="ob-a" role="status" dir="auto"></p>`;
     box.scrollTop = 0; box.dir = 'ltr'; box.lang = fa() ? 'fa' : 'en'; inert(true);
+    if (g.FTLoad) g.FTLoad.need('ob', [art]);
   }
   const q = s => box.querySelector(s);
   const hit = (id, text) => `<button type="button" id="${id}" dir="auto">${text}</button>`;
@@ -99,7 +100,7 @@
     const open = () => { g.location.hash = 'dashboard'; g.dispatchEvent(new g.Event('ft-auth')); };
     // The keyboard can leave the page behind scrolled (iOS): start Home at the top, again once the keyboard has closed.
     const top = () => g.scrollTo(0, 0);
-    const close = () => { box.remove(); inert(false); g.dispatchEvent(new g.Event('ft-auth')); top(); g.setTimeout(top, 350); };
+    const close = () => { if (g.FTLoad) g.FTLoad.cancel('ob'); box.remove(); inert(false); g.dispatchEvent(new g.Event('ft-auth')); top(); g.setTimeout(top, 350); };
     if (d.activeElement) d.activeElement.blur();
     if (g.matchMedia('(prefers-reduced-motion: reduce)').matches) { open(); close(); return; }
     busy = true; box.classList.add('ob-out');

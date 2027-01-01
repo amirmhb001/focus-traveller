@@ -652,6 +652,7 @@
   const I = global.FTI18n, t = I.t;
   const clock = s => I.timer(s), human = s => I.human(s);
   const FTScene = { onFinish: null, onLeave: null };
+  FTScene.prepare = () => Promise.all([FTArt.load(SCENE_ART), v25Load(), FTArt.loadTraveller()]);
 
   function runSeconds(now) {
     if (!sess) return 0;
